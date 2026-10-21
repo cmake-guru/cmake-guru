@@ -5,3 +5,20 @@ version = 4
 [[package]]
 name = "cmake-guru"
 version = "0.1.0"
+dependencies = [
+ "cmake-guru-lsp",
+ "cmake-guru-sema",
+ "cmake-guru-syntax",
+]
+
+[[package]]
+name = "cmake-guru-lsp"
+version = "0.1.0"
+
+[[package]]
+name = "cmake-guru-sema"
+version = "0.1.0"
+
+[[package]]
+name = "cmake-guru-syntax"
+version = "0.1.0"

@@ -1,0 +1,8 @@
+[package]
+name = "cmake-guru-sema"
+authors = ["AmrDeveloper"]
+version = "0.1.0"
+edition = "2024"
+description = "Semantic analysis for CMake-Guru"
+
+[dependencies]

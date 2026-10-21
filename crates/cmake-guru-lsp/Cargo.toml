@@ -1,0 +1,8 @@
+[package]
+name = "cmake-guru-lsp"
+authors = ["AmrDeveloper"]
+version = "0.1.0"
+edition = "2024"
+description = "Language server protocol for CMake-Guru"
+
+[dependencies]

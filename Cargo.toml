@@ -6,4 +6,15 @@ edition = "2024"
 repository = "https://github.com/cmake-guru/cmake-guru"
 description = "A CMakelist extendable analyzer"
 
+[workspace]
+members = [
+    "crates/cmake-guru-syntax",
+    "crates/cmake-guru-sema",
+    "crates/cmake-guru-lsp",
+]
+resolver = "3"
+
 [dependencies]
+cmake-guru-syntax = { path = "crates/cmake-guru-syntax" }
+cmake-guru-sema = { path = "crates/cmake-guru-sema" }
+cmake-guru-lsp = { path = "crates/cmake-guru-lsp" }

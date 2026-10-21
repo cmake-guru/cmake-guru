@@ -1,0 +1,8 @@
+[package]
+name = "cmake-guru-syntax"
+authors = ["AmrDeveloper"]
+version = "0.1.0"
+edition = "2024"
+description = "AST & Parser for CMake-Guru"
+
+[dependencies]
