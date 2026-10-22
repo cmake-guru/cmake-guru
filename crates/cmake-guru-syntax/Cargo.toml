@@ -6,3 +6,4 @@ edition = "2024"
 description = "AST & Parser for CMake-Guru"
 
 [dependencies]
+thiserror = "2.0.20"

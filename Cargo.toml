@@ -18,3 +18,5 @@ resolver = "3"
 cmake-guru-syntax = { path = "crates/cmake-guru-syntax" }
 cmake-guru-sema = { path = "crates/cmake-guru-sema" }
 cmake-guru-lsp = { path = "crates/cmake-guru-lsp" }
+
+anyhow = "1.0.104"
