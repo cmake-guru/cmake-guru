@@ -14,6 +14,7 @@ impl<'a> CmakeModule<'a> {
 #[derive(Debug)]
 pub enum CmakeStmt<'a> {
     Command(CmakeCommand<'a>),
+    Comment(CmakeComment<'a>),
 }
 
 #[derive(Debug)]
@@ -44,5 +45,30 @@ pub struct Argument<'a> {
 impl<'a> Argument<'a> {
     pub fn new(text: &'a str, position: Span) -> Self {
         Argument { text, position }
+    }
+}
+
+#[derive(Debug)]
+pub struct CmakeComment<'a> {
+    pub text: &'a str,
+    pub span: Span,
+    pub is_bracket: bool,
+}
+
+impl<'a> CmakeComment<'a> {
+    pub fn line(text: &'a str, span: Span) -> Self {
+        CmakeComment {
+            text,
+            span,
+            is_bracket: false,
+        }
+    }
+
+    pub fn bracket(text: &'a str, span: Span) -> Self {
+        CmakeComment {
+            text,
+            span,
+            is_bracket: true,
+        }
     }
 }

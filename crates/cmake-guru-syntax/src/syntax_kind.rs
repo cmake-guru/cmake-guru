@@ -11,7 +11,8 @@ pub enum SyntaxKind {
     OpenParen,          // (
     CloseParen,         // )
 
-    Comment,
+    LineComment,
+    BracketComment,
 }
 
 impl SyntaxKind {

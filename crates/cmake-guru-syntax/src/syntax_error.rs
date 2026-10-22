@@ -13,6 +13,9 @@ pub enum SyntaxError {
     #[error("unterminated command name")]
     UnexpectedCommand(Span),
 
+    #[error("unterminated bracket comment")]
+    UnexpectedBracketComment(Span),
+
     #[error("unexpected argument")]
     UnexpectedArgument(Span),
 

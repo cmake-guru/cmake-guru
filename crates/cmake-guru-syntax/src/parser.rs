@@ -1,5 +1,6 @@
 use crate::ast::Argument;
 use crate::ast::CmakeCommand;
+use crate::ast::CmakeComment;
 use crate::ast::CmakeModule;
 use crate::ast::CmakeStmt;
 use crate::syntax_error::SyntaxError;
@@ -28,11 +29,25 @@ impl<'a> Parser<'a> {
         let mut statements = vec![];
         while !self.is_eof() {
             if let Some(token) = self.tokens.get(self.position) {
-                if token.kind != SyntaxKind::Identifier {
-                    let err = SyntaxError::UnexpectedCommand(token.span);
-                    return Err(err);
+                match token.kind {
+                    SyntaxKind::LineComment => {
+                        self.position += 1;
+                        let comment = CmakeComment::line(token.text, token.span);
+                        statements.push(CmakeStmt::Comment(comment));
+                    }
+                    SyntaxKind::BracketComment => {
+                        self.position += 1;
+                        let comment = CmakeComment::bracket(token.text, token.span);
+                        statements.push(CmakeStmt::Comment(comment));
+                    }
+                    SyntaxKind::Identifier => {
+                        statements.push(self.parse_statement()?);
+                    }
+                    _ => {
+                        let err = SyntaxError::UnexpectedCommand(token.span);
+                        return Err(err);
+                    }
                 }
-                statements.push(self.parse_statement()?);
             }
         }
         Ok(CmakeModule::new(statements))

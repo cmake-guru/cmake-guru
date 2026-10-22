@@ -82,6 +82,10 @@ impl<'a> Lexer<'a> {
                     tokens.push(self.consume_quoted_argument()?);
                 }
 
+                '#' => {
+                    tokens.push(self.consume_line_or_bracket_comment()?);
+                }
+
                 c if self.is_identifier_char(c) || self.is_unqouted_char(c) => {
                     tokens.push(self.consume_identifier_or_unquoted_argument()?);
                 }
@@ -172,6 +176,108 @@ impl<'a> Lexer<'a> {
             SyntaxKind::UnqoutedArgument
         };
         Ok(Token::new_with_text(kind, text, span))
+    }
+
+    fn consume_line_or_bracket_comment(&mut self) -> Result<Token<'a>, SyntaxError> {
+        let start_pos = self.chars.peek().unwrap().0;
+        self.chars.next();
+        if let Some(count) = self.has_comment_bracket_open() {
+            return self.consume_bracket_comment(start_pos, count);
+        }
+        self.consume_line_comment(start_pos)
+    }
+
+    /// Line comment:
+    ///   A `#` not immediately followed by a bracket_open forms a line comment that runs until the end of the line
+    fn consume_line_comment(&mut self, start_pos: usize) -> Result<Token<'a>, SyntaxError> {
+        let mut end_pos = start_pos;
+        for (position, ch) in self.chars.by_ref() {
+            end_pos = position;
+            if ch == '\n' {
+                break;
+            }
+        }
+        let span = Span::new(start_pos, end_pos);
+        let text = &self.pattern[start_pos..end_pos];
+        Ok(Token::new_with_text(SyntaxKind::LineComment, text, span))
+    }
+
+    /// Bracket Comment:
+    ///   A `#` immediately followed by a bracket_open forms a bracket comment consisting of the entire bracket enclosure
+    fn consume_bracket_comment(
+        &mut self,
+        start_pos: usize,
+        equsls_count: usize,
+    ) -> Result<Token<'a>, SyntaxError> {
+        let mut end_pos = start_pos;
+        let mut terminated = false;
+        while let Some((position, _)) = self.chars.next() {
+            end_pos = position;
+            if self.is_valid_bracket_close(equsls_count) {
+                end_pos += 3 + equsls_count;
+                terminated = true;
+                break;
+            }
+        }
+
+        if !terminated {
+            let span = Span::new(start_pos, end_pos);
+            return Err(SyntaxError::UnexpectedBracketComment(span));
+        }
+
+        let span = Span::new(start_pos, end_pos);
+        let text = &self.pattern[start_pos..end_pos];
+        Ok(Token::new_with_text(SyntaxKind::BracketComment, text, span))
+    }
+
+    /// bracket_open  ::= '[' '='* '['
+    fn has_comment_bracket_open(&mut self) -> Option<usize> {
+        let mut count = 0;
+        if self.chars.next_if(|&(_, ch)| ch == '[').is_some() {
+            let save_point = self.chars.clone();
+
+            // Iterate over 0 or more `=`
+            while self.chars.next_if(|(_, c)| '='.eq(c)).is_some() {
+                count += 1;
+            }
+
+            // If there is no `[` after the zero or more equals, it's not bracket comment
+            if let Some(&(_, ch)) = self.chars.peek()
+                && ch != '['
+            {
+                self.chars = save_point;
+                return None;
+            }
+
+            self.chars = save_point;
+            return Some(count);
+        }
+
+        None
+    }
+
+    /// bracket_close ::= ']' '='* ']'
+    fn is_valid_bracket_close(&mut self, equsls_count: usize) -> bool {
+        let save_point = self.chars.clone();
+        if self.chars.next_if(|&(_, ch)| ch == ']').is_some() {
+            let mut actual_zeros_count = 0;
+            while self.chars.next_if(|(_, c)| '='.eq(c)).is_some() {
+                actual_zeros_count += 1;
+            }
+
+            if actual_zeros_count != equsls_count {
+                self.chars = save_point;
+                return false;
+            }
+
+            if self.chars.next_if(|&(_, ch)| ch == ']').is_none() {
+                self.chars = save_point;
+                return false;
+            }
+
+            return true;
+        }
+        false
     }
 
     fn is_identifier_char(&self, c: char) -> bool {
