@@ -9,17 +9,28 @@ use anyhow::Result;
 
 fn main() -> Result<()> {
     let args: Vec<String> = env::args().collect();
-    if args.len() < 2 {
-        println!("Expected at least one arguments <file_path>");
+    let argc = args.len();
+    if argc < 2 {
+        println!("NYI: Start language-server-protocol");
         return Ok(());
     }
-    let file_path = Path::new(&args[1]);
-    let content = fs::read_to_string(file_path)?;
-    let tokens = lexer::tokenize(&content)?;
-    let cmake_module = parser::parse(&tokens)?;
-    for stmt in cmake_module.statements.iter() {
-        println!("{:?}", stmt);
+
+    let command = &args[1];
+    if command.eq("check") {
+        let file_path = Path::new(&args[2]);
+        if !file_path.exists() {
+            println!("File `{}` doesn't exists", args[2]);
+            return Ok(());
+        }
+        let content = fs::read_to_string(file_path)?;
+        let tokens = lexer::tokenize(&content)?;
+        let cmake_module = parser::parse(&tokens)?;
+        for stmt in cmake_module.statements.iter() {
+            println!("{:?}", stmt);
+        }
+        return Ok(());
     }
 
+    println!("Unknown command {}", command);
     Ok(())
 }
