@@ -1,6 +1,6 @@
 use std::fmt;
 
-#[derive(Debug, PartialEq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub enum SyntaxKind {
     Identifier,
     UnqoutedArgument,
@@ -23,6 +23,10 @@ impl SyntaxKind {
             self,
             SyntaxKind::Identifier | SyntaxKind::QuotedArgument | SyntaxKind::UnqoutedArgument
         )
+    }
+
+    pub fn is_comment(&self) -> bool {
+        matches!(self, SyntaxKind::LineComment | SyntaxKind::BracketComment)
     }
 }
 
@@ -51,7 +55,7 @@ impl fmt::Display for Span {
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, Clone, Copy)]
 pub struct Token<'a> {
     pub kind: SyntaxKind,
     pub text: &'a str,

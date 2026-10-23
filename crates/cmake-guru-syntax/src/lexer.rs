@@ -32,40 +32,22 @@ impl<'a> Lexer<'a> {
                 }
                 '[' => {
                     self.chars.next();
-                    let is_double_open_bracket = self
-                        .chars
-                        .next_if(|(_, next_char)| '['.eq(next_char))
-                        .is_some();
-
-                    let (kind, span) = if is_double_open_bracket {
-                        (
-                            SyntaxKind::DoubleOpenBracket,
-                            Span::new(position, position + 1),
-                        )
-                    } else {
-                        (SyntaxKind::OpenBracket, Span::point(position))
-                    };
-
-                    tokens.push(Token::new(kind, span))
+                    if self.chars.next_if(|(_, ch)| '['.eq(ch)).is_some() {
+                        let loc = Span::new(position, position + 1);
+                        tokens.push(Token::new(SyntaxKind::DoubleOpenBracket, loc));
+                        continue;
+                    }
+                    tokens.push(Token::new(SyntaxKind::OpenBracket, Span::point(position)))
                 }
 
                 ']' => {
                     self.chars.next();
-                    let is_double_close_bracket = self
-                        .chars
-                        .next_if(|(_, next_char)| ']'.eq(next_char))
-                        .is_some();
-
-                    let (kind, span) = if is_double_close_bracket {
-                        (
-                            SyntaxKind::DoubleCloseBracket,
-                            Span::new(position, position + 1),
-                        )
-                    } else {
-                        (SyntaxKind::CloseBracket, Span::point(position))
-                    };
-
-                    tokens.push(Token::new(kind, span))
+                    if self.chars.next_if(|(_, ch)| ']'.eq(ch)).is_some() {
+                        let loc = Span::new(position, position + 1);
+                        tokens.push(Token::new(SyntaxKind::DoubleCloseBracket, loc));
+                        continue;
+                    }
+                    tokens.push(Token::new(SyntaxKind::CloseBracket, Span::point(position)))
                 }
 
                 '(' => {

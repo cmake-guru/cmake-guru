@@ -1,8 +1,10 @@
-use crate::ast::Argument;
+use crate::ast::CmakeArgument;
+use crate::ast::CmakeArgumentNode;
 use crate::ast::CmakeCommand;
+use crate::ast::CmakeCommandInvoke;
+use crate::ast::CmakeCommandNode;
 use crate::ast::CmakeComment;
 use crate::ast::CmakeModule;
-use crate::ast::CmakeStmt;
 use crate::syntax_error::SyntaxError;
 use crate::syntax_kind::Span;
 use crate::syntax_kind::SyntaxKind;
@@ -26,39 +28,37 @@ impl<'a> Parser<'a> {
     }
 
     fn parse(&mut self) -> Result<CmakeModule<'a>, SyntaxError> {
-        let mut statements = vec![];
+        let mut command_nodes = vec![];
         while !self.is_eof() {
-            if let Some(token) = self.tokens.get(self.position) {
-                match token.kind {
-                    SyntaxKind::LineComment => {
-                        self.position += 1;
-                        let comment = CmakeComment::line(token.text, token.span);
-                        statements.push(CmakeStmt::Comment(comment));
-                    }
-                    SyntaxKind::BracketComment => {
-                        self.position += 1;
-                        let comment = CmakeComment::bracket(token.text, token.span);
-                        statements.push(CmakeStmt::Comment(comment));
-                    }
-                    SyntaxKind::Identifier => {
-                        statements.push(self.parse_statement()?);
-                    }
-                    _ => {
-                        let err = SyntaxError::UnexpectedCommand(token.span);
-                        return Err(err);
-                    }
-                }
-            }
+            command_nodes.push(self.parse_command_node()?);
         }
-        Ok(CmakeModule::new(statements))
+        Ok(CmakeModule::new(command_nodes))
     }
 
-    fn parse_statement(&mut self) -> Result<CmakeStmt<'a>, SyntaxError> {
-        self.parse_command_statement()
+    fn parse_command_node(&mut self) -> Result<CmakeCommandNode<'a>, SyntaxError> {
+        let token = self.tokens[self.position];
+        match token.kind {
+            SyntaxKind::LineComment => {
+                self.position += 1;
+                let comment = CmakeComment::line(token.text, token.span);
+                Ok(CmakeCommandNode::Comment(comment))
+            }
+            SyntaxKind::BracketComment => {
+                self.position += 1;
+                let comment = CmakeComment::bracket(token.text, token.span);
+                Ok(CmakeCommandNode::Comment(comment))
+            }
+            SyntaxKind::Identifier => Ok(CmakeCommandNode::Command(self.parse_command()?)),
+            _ => Err(SyntaxError::UnexpectedCommand(token.span)),
+        }
+    }
+
+    fn parse_command(&mut self) -> Result<CmakeCommand<'a>, SyntaxError> {
+        self.parse_command_invokcation()
     }
 
     /// Command is <name> `(` <arguments> `)``
-    fn parse_command_statement(&mut self) -> Result<CmakeStmt<'a>, SyntaxError> {
+    fn parse_command_invokcation(&mut self) -> Result<CmakeCommand<'a>, SyntaxError> {
         let command = &self.tokens[self.position];
         self.advance();
 
@@ -68,29 +68,51 @@ impl<'a> Parser<'a> {
         }
 
         let args = self.parse_command_arguments()?;
+
         if self.consume(SyntaxKind::CloseParen).is_none() {
             let span = self.safe_peek_span();
             return Err(SyntaxError::MissingCloseParentAtEndOfCommand(span));
         }
 
-        Ok(CmakeStmt::Command(CmakeCommand::new(
-            command.text,
-            args,
-            command.span,
-            self.safe_peek_span(),
-        )))
+        let invoke =
+            CmakeCommandInvoke::new(command.text, args, command.span, self.safe_peek_span());
+        Ok(CmakeCommand::Command(invoke))
     }
 
-    fn parse_command_arguments(&mut self) -> Result<Vec<Argument<'a>>, SyntaxError> {
+    fn parse_command_arguments(&mut self) -> Result<Vec<CmakeArgumentNode<'a>>, SyntaxError> {
         let mut args = vec![];
         while !self.is_peek(SyntaxKind::CloseParen) {
-            if let Some(arg_token) = self.consume_if(|tok| tok.kind.is_argument()) {
-                args.push(Argument::new(arg_token.text, arg_token.span));
-                continue;
-            }
-            return Err(SyntaxError::UnexpectedArgument(self.safe_peek_span()));
+            args.push(self.parse_command_argument_node()?);
         }
         Ok(args)
+    }
+
+    fn parse_command_argument_node(&mut self) -> Result<CmakeArgumentNode<'a>, SyntaxError> {
+        if let Some(arg_token) = self.consume_if(|tok| tok.kind.is_argument()) {
+            let argument = CmakeArgument::Argument(arg_token.to_owned());
+            return Ok(CmakeArgumentNode::Argument(argument));
+        }
+
+        if self.consume(SyntaxKind::OpenParen).is_some() {
+            let mut arguments = vec![];
+            while self.consume(SyntaxKind::CloseParen).is_none() {
+                arguments.push(self.parse_command_argument_node()?);
+            }
+            let group = CmakeArgument::Group(arguments);
+            return Ok(CmakeArgumentNode::Argument(group));
+        }
+
+        if let Some(comment) = self.consume(SyntaxKind::LineComment) {
+            let comment = CmakeComment::line(comment.text, comment.span);
+            return Ok(CmakeArgumentNode::Comment(comment));
+        }
+
+        if let Some(comment) = self.consume(SyntaxKind::BracketComment) {
+            let comment = CmakeComment::bracket(comment.text, comment.span);
+            return Ok(CmakeArgumentNode::Comment(comment));
+        }
+
+        Err(SyntaxError::UnexpectedArgument(self.safe_peek_span()))
     }
 
     #[inline]

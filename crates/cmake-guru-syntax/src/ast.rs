@@ -1,33 +1,39 @@
 use crate::syntax_kind::Span;
+use crate::syntax_kind::Token;
 
 #[derive(Debug)]
 pub struct CmakeModule<'a> {
-    pub statements: Vec<CmakeStmt<'a>>,
+    pub nodes: Vec<CmakeCommandNode<'a>>,
 }
 
 impl<'a> CmakeModule<'a> {
-    pub fn new(statements: Vec<CmakeStmt<'a>>) -> Self {
-        CmakeModule { statements }
+    pub fn new(nodes: Vec<CmakeCommandNode<'a>>) -> Self {
+        CmakeModule { nodes }
     }
 }
 
 #[derive(Debug)]
-pub enum CmakeStmt<'a> {
+pub enum CmakeCommandNode<'a> {
     Command(CmakeCommand<'a>),
     Comment(CmakeComment<'a>),
 }
 
 #[derive(Debug)]
-pub struct CmakeCommand<'a> {
+pub enum CmakeCommand<'a> {
+    Command(CmakeCommandInvoke<'a>),
+}
+
+#[derive(Debug)]
+pub struct CmakeCommandInvoke<'a> {
     pub name: &'a str,
-    pub args: Vec<Argument<'a>>,
+    pub args: Vec<CmakeArgumentNode<'a>>,
     pub start: Span,
     pub end: Span,
 }
 
-impl<'a> CmakeCommand<'a> {
-    pub fn new(name: &'a str, args: Vec<Argument<'a>>, start: Span, end: Span) -> Self {
-        CmakeCommand {
+impl<'a> CmakeCommandInvoke<'a> {
+    pub fn new(name: &'a str, args: Vec<CmakeArgumentNode<'a>>, start: Span, end: Span) -> Self {
+        CmakeCommandInvoke {
             name,
             args,
             start,
@@ -37,15 +43,15 @@ impl<'a> CmakeCommand<'a> {
 }
 
 #[derive(Debug)]
-pub struct Argument<'a> {
-    pub text: &'a str,
-    pub position: Span,
+pub enum CmakeArgumentNode<'a> {
+    Argument(CmakeArgument<'a>),
+    Comment(CmakeComment<'a>),
 }
 
-impl<'a> Argument<'a> {
-    pub fn new(text: &'a str, position: Span) -> Self {
-        Argument { text, position }
-    }
+#[derive(Debug)]
+pub enum CmakeArgument<'a> {
+    Argument(Token<'a>),
+    Group(Vec<CmakeArgumentNode<'a>>),
 }
 
 #[derive(Debug)]

@@ -1,13 +1,12 @@
 use std::env;
+use std::error::Error;
 use std::fs;
 use std::path::Path;
 
 use cmake_guru_syntax::lexer;
 use cmake_guru_syntax::parser;
 
-use anyhow::Result;
-
-fn main() -> Result<()> {
+fn main() -> std::result::Result<(), Box<dyn Error + Sync + Send>> {
     let args: Vec<String> = env::args().collect();
     let argc = args.len();
     if argc < 2 {
@@ -25,8 +24,8 @@ fn main() -> Result<()> {
         let content = fs::read_to_string(file_path)?;
         let tokens = lexer::tokenize(&content)?;
         let cmake_module = parser::parse(&tokens)?;
-        for stmt in cmake_module.statements.iter() {
-            println!("{:?}", stmt);
+        for node in cmake_module.nodes.iter() {
+            println!("{:?}", node);
         }
         return Ok(());
     }
