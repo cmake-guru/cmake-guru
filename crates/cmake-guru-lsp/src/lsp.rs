@@ -5,11 +5,6 @@ use cmake_guru_syntax::ast::CmakeModule;
 
 use lsp_server::Connection;
 use lsp_server::Message;
-use lsp_server::Notification;
-use lsp_server::Request;
-use lsp_types::DidChangeTextDocumentParams;
-use lsp_types::DidCloseTextDocumentParams;
-use lsp_types::DidOpenTextDocumentParams;
 use lsp_types::InitializeParams;
 use lsp_types::ServerCapabilities;
 
@@ -70,42 +65,6 @@ impl Lsp {
                 }
                 Message::Response(_) => {}
             }
-        }
-        Ok(())
-    }
-
-    fn handle_request(&self, _connection: &Connection, _request: Request) -> Result<()> {
-        Ok(())
-    }
-
-    fn handle_notification(
-        &mut self,
-        connection: &Connection,
-        notification: Notification,
-    ) -> Result<()> {
-        match notification.method.as_str() {
-            "textDocument/didOpen" => {
-                if let Ok(params) =
-                    serde_json::from_value::<DidOpenTextDocumentParams>(notification.params)
-                {
-                    self.on_document_did_open(connection, &params)?;
-                }
-            }
-            "textDocument/didChange" => {
-                if let Ok(params) =
-                    serde_json::from_value::<DidChangeTextDocumentParams>(notification.params)
-                {
-                    self.on_document_did_change(connection, &params)?;
-                }
-            }
-            "textDocument/didClose" => {
-                if let Ok(params) =
-                    serde_json::from_value::<DidCloseTextDocumentParams>(notification.params)
-                {
-                    self.documents.remove(&params.text_document.uri.to_string());
-                }
-            }
-            _ => {}
         }
         Ok(())
     }
