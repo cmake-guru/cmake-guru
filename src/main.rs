@@ -3,6 +3,7 @@ use std::error::Error;
 use std::fs;
 use std::path::Path;
 
+use cmake_guru_lsp::lsp;
 use cmake_guru_syntax::lexer;
 use cmake_guru_syntax::parser;
 
@@ -10,7 +11,7 @@ fn main() -> std::result::Result<(), Box<dyn Error + Sync + Send>> {
     let args: Vec<String> = env::args().collect();
     let argc = args.len();
     if argc < 2 {
-        println!("NYI: Start language-server-protocol");
+        lsp::start_lsp()?;
         return Ok(());
     }
 

@@ -6,7 +6,7 @@ use crate::syntax_kind::Span;
 use crate::syntax_kind::SyntaxKind;
 use crate::syntax_kind::Token;
 
-pub fn tokenize(pattern: &str) -> Result<Vec<Token<'_>>, SyntaxError> {
+pub fn tokenize<'a>(pattern: &'a str) -> Result<Vec<Token<'a>>, SyntaxError> {
     Lexer::new(pattern).tokenize()
 }
 

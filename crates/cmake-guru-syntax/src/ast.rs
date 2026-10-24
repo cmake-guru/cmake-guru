@@ -1,38 +1,37 @@
 use crate::syntax_kind::Span;
-use crate::syntax_kind::Token;
 
 #[derive(Debug)]
-pub struct CmakeModule<'a> {
-    pub nodes: Vec<CmakeCommandNode<'a>>,
+pub struct CmakeModule {
+    pub nodes: Vec<CmakeCommandNode>,
 }
 
-impl<'a> CmakeModule<'a> {
-    pub fn new(nodes: Vec<CmakeCommandNode<'a>>) -> Self {
+impl CmakeModule {
+    pub fn new(nodes: Vec<CmakeCommandNode>) -> Self {
         CmakeModule { nodes }
     }
 }
 
 #[derive(Debug)]
-pub enum CmakeCommandNode<'a> {
-    Command(CmakeCommand<'a>),
-    Comment(CmakeComment<'a>),
+pub enum CmakeCommandNode {
+    Command(CmakeCommand),
+    Comment(CmakeComment),
 }
 
 #[derive(Debug)]
-pub enum CmakeCommand<'a> {
-    Command(CmakeCommandInvoke<'a>),
+pub enum CmakeCommand {
+    Command(CmakeCommandInvoke),
 }
 
 #[derive(Debug)]
-pub struct CmakeCommandInvoke<'a> {
-    pub name: &'a str,
-    pub args: Vec<CmakeArgumentNode<'a>>,
+pub struct CmakeCommandInvoke {
+    pub name: String,
+    pub args: Vec<CmakeArgumentNode>,
     pub start: Span,
     pub end: Span,
 }
 
-impl<'a> CmakeCommandInvoke<'a> {
-    pub fn new(name: &'a str, args: Vec<CmakeArgumentNode<'a>>, start: Span, end: Span) -> Self {
+impl CmakeCommandInvoke {
+    pub fn new(name: String, args: Vec<CmakeArgumentNode>, start: Span, end: Span) -> Self {
         CmakeCommandInvoke {
             name,
             args,
@@ -43,26 +42,26 @@ impl<'a> CmakeCommandInvoke<'a> {
 }
 
 #[derive(Debug)]
-pub enum CmakeArgumentNode<'a> {
-    Argument(CmakeArgument<'a>),
-    Comment(CmakeComment<'a>),
+pub enum CmakeArgumentNode {
+    Argument(CmakeArgument),
+    Comment(CmakeComment),
 }
 
 #[derive(Debug)]
-pub enum CmakeArgument<'a> {
-    Argument(Token<'a>),
-    Group(Vec<CmakeArgumentNode<'a>>),
+pub enum CmakeArgument {
+    Argument(String, Span),
+    Group(Vec<CmakeArgumentNode>),
 }
 
 #[derive(Debug)]
-pub struct CmakeComment<'a> {
-    pub text: &'a str,
+pub struct CmakeComment {
+    pub text: String,
     pub span: Span,
     pub is_bracket: bool,
 }
 
-impl<'a> CmakeComment<'a> {
-    pub fn line(text: &'a str, span: Span) -> Self {
+impl CmakeComment {
+    pub fn line(text: String, span: Span) -> Self {
         CmakeComment {
             text,
             span,
@@ -70,7 +69,7 @@ impl<'a> CmakeComment<'a> {
         }
     }
 
-    pub fn bracket(text: &'a str, span: Span) -> Self {
+    pub fn bracket(text: String, span: Span) -> Self {
         CmakeComment {
             text,
             span,
