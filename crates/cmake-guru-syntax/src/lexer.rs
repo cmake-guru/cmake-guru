@@ -276,7 +276,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_identifiers() {
+    fn test_valid_identifiers() {
         let inputs = vec![
             "include",
             "add_custom_target",
@@ -295,7 +295,7 @@ mod tests {
     }
 
     #[test]
-    fn test_quoted_argument() {
+    fn test_valid_quoted_argument() {
         let inputs = vec!["\"${options}\"", "\"ld.lld\"", "\"clang\""];
         for input in inputs {
             let lexer_result = tokenize(input);
@@ -307,7 +307,7 @@ mod tests {
     }
 
     #[test]
-    fn test_unquoted_argument() {
+    fn test_valid_unquoted_argument() {
         let inputs = vec!["${options}", "github/cmake-guru"];
         for input in inputs {
             let lexer_result = tokenize(input);
@@ -315,6 +315,42 @@ mod tests {
             let tokens = lexer_result.unwrap();
             assert_eq!(tokens.len(), 1);
             assert_eq!(tokens[0].kind, SyntaxKind::UnqoutedArgument);
+        }
+    }
+
+    #[test]
+    fn test_valid_line_comment() {
+        let inputs = vec![
+            "# Cmake guru",
+            "# [[ Line Comment",
+            "# [=[ Line Comment",
+            "# ${variables_in_line_comment}",
+        ];
+        for input in inputs {
+            let lexer_result = tokenize(input);
+            assert!(lexer_result.is_ok());
+            let tokens = lexer_result.unwrap();
+            assert_eq!(tokens.len(), 1);
+            assert_eq!(tokens[0].kind, SyntaxKind::LineComment);
+        }
+    }
+
+    #[test]
+    fn test_valid_bracket_comment() {
+        let inputs = vec![
+            "#[[Cmake guru]]",
+            "#[=[Cmake guru]=]",
+            "#[==[Cmake guru]==]",
+            "#[===[Cmake guru]===]",
+            "#[===[Cmake \n guru]===]",
+            "#[===[Cmake \n\n\n guru]===]",
+        ];
+        for input in inputs {
+            let lexer_result = tokenize(input);
+            assert!(lexer_result.is_ok());
+            let tokens = lexer_result.unwrap();
+            assert_eq!(tokens.len(), 1);
+            assert_eq!(tokens[0].kind, SyntaxKind::BracketComment);
         }
     }
 }
