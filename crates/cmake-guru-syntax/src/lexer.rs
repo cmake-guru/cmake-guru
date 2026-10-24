@@ -130,19 +130,19 @@ impl<'a> Lexer<'a> {
     fn consume_identifier_or_unquoted_argument(&mut self) -> Result<Token<'a>, SyntaxError> {
         let &(start_pos, ch) = self.chars.peek().unwrap();
         let mut end_pos = start_pos;
-        let mut is_pure_identifier = self.is_identifier_char(ch);
+        let mut is_identifier = self.is_identifier_char(ch);
 
         while let Some(&(position, ch)) = self.chars.peek() {
             end_pos = position;
 
             if self.is_identifier_char(ch) {
-                is_pure_identifier |= true;
+                is_identifier &= true;
                 self.chars.next();
                 continue;
             }
 
             if self.is_unqouted_char(ch) {
-                is_pure_identifier = false;
+                is_identifier = false;
                 self.chars.next();
                 continue;
             }
@@ -152,7 +152,7 @@ impl<'a> Lexer<'a> {
 
         let span = Span::new(start_pos, end_pos);
         let text = &self.pattern[start_pos..end_pos];
-        let kind = if is_pure_identifier {
+        let kind = if is_identifier {
             SyntaxKind::Identifier
         } else {
             SyntaxKind::UnqoutedArgument
@@ -268,5 +268,53 @@ impl<'a> Lexer<'a> {
 
     fn is_unqouted_char(&self, c: char) -> bool {
         !matches!(c, ' ' | '(' | ')' | '#' | '\\')
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_identifiers() {
+        let inputs = vec![
+            "include",
+            "add_custom_target",
+            "DEFINED",
+            "COMMAND",
+            "add_dependencies",
+            "NOT",
+        ];
+        for input in inputs {
+            let lexer_result = tokenize(input);
+            assert!(lexer_result.is_ok());
+            let tokens = lexer_result.unwrap();
+            assert_eq!(tokens.len(), 1);
+            assert_eq!(tokens[0].kind, SyntaxKind::Identifier);
+        }
+    }
+
+    #[test]
+    fn test_quoted_argument() {
+        let inputs = vec!["\"${options}\"", "\"ld.lld\"", "\"clang\""];
+        for input in inputs {
+            let lexer_result = tokenize(input);
+            assert!(lexer_result.is_ok());
+            let tokens = lexer_result.unwrap();
+            assert_eq!(tokens.len(), 1);
+            assert_eq!(tokens[0].kind, SyntaxKind::QuotedArgument);
+        }
+    }
+
+    #[test]
+    fn test_unquoted_argument() {
+        let inputs = vec!["${options}", "github/cmake-guru"];
+        for input in inputs {
+            let lexer_result = tokenize(input);
+            assert!(lexer_result.is_ok());
+            let tokens = lexer_result.unwrap();
+            assert_eq!(tokens.len(), 1);
+            assert_eq!(tokens[0].kind, SyntaxKind::UnqoutedArgument);
+        }
     }
 }
