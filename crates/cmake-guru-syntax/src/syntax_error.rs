@@ -16,6 +16,9 @@ pub enum SyntaxError {
     #[error("{0}: unterminated bracket comment")]
     UnexpectedBracketComment(Span),
 
+    #[error("{0}: unterminated bracket argument")]
+    UnexpectedBracketArgument(Span),
+
     #[error("{0}: unexpected argument")]
     UnexpectedArgument(Span),
 

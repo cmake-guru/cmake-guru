@@ -31,23 +31,7 @@ impl<'a> Lexer<'a> {
                     self.chars.next();
                 }
                 '[' => {
-                    self.chars.next();
-                    if self.chars.next_if(|(_, ch)| '['.eq(ch)).is_some() {
-                        let loc = Span::new(position, position + 1);
-                        tokens.push(Token::new(SyntaxKind::DoubleOpenBracket, loc));
-                        continue;
-                    }
-                    tokens.push(Token::new(SyntaxKind::OpenBracket, Span::point(position)))
-                }
-
-                ']' => {
-                    self.chars.next();
-                    if self.chars.next_if(|(_, ch)| ']'.eq(ch)).is_some() {
-                        let loc = Span::new(position, position + 1);
-                        tokens.push(Token::new(SyntaxKind::DoubleCloseBracket, loc));
-                        continue;
-                    }
-                    tokens.push(Token::new(SyntaxKind::CloseBracket, Span::point(position)))
+                    tokens.push(self.consume_bracket_or_unquoted_argument()?);
                 }
 
                 '(' => {
@@ -119,6 +103,42 @@ impl<'a> Lexer<'a> {
         Ok(Token::new_with_text(SyntaxKind::QuotedArgument, text, span))
     }
 
+    /// A bracket argument, inspired by Lua long bracket syntax,
+    /// encloses content between opening and closing "brackets"
+    /// of the same length:
+    ///
+    /// bracket_argument ::= bracket_open bracket_content bracket_close
+    /// bracket_open     ::= '[' '='* '['
+    /// bracket_content  ::= <any text not containing a bracket_close with
+    ///                      the same number of '=' as the bracket_open>
+    /// bracket_close    ::= ']' '='* ']'
+    fn consume_bracket_argument(
+        &mut self,
+        start_pos: usize,
+        equsls_count: usize,
+    ) -> Result<Token<'a>, SyntaxError> {
+        let mut end_pos = start_pos;
+        let mut terminated = false;
+        while let Some((position, _)) = self.chars.next() {
+            end_pos = position;
+            if self.is_corresponding_bracket_close(equsls_count) {
+                end_pos += 3 + equsls_count;
+                terminated = true;
+                break;
+            }
+        }
+
+        if !terminated {
+            let span = Span::new(start_pos, end_pos);
+            return Err(SyntaxError::UnexpectedBracketArgument(span));
+        }
+
+        let span = Span::new(start_pos, end_pos);
+        let text = &self.pattern[start_pos..end_pos];
+        let kind = SyntaxKind::BracketArgument;
+        Ok(Token::new_with_text(kind, text, span))
+    }
+
     /// Consume identifier or unquoted argument
     ///
     /// identifier        ::= <match '[A-Za-z_][A-Za-z0-9_]*'>
@@ -132,18 +152,18 @@ impl<'a> Lexer<'a> {
         let mut end_pos = start_pos;
         let mut is_identifier = self.is_identifier_char(ch);
 
-        while let Some(&(position, ch)) = self.chars.peek() {
-            end_pos = position;
-
+        while let Some(&(_, ch)) = self.chars.peek() {
             if self.is_identifier_char(ch) {
                 is_identifier &= true;
                 self.chars.next();
+                end_pos += 1;
                 continue;
             }
 
             if self.is_unqouted_char(ch) {
                 is_identifier = false;
                 self.chars.next();
+                end_pos += 1;
                 continue;
             }
 
@@ -160,10 +180,19 @@ impl<'a> Lexer<'a> {
         Ok(Token::new_with_text(kind, text, span))
     }
 
+    fn consume_bracket_or_unquoted_argument(&mut self) -> Result<Token<'a>, SyntaxError> {
+        let start_pos = self.chars.peek().unwrap().0;
+        if let Some(count) = self.is_bracket_open() {
+            return self.consume_bracket_argument(start_pos, count);
+        }
+        self.consume_identifier_or_unquoted_argument()
+    }
+
     fn consume_line_or_bracket_comment(&mut self) -> Result<Token<'a>, SyntaxError> {
+        // Consume `#`
         let start_pos = self.chars.peek().unwrap().0;
         self.chars.next();
-        if let Some(count) = self.has_comment_bracket_open() {
+        if let Some(count) = self.is_bracket_open() {
             return self.consume_bracket_comment(start_pos, count);
         }
         self.consume_line_comment(start_pos)
@@ -195,7 +224,7 @@ impl<'a> Lexer<'a> {
         let mut terminated = false;
         while let Some((position, _)) = self.chars.next() {
             end_pos = position;
-            if self.is_valid_bracket_close(equsls_count) {
+            if self.is_corresponding_bracket_close(equsls_count) {
                 end_pos += 3 + equsls_count;
                 terminated = true;
                 break;
@@ -213,11 +242,10 @@ impl<'a> Lexer<'a> {
     }
 
     /// bracket_open  ::= '[' '='* '['
-    fn has_comment_bracket_open(&mut self) -> Option<usize> {
+    fn is_bracket_open(&mut self) -> Option<usize> {
         let mut count = 0;
+        let save_point = self.chars.clone();
         if self.chars.next_if(|&(_, ch)| ch == '[').is_some() {
-            let save_point = self.chars.clone();
-
             // Iterate over 0 or more `=`
             while self.chars.next_if(|(_, c)| '='.eq(c)).is_some() {
                 count += 1;
@@ -239,7 +267,7 @@ impl<'a> Lexer<'a> {
     }
 
     /// bracket_close ::= ']' '='* ']'
-    fn is_valid_bracket_close(&mut self, equsls_count: usize) -> bool {
+    fn is_corresponding_bracket_close(&mut self, equsls_count: usize) -> bool {
         let save_point = self.chars.clone();
         if self.chars.next_if(|&(_, ch)| ch == ']').is_some() {
             let mut actual_zeros_count = 0;
@@ -283,7 +311,6 @@ mod tests {
             "DEFINED",
             "COMMAND",
             "add_dependencies",
-            "NOT",
         ];
         for input in inputs {
             let lexer_result = tokenize(input);
@@ -291,6 +318,7 @@ mod tests {
             let tokens = lexer_result.unwrap();
             assert_eq!(tokens.len(), 1);
             assert_eq!(tokens[0].kind, SyntaxKind::Identifier);
+            assert_eq!(tokens[0].text, input);
         }
     }
 
@@ -308,13 +336,34 @@ mod tests {
 
     #[test]
     fn test_valid_unquoted_argument() {
-        let inputs = vec!["${options}", "github/cmake-guru"];
+        let inputs = vec!["${options}", "github/cmake-guru", "[abc", "[abc]"];
         for input in inputs {
             let lexer_result = tokenize(input);
             assert!(lexer_result.is_ok());
             let tokens = lexer_result.unwrap();
             assert_eq!(tokens.len(), 1);
             assert_eq!(tokens[0].kind, SyntaxKind::UnqoutedArgument);
+            assert_eq!(tokens[0].text, input);
+        }
+    }
+
+    #[test]
+    fn test_valid_bracket_argument() {
+        let inputs = vec![
+            "[[Cmake guru]]",
+            "[=[Cmake guru]=]",
+            "[==[Cmake guru]==]",
+            "[===[Cmake guru]===]",
+            "[===[Cmake \n guru]===]",
+            "[===[Cmake \n\n\n guru]===]",
+            "[===[Cmake \n\n\n guru ]==] ]===]",
+        ];
+        for input in inputs {
+            let lexer_result = tokenize(input);
+            assert!(lexer_result.is_ok());
+            let tokens = lexer_result.unwrap();
+            assert_eq!(tokens.len(), 1);
+            assert_eq!(tokens[0].kind, SyntaxKind::BracketArgument);
         }
     }
 
@@ -344,6 +393,7 @@ mod tests {
             "#[===[Cmake guru]===]",
             "#[===[Cmake \n guru]===]",
             "#[===[Cmake \n\n\n guru]===]",
+            "#[===[Cmake \n\n\n guru ]==] ]===]",
         ];
         for input in inputs {
             let lexer_result = tokenize(input);

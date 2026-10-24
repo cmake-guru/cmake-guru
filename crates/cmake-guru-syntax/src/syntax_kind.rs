@@ -5,13 +5,10 @@ pub enum SyntaxKind {
     Identifier,
     UnqoutedArgument,
     QuotedArgument,
+    BracketArgument,
 
-    OpenBracket,        // [
-    CloseBracket,       // ]
-    DoubleOpenBracket,  // [[
-    DoubleCloseBracket, // ]]
-    OpenParen,          // (
-    CloseParen,         // )
+    OpenParen,  // (
+    CloseParen, // )
 
     LineComment,
     BracketComment,
