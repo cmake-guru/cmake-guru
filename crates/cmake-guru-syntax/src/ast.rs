@@ -1,4 +1,4 @@
-use crate::syntax_kind::Span;
+use crate::syntax_kind::SourceLoc;
 
 #[derive(Debug)]
 pub struct CmakeModule {
@@ -26,12 +26,17 @@ pub enum CmakeCommand {
 pub struct CmakeCommandInvoke {
     pub name: String,
     pub args: Vec<CmakeArgumentNode>,
-    pub start: Span,
-    pub end: Span,
+    pub start: SourceLoc,
+    pub end: SourceLoc,
 }
 
 impl CmakeCommandInvoke {
-    pub fn new(name: String, args: Vec<CmakeArgumentNode>, start: Span, end: Span) -> Self {
+    pub fn new(
+        name: String,
+        args: Vec<CmakeArgumentNode>,
+        start: SourceLoc,
+        end: SourceLoc,
+    ) -> Self {
         CmakeCommandInvoke {
             name,
             args,
@@ -49,30 +54,30 @@ pub enum CmakeArgumentNode {
 
 #[derive(Debug)]
 pub enum CmakeArgument {
-    Argument(String, Span),
+    Argument(String, SourceLoc),
     Group(Vec<CmakeArgumentNode>),
 }
 
 #[derive(Debug)]
 pub struct CmakeComment {
     pub text: String,
-    pub span: Span,
+    pub loc: SourceLoc,
     pub is_bracket: bool,
 }
 
 impl CmakeComment {
-    pub fn line(text: String, span: Span) -> Self {
+    pub fn line(text: String, loc: SourceLoc) -> Self {
         CmakeComment {
             text,
-            span,
+            loc,
             is_bracket: false,
         }
     }
 
-    pub fn bracket(text: String, span: Span) -> Self {
+    pub fn bracket(text: String, loc: SourceLoc) -> Self {
         CmakeComment {
             text,
-            span,
+            loc,
             is_bracket: true,
         }
     }

@@ -28,25 +28,61 @@ impl SyntaxKind {
 }
 
 #[derive(Debug, Clone, Copy)]
-pub struct Span {
-    pub start: usize,
-    pub end: usize,
+pub enum SourceLoc {
+    Position(Position),
+    Range(Range),
 }
 
-impl Span {
-    pub fn point(position: usize) -> Span {
-        Span {
-            start: position,
-            end: position,
+impl SourceLoc {
+    pub fn position(line: u32, column: u32) -> Self {
+        SourceLoc::Position(Position::new(line, column))
+    }
+
+    pub fn range(start: Position, end: Position) -> Self {
+        SourceLoc::Range(Range::new(start, end))
+    }
+}
+
+impl fmt::Display for SourceLoc {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        match self {
+            SourceLoc::Position(position) => write!(f, "{}", position),
+            SourceLoc::Range(range) => write!(f, "{}", range),
         }
     }
+}
 
-    pub fn new(start: usize, end: usize) -> Span {
-        Span { start, end }
+#[derive(Debug, Clone, Copy)]
+pub struct Position {
+    pub line: u32,
+    pub column: u32,
+}
+
+impl Position {
+    pub fn new(line: u32, column: u32) -> Position {
+        Position { line, column }
     }
 }
 
-impl fmt::Display for Span {
+impl fmt::Display for Position {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "{}:{}", self.line, self.column)
+    }
+}
+
+#[derive(Debug, Clone, Copy)]
+pub struct Range {
+    pub start: Position,
+    pub end: Position,
+}
+
+impl Range {
+    pub fn new(start: Position, end: Position) -> Range {
+        Range { start, end }
+    }
+}
+
+impl fmt::Display for Range {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         write!(f, "{}:{}", self.start, self.end)
     }
@@ -56,19 +92,19 @@ impl fmt::Display for Span {
 pub struct Token<'a> {
     pub kind: SyntaxKind,
     pub text: &'a str,
-    pub span: Span,
+    pub loc: SourceLoc,
 }
 
 impl<'a> Token<'a> {
-    pub fn new(kind: SyntaxKind, span: Span) -> Token<'a> {
+    pub fn new(kind: SyntaxKind, loc: SourceLoc) -> Token<'a> {
         Token {
             kind,
             text: "",
-            span,
+            loc,
         }
     }
 
-    pub fn new_with_text(kind: SyntaxKind, text: &'a str, span: Span) -> Token<'a> {
-        Token { kind, text, span }
+    pub fn new_with_text(kind: SyntaxKind, text: &'a str, loc: SourceLoc) -> Token<'a> {
+        Token { kind, text, loc }
     }
 }

@@ -1,18 +1,21 @@
 use std::iter::Peekable;
 use std::str::CharIndices;
 
-use crate::syntax_error::SyntaxError;
-use crate::syntax_kind::Span;
+use crate::diagnostic::Diagnostic;
+use crate::syntax_kind::Position;
+use crate::syntax_kind::SourceLoc;
 use crate::syntax_kind::SyntaxKind;
 use crate::syntax_kind::Token;
 
-pub fn tokenize<'a>(pattern: &'a str) -> Result<Vec<Token<'a>>, SyntaxError> {
+pub fn tokenize<'a>(pattern: &'a str) -> Result<Vec<Token<'a>>, Diagnostic> {
     Lexer::new(pattern).tokenize()
 }
 
 struct Lexer<'a> {
     pattern: &'a str,
     chars: Peekable<CharIndices<'a>>,
+    line: u32,
+    column: u32,
 }
 
 impl<'a> Lexer<'a> {
@@ -20,28 +23,44 @@ impl<'a> Lexer<'a> {
         Lexer {
             pattern,
             chars: pattern.char_indices().peekable(),
+            line: 0,
+            column: 0,
         }
     }
 
-    fn tokenize(&mut self) -> Result<Vec<Token<'a>>, SyntaxError> {
+    fn next_char(&mut self) {
+        let next = self.chars.next();
+        if next.is_some() {
+            self.column += 1;
+        }
+    }
+
+    fn tokenize(&mut self) -> Result<Vec<Token<'a>>, Diagnostic> {
         let mut tokens: Vec<Token> = vec![];
-        while let Some(&(position, c)) = self.chars.peek() {
+        while let Some(&(_, c)) = self.chars.peek() {
             match c {
-                '\n' | ' ' => {
-                    self.chars.next();
+                '\n' => {
+                    self.next_char();
+                    self.line += 1;
+                    self.column = 0;
                 }
+
+                ' ' => {
+                    self.next_char();
+                }
+
                 '[' => {
                     tokens.push(self.consume_bracket_or_unquoted_argument()?);
                 }
 
                 '(' => {
-                    self.chars.next();
-                    tokens.push(Token::new(SyntaxKind::OpenParen, Span::point(position)))
+                    tokens.push(Token::new(SyntaxKind::OpenParen, self.current_loc()));
+                    self.next_char();
                 }
 
                 ')' => {
-                    self.chars.next();
-                    tokens.push(Token::new(SyntaxKind::CloseParen, Span::point(position)))
+                    tokens.push(Token::new(SyntaxKind::CloseParen, self.current_loc()));
+                    self.next_char();
                 }
 
                 '"' => {
@@ -57,24 +76,25 @@ impl<'a> Lexer<'a> {
                 }
 
                 _ => {
-                    let err = SyntaxError::UnexpectedCharacter(c, Span::point(position));
-                    return Err(err);
+                    let message = &format!("unexpected character `{}`", c);
+                    return Err(Diagnostic::new(message, self.current_loc()));
                 }
             }
         }
         Ok(tokens)
     }
 
-    fn consume_quoted_argument(&mut self) -> Result<Token<'a>, SyntaxError> {
-        let start_pos = self.chars.peek().unwrap().0;
-        let mut end_pos = start_pos;
+    fn consume_quoted_argument(&mut self) -> Result<Token<'a>, Diagnostic> {
+        let offset_start = self.chars.peek().unwrap().0;
+        let start_pos = self.current_position();
+        let mut offset_end = offset_start;
 
         // Consume "
         self.chars.next();
 
         let mut terminated = false;
         while let Some(&(position, ch)) = self.chars.peek() {
-            end_pos = position;
+            offset_end = position;
 
             if ch == '"' {
                 self.chars.next();
@@ -94,13 +114,15 @@ impl<'a> Lexer<'a> {
         }
 
         if !terminated {
-            let pos = Span::new(start_pos, end_pos);
-            return Err(SyntaxError::UnterminatedQuotedArgument(pos));
+            let end_pos = self.current_position();
+            let loc = SourceLoc::range(start_pos, end_pos);
+            return Err(Diagnostic::new("unterminated quoted argument", loc));
         }
 
-        let span = Span::new(start_pos, end_pos);
-        let text = &self.pattern[start_pos + 1..end_pos];
-        Ok(Token::new_with_text(SyntaxKind::QuotedArgument, text, span))
+        let end_pos = self.current_position();
+        let loc = SourceLoc::range(start_pos, end_pos);
+        let text = &self.pattern[offset_start + 1..offset_end];
+        Ok(Token::new_with_text(SyntaxKind::QuotedArgument, text, loc))
     }
 
     /// A bracket argument, inspired by Lua long bracket syntax,
@@ -114,29 +136,31 @@ impl<'a> Lexer<'a> {
     /// bracket_close    ::= ']' '='* ']'
     fn consume_bracket_argument(
         &mut self,
-        start_pos: usize,
+        offset_start: usize,
         equsls_count: usize,
-    ) -> Result<Token<'a>, SyntaxError> {
-        let mut end_pos = start_pos;
+    ) -> Result<Token<'a>, Diagnostic> {
+        let start_loc = self.current_position();
+        let mut offset_end = offset_start;
         let mut terminated = false;
         while let Some((position, _)) = self.chars.next() {
-            end_pos = position;
+            offset_end = position;
             if self.is_corresponding_bracket_close(equsls_count) {
-                end_pos += 3 + equsls_count;
+                offset_end += 3 + equsls_count;
                 terminated = true;
                 break;
             }
         }
 
         if !terminated {
-            let span = Span::new(start_pos, end_pos);
-            return Err(SyntaxError::UnexpectedBracketArgument(span));
+            let loc = SourceLoc::position(start_loc.line, start_loc.column);
+            return Err(Diagnostic::new("unterminated bracket argument", loc));
         }
 
-        let span = Span::new(start_pos, end_pos);
-        let text = &self.pattern[start_pos..end_pos];
+        let end_loc = self.current_position();
+        let loc = SourceLoc::range(start_loc, end_loc);
+        let text = &self.pattern[offset_start..offset_end];
         let kind = SyntaxKind::BracketArgument;
-        Ok(Token::new_with_text(kind, text, span))
+        Ok(Token::new_with_text(kind, text, loc))
     }
 
     /// Consume identifier or unquoted argument
@@ -147,40 +171,42 @@ impl<'a> Lexer<'a> {
     /// unquoted_element  ::= <any character except whitespace or one of '()#"\'> |
     ///                       escape_sequence
     /// unquoted_legacy   ::= <see note in text>
-    fn consume_identifier_or_unquoted_argument(&mut self) -> Result<Token<'a>, SyntaxError> {
-        let &(start_pos, ch) = self.chars.peek().unwrap();
-        let mut end_pos = start_pos;
+    fn consume_identifier_or_unquoted_argument(&mut self) -> Result<Token<'a>, Diagnostic> {
+        let start_loc = self.current_position();
+        let &(start_offset, ch) = self.chars.peek().unwrap();
+        let mut end_offset = start_offset;
         let mut is_identifier = self.is_identifier_char(ch);
 
         while let Some(&(_, ch)) = self.chars.peek() {
             if self.is_identifier_char(ch) {
                 is_identifier &= true;
                 self.chars.next();
-                end_pos += 1;
+                end_offset += 1;
                 continue;
             }
 
             if self.is_unqouted_char(ch) {
                 is_identifier = false;
                 self.chars.next();
-                end_pos += 1;
+                end_offset += 1;
                 continue;
             }
 
             break;
         }
 
-        let span = Span::new(start_pos, end_pos);
-        let text = &self.pattern[start_pos..end_pos];
+        let text = &self.pattern[start_offset..end_offset];
         let kind = if is_identifier {
             SyntaxKind::Identifier
         } else {
             SyntaxKind::UnqoutedArgument
         };
-        Ok(Token::new_with_text(kind, text, span))
+        let end_loc = self.current_position();
+        let loc = SourceLoc::range(start_loc, end_loc);
+        Ok(Token::new_with_text(kind, text, loc))
     }
 
-    fn consume_bracket_or_unquoted_argument(&mut self) -> Result<Token<'a>, SyntaxError> {
+    fn consume_bracket_or_unquoted_argument(&mut self) -> Result<Token<'a>, Diagnostic> {
         let start_pos = self.chars.peek().unwrap().0;
         if let Some(count) = self.is_bracket_open() {
             return self.consume_bracket_argument(start_pos, count);
@@ -188,57 +214,61 @@ impl<'a> Lexer<'a> {
         self.consume_identifier_or_unquoted_argument()
     }
 
-    fn consume_line_or_bracket_comment(&mut self) -> Result<Token<'a>, SyntaxError> {
+    fn consume_line_or_bracket_comment(&mut self) -> Result<Token<'a>, Diagnostic> {
         // Consume `#`
-        let start_pos = self.chars.peek().unwrap().0;
+        let start_offset = self.chars.peek().unwrap().0;
         self.chars.next();
         if let Some(count) = self.is_bracket_open() {
-            return self.consume_bracket_comment(start_pos, count);
+            return self.consume_bracket_comment(start_offset, count);
         }
-        self.consume_line_comment(start_pos)
+        self.consume_line_comment(start_offset)
     }
 
     /// Line comment:
     ///   A `#` not immediately followed by a bracket_open forms a line comment that runs until the end of the line
-    fn consume_line_comment(&mut self, start_pos: usize) -> Result<Token<'a>, SyntaxError> {
-        let mut end_pos = start_pos;
+    fn consume_line_comment(&mut self, start_offset: usize) -> Result<Token<'a>, Diagnostic> {
+        let start_loc = self.current_position();
+        let mut end_offset = start_offset;
         for (position, ch) in self.chars.by_ref() {
-            end_pos = position;
+            end_offset = position;
             if ch == '\n' {
                 break;
             }
         }
-        let span = Span::new(start_pos, end_pos);
-        let text = &self.pattern[start_pos..end_pos];
-        Ok(Token::new_with_text(SyntaxKind::LineComment, text, span))
+        let end_loc = self.current_position();
+        let loc = SourceLoc::range(start_loc, end_loc);
+        let text = &self.pattern[start_offset..end_offset];
+        Ok(Token::new_with_text(SyntaxKind::LineComment, text, loc))
     }
 
     /// Bracket Comment:
     ///   A `#` immediately followed by a bracket_open forms a bracket comment consisting of the entire bracket enclosure
     fn consume_bracket_comment(
         &mut self,
-        start_pos: usize,
+        start_offset: usize,
         equsls_count: usize,
-    ) -> Result<Token<'a>, SyntaxError> {
-        let mut end_pos = start_pos;
+    ) -> Result<Token<'a>, Diagnostic> {
+        let start_loc = self.current_position();
+        let mut end_offset = start_offset;
         let mut terminated = false;
         while let Some((position, _)) = self.chars.next() {
-            end_pos = position;
+            end_offset = position;
             if self.is_corresponding_bracket_close(equsls_count) {
-                end_pos += 3 + equsls_count;
+                end_offset += 3 + equsls_count;
                 terminated = true;
                 break;
             }
         }
 
         if !terminated {
-            let span = Span::new(start_pos, end_pos);
-            return Err(SyntaxError::UnexpectedBracketComment(span));
+            let loc = SourceLoc::position(start_loc.line, start_loc.column);
+            return Err(Diagnostic::new("unterminated bracket comment", loc));
         }
 
-        let span = Span::new(start_pos, end_pos);
-        let text = &self.pattern[start_pos..end_pos];
-        Ok(Token::new_with_text(SyntaxKind::BracketComment, text, span))
+        let end_loc = self.current_position();
+        let loc = SourceLoc::range(start_loc, end_loc);
+        let text = &self.pattern[start_offset..end_offset];
+        Ok(Token::new_with_text(SyntaxKind::BracketComment, text, loc))
     }
 
     /// bracket_open  ::= '[' '='* '['
@@ -296,6 +326,14 @@ impl<'a> Lexer<'a> {
 
     fn is_unqouted_char(&self, c: char) -> bool {
         !matches!(c, ' ' | '(' | ')' | '#' | '\\')
+    }
+
+    fn current_position(&self) -> Position {
+        Position::new(self.line, self.column)
+    }
+
+    fn current_loc(&self) -> SourceLoc {
+        SourceLoc::Position(self.current_position())
     }
 }
 

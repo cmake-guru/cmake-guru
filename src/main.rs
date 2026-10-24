@@ -22,9 +22,22 @@ fn main() -> std::result::Result<(), Box<dyn Error + Sync + Send>> {
             println!("File `{}` doesn't exists", args[2]);
             return Ok(());
         }
+
         let content = fs::read_to_string(file_path)?;
-        let tokens = lexer::tokenize(&content)?;
-        let cmake_module = parser::parse(&tokens)?;
+        let tokenize_result = lexer::tokenize(&content);
+        if let Err(error) = &tokenize_result {
+            println!("{}", error);
+            return Ok(());
+        }
+
+        let tokens = tokenize_result.unwrap();
+        let parsr_result = parser::parse(&tokens);
+        if let Err(error) = &parsr_result {
+            println!("{}", error);
+            return Ok(());
+        }
+
+        let cmake_module = parsr_result.unwrap();
         for node in cmake_module.nodes.iter() {
             println!("{:?}", node);
         }
