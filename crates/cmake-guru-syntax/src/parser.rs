@@ -36,7 +36,7 @@ impl<'a> Parser<'a> {
     }
 
     fn parse_command_node(&mut self) -> Result<CmakeCommandNode, Diagnostic> {
-        let token = self.tokens[self.position];
+        let token = &self.tokens[self.position];
         match token.kind {
             SyntaxKind::LineComment => {
                 self.position += 1;
@@ -50,7 +50,7 @@ impl<'a> Parser<'a> {
             }
             SyntaxKind::Identifier => Ok(CmakeCommandNode::Command(self.parse_command()?)),
             _ => {
-                let message = format!("Expected command name, found `{:?}`.", token.kind);
+                let message = format!("Expected command name, found `{:?}`", token.kind);
                 Err(Diagnostic::new(&message, token.loc))
             }
         }
@@ -62,25 +62,25 @@ impl<'a> Parser<'a> {
 
     /// Command is <name> `(` <arguments> `)``
     fn parse_command_invokcation(&mut self) -> Result<CmakeCommand, Diagnostic> {
-        let command = &self.tokens[self.position];
+        let command_name = &self.tokens[self.position];
         self.advance();
 
         if self.consume(SyntaxKind::OpenParen).is_none() {
             let loc = self.safe_current_source_loc();
-            return Err(Diagnostic::new("Missing `(` after command name ", loc));
+            return Err(Diagnostic::new("Expected `(` after command name", loc));
         }
 
         let args = self.parse_command_arguments()?;
 
         if self.consume(SyntaxKind::CloseParen).is_none() {
             let loc = self.safe_current_source_loc();
-            return Err(Diagnostic::new("Missing `)` at the end of command ", loc));
+            return Err(Diagnostic::new("Expected `)` after command arguments", loc));
         }
 
         let invoke = CmakeCommandInvoke::new(
-            command.text.to_string(),
+            command_name.text.to_string(),
             args,
-            command.loc,
+            command_name.loc,
             self.safe_current_source_loc(),
         );
 
