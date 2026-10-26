@@ -50,7 +50,7 @@ impl<'a> Parser<'a> {
             }
             SyntaxKind::Identifier => Ok(CmakeCommandNode::Command(self.parse_command()?)),
             _ => {
-                let message = format!("unexpected or uncomplete command `{}`", token.text);
+                let message = format!("Expected command name, found `{:?}`.", token.kind);
                 Err(Diagnostic::new(&message, token.loc))
             }
         }
