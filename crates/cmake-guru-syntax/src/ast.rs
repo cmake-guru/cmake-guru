@@ -46,6 +46,12 @@ pub enum CmakeArgumentNode {
     Comment(CmakeComment),
 }
 
+impl CmakeArgumentNode {
+    pub fn is_argument(&self) -> bool {
+        matches!(self, CmakeArgumentNode::Argument(_))
+    }
+}
+
 #[derive(Debug)]
 pub enum CmakeArgument {
     Argument(String, SourceLoc),

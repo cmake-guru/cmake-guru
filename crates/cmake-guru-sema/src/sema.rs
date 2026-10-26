@@ -8,15 +8,15 @@ pub fn run_semantic_analysis(module: &CmakeModule) -> Result<(), Vec<Diagnostic>
 }
 
 #[derive(Debug, PartialEq)]
-enum ScopeKind {
+pub(crate) enum ScopeKind {
     Global,
     Function,
     Loop,
 }
 
-struct Sema<'a> {
-    module: &'a CmakeModule,
-    scopes: Vec<ScopeKind>,
+pub(crate) struct Sema<'a> {
+    pub(crate) module: &'a CmakeModule,
+    pub(crate) scopes: Vec<ScopeKind>,
 }
 
 impl<'a> Sema<'a> {
@@ -59,24 +59,6 @@ impl<'a> Sema<'a> {
         Ok(())
     }
 
-    fn check_break_or_continue(&self, command: &CmakeCommand) -> Result<(), Vec<Diagnostic>> {
-        let mut diagnostics: Vec<Diagnostic> = vec![];
-
-        // Check that break and continue statements are used inside correct scope
-        let current_scope = self.scopes.last().unwrap();
-        if ScopeKind::Loop.ne(current_scope) {
-            let message = format!("`{}` outside of loop", command.name);
-            let diag = Diagnostic::new(&message, command.start);
-            diagnostics.push(diag);
-        }
-
-        if diagnostics.is_empty() {
-            Ok(())
-        } else {
-            Err(diagnostics)
-        }
-    }
-
     fn update_current_scope(&mut self, command_name: &str) {
         if matches!(command_name, "function") {
             self.scopes.push(ScopeKind::Function);
@@ -93,4 +75,29 @@ impl<'a> Sema<'a> {
             self.scopes.pop();
         }
     }
+}
+
+pub(crate) fn check_command_args_count(
+    command: &CmakeCommand,
+    expectec_count: usize,
+) -> Result<(), Diagnostic> {
+    let actual_count = count_actual_args_count(command);
+    if actual_count != expectec_count {
+        let message = format!(
+            "`{}` command expects `{}` args, but found `{}`",
+            command.name, expectec_count, actual_count
+        );
+        return Err(Diagnostic::new(&message, command.start));
+    }
+    Ok(())
+}
+
+pub(crate) fn count_actual_args_count(command: &CmakeCommand) -> usize {
+    let mut count = 0;
+    for arg in command.args.iter() {
+        if arg.is_argument() {
+            count += 1;
+        }
+    }
+    count
 }
