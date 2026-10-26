@@ -183,9 +183,9 @@ impl<'a> Lexer<'a> {
                 continue;
             }
 
-            is_identifier = false;
             let (is_unquoted_element, len) = self.consume_unquoted_argument_element();
             if is_unquoted_element {
+                is_identifier = false;
                 end_offset += len;
                 continue;
             }
