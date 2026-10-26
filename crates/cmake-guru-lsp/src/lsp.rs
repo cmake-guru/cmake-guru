@@ -7,10 +7,10 @@ use lsp_server::Connection;
 use lsp_server::Message;
 use lsp_types::InitializeParams;
 use lsp_types::ServerCapabilities;
-
-use anyhow::Result;
 use lsp_types::TextDocumentSyncCapability;
 use lsp_types::TextDocumentSyncKind;
+
+use anyhow::Result;
 
 pub fn start_lsp() -> Result<(), Box<dyn Error + Sync + Send>> {
     Lsp::new().run()

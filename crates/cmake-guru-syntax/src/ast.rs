@@ -16,28 +16,22 @@ pub enum CmakeCommandNode {
     Command(CmakeCommand),
     Comment(CmakeComment),
 }
-
 #[derive(Debug)]
-pub enum CmakeCommand {
-    Command(CmakeCommandInvoke),
-}
-
-#[derive(Debug)]
-pub struct CmakeCommandInvoke {
+pub struct CmakeCommand {
     pub name: String,
     pub args: Vec<CmakeArgumentNode>,
     pub start: SourceLoc,
     pub end: SourceLoc,
 }
 
-impl CmakeCommandInvoke {
+impl CmakeCommand {
     pub fn new(
         name: String,
         args: Vec<CmakeArgumentNode>,
         start: SourceLoc,
         end: SourceLoc,
     ) -> Self {
-        CmakeCommandInvoke {
+        CmakeCommand {
             name,
             args,
             start,

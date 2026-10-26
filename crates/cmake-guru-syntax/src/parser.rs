@@ -1,7 +1,6 @@
 use crate::ast::CmakeArgument;
 use crate::ast::CmakeArgumentNode;
 use crate::ast::CmakeCommand;
-use crate::ast::CmakeCommandInvoke;
 use crate::ast::CmakeCommandNode;
 use crate::ast::CmakeComment;
 use crate::ast::CmakeModule;
@@ -77,14 +76,14 @@ impl<'a> Parser<'a> {
             return Err(Diagnostic::new("Expected `)` after command arguments", loc));
         }
 
-        let invoke = CmakeCommandInvoke::new(
+        let invoke = CmakeCommand::new(
             command_name.text.to_string(),
             args,
             command_name.loc,
             self.safe_current_source_loc(),
         );
 
-        Ok(CmakeCommand::Command(invoke))
+        Ok(invoke)
     }
 
     fn parse_command_arguments(&mut self) -> Result<Vec<CmakeArgumentNode>, Diagnostic> {

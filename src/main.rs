@@ -4,6 +4,7 @@ use std::fs;
 use std::path::Path;
 
 use cmake_guru_lsp::lsp;
+use cmake_guru_sema::sema;
 use cmake_guru_syntax::lexer;
 use cmake_guru_syntax::parser;
 
@@ -38,9 +39,12 @@ fn main() -> std::result::Result<(), Box<dyn Error + Sync + Send>> {
         }
 
         let cmake_module = parsr_result.unwrap();
-        for node in cmake_module.nodes.iter() {
-            println!("{:?}", node);
+        if let Err(diagnostics) = sema::run_semantic_analysis(&cmake_module) {
+            for diagnostic in diagnostics.iter() {
+                println!("{}", diagnostic);
+            }
         }
+
         return Ok(());
     }
 

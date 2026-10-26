@@ -6,3 +6,4 @@ edition = "2024"
 description = "Semantic analysis for CMake-Guru"
 
 [dependencies]
+cmake-guru-syntax = { path = "../cmake-guru-syntax" }
