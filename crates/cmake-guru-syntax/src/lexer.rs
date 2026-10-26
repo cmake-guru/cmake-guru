@@ -29,8 +29,7 @@ impl<'a> Lexer<'a> {
     }
 
     fn next_char(&mut self) {
-        let next = self.chars.next();
-        if next.is_some() {
+        if self.chars.next().is_some() {
             self.column += 1;
         }
     }
@@ -177,18 +176,17 @@ impl<'a> Lexer<'a> {
         let mut end_offset = start_offset;
         let mut is_identifier = self.is_identifier_char(ch);
 
-        while let Some(&(_, ch)) = self.chars.peek() {
-            if self.is_identifier_char(ch) {
+        while self.chars.peek().is_some() {
+            if self.consume_identifier_element() {
                 is_identifier &= true;
-                self.chars.next();
                 end_offset += 1;
                 continue;
             }
 
-            if self.is_unqouted_char(ch) {
-                is_identifier = false;
-                self.chars.next();
-                end_offset += 1;
+            is_identifier = false;
+            let (is_unquoted_element, len) = self.consume_unquoted_argument_element();
+            if is_unquoted_element {
+                end_offset += len;
                 continue;
             }
 
@@ -320,12 +318,58 @@ impl<'a> Lexer<'a> {
         false
     }
 
+    fn consume_identifier_element(&mut self) -> bool {
+        if let Some(&(_, ch)) = self.chars.peek()
+            && self.is_identifier_char(ch)
+        {
+            self.next_char();
+            return true;
+        }
+        false
+    }
+
+    /// unquoted_element:
+    ///     <any character except whitespace or one of '()#"\'> | escape_sequence
+    ///
+    /// escape_sequence:
+    ///     escape_identity  ::= '\' <match '[^A-Za-z0-9;]'>
+    ///     escape_encoded   ::= '\t' | '\r' | '\n'
+    ///     escape_semicolon ::= '\;
+    fn consume_unquoted_argument_element(&mut self) -> (bool, usize) {
+        if let Some(&(_, ch)) = self.chars.peek() {
+            if ch == '\\' {
+                self.next_char();
+                self.next_char();
+
+                if let Some(&(_, next)) = self.chars.peek() {
+                    // escape_identity  ::= '\' <match '[^A-Za-z0-9;]'>
+                    // escape_encoded   ::= '\t' | '\r' | '\n'
+                    // escape_semicolon ::= '\;
+                    if !next.is_alphanumeric() || matches!(next, 't' | 'c' | 'n' | ';') {
+                        self.next_char();
+                        return (true, 3);
+                    }
+                }
+
+                // escape_identity  ::= '\' <match '[^A-Za-z0-9;]'>
+                return (true, 2);
+            }
+
+            if self.is_unqouted_char(ch) {
+                self.next_char();
+                return (true, 1);
+            }
+        }
+
+        (false, 0)
+    }
+
     fn is_identifier_char(&self, c: char) -> bool {
         c.is_alphanumeric() || c == '_'
     }
 
     fn is_unqouted_char(&self, c: char) -> bool {
-        !matches!(c, ' ' | '(' | ')' | '#' | '\\')
+        !matches!(c, ' ' | '(' | ')' | '#' | '"' | '\t' | '\r' | '\n')
     }
 
     fn current_position(&self) -> Position {
@@ -374,7 +418,52 @@ mod tests {
 
     #[test]
     fn test_valid_unquoted_argument() {
-        let inputs = vec!["${options}", "github/cmake-guru", "[abc", "[abc]"];
+        let inputs = vec![
+            "${options}",
+            "github/cmake-guru",
+            "[abc",
+            "[abc]",
+            "Escaped\\ Space",
+            "This;Divides;Into;Five;Arguments",
+            "Escaped\\;Semicolon",
+            "simple-name",
+            "main.cpp",
+            "/usr/local/bin",
+            "../relative/path",
+            "C:\\Program\\Files",
+            "${CMAKE_SOURCE_DIR}",
+            "${options}",
+            "$ENV{HOME}",
+            "$<TARGET_FILE:my_target>",
+            "Escaped\\;Semicolon",
+            "Escaped\\#Hash",
+            "Escaped\\(Parenthesis",
+            "Escaped\\)Parenthesis",
+            "Escaped\\*Asterisk",
+            "Escaped\\$Dollar",
+            "Escaped\\[Bracket",
+            "Escaped\\]Bracket",
+            "Escaped\\=Equals",
+            "Escaped\\,Comma",
+            "Escaped\\:Colon",
+            "Escaped\\'Quote",
+            "Escaped\\`Backtick",
+            "Escaped\\~Tilde",
+            "Escaped\\!Exclamation",
+            "Escaped\\?Question",
+            "Escaped\\&Ampersand",
+            "Escaped\\|Pipe",
+            "Escaped\\{Brace",
+            "Escaped\\}Brace",
+            "Escaped\\%Percent",
+            "Escaped\\^Caret",
+            "Escaped\\+Plus",
+            "Escaped\\-Minus",
+            "Escaped\\.Dot",
+            "Escaped\\/Slash",
+            "Escaped\\\\Backslash",
+            "This;Divides;Into;Multiple;Arguments",
+        ];
         for input in inputs {
             let lexer_result = tokenize(input);
             assert!(lexer_result.is_ok());
