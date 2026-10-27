@@ -34,9 +34,7 @@ impl<'a> Sema<'a> {
         for command_node in self.module.nodes.iter() {
             match command_node {
                 CmakeCommandNode::Command(cmake_command) => {
-                    if let Err(command_diagnostics) = &mut self.check_command(cmake_command) {
-                        diagnostics.append(command_diagnostics);
-                    }
+                    self.check_command(cmake_command, &mut diagnostics);
                 }
                 CmakeCommandNode::Comment(_) => {}
             }
@@ -49,16 +47,16 @@ impl<'a> Sema<'a> {
         }
     }
 
-    fn check_command(&mut self, command: &CmakeCommand) -> Result<(), Vec<Diagnostic>> {
+    fn check_command(&mut self, command: &CmakeCommand, diagnostics: &mut Vec<Diagnostic>) {
         let command_name_lowercase = &command.name.to_lowercase();
         let command_name = command_name_lowercase.as_str();
         self.update_current_scope(command_name);
 
         if matches!(command_name, "break" | "continue") {
-            self.check_break_or_continue(command)?;
+            self.check_break_or_continue(command, diagnostics);
         }
 
-        Ok(())
+        self.check_deprecated_commands(command, diagnostics);
     }
 
     fn update_current_scope(&mut self, command_name: &str) {

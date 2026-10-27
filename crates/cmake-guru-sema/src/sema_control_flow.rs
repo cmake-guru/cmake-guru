@@ -9,9 +9,8 @@ impl<'a> Sema<'a> {
     pub(crate) fn check_break_or_continue(
         &self,
         command: &CmakeCommand,
-    ) -> Result<(), Vec<Diagnostic>> {
-        let mut diagnostics: Vec<Diagnostic> = vec![];
-
+        diagnostics: &mut Vec<Diagnostic>,
+    ) {
         // Check that break and continue statements are used inside a loop scope
         let is_enclosing_loop = self.scopes.iter().find(|&kind| ScopeKind::Loop.eq(kind));
         if is_enclosing_loop.is_none() {
@@ -24,12 +23,6 @@ impl<'a> Sema<'a> {
         const EXPECTED_ARGUMENTS_COUNT: usize = 0;
         if let Err(diagnostic) = check_command_args_count(command, EXPECTED_ARGUMENTS_COUNT) {
             diagnostics.push(diagnostic);
-        }
-
-        if diagnostics.is_empty() {
-            Ok(())
-        } else {
-            Err(diagnostics)
         }
     }
 }
