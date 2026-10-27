@@ -11,6 +11,8 @@ pub fn run_semantic_analysis(module: &CmakeModule) -> Result<(), Vec<Diagnostic>
 pub(crate) enum ScopeKind {
     Global,
     Function,
+    Macro,
+    Block,
     Loop,
 }
 
@@ -65,12 +67,25 @@ impl<'a> Sema<'a> {
             return;
         }
 
+        if matches!(command_name, "macro") {
+            self.scopes.push(ScopeKind::Macro);
+            return;
+        }
+
+        if matches!(command_name, "block") {
+            self.scopes.push(ScopeKind::Block);
+            return;
+        }
+
         if matches!(command_name, "foreach" | "while") {
             self.scopes.push(ScopeKind::Loop);
             return;
         }
 
-        if matches!(command_name, "endfunction" | "endforeach" | "endwhile") {
+        if matches!(
+            command_name,
+            "endfunction" | "endmacro" | "endblock" | "endforeach" | "endwhile"
+        ) {
             assert!(!self.scopes.is_empty());
             self.scopes.pop();
         }
