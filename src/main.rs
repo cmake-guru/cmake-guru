@@ -21,21 +21,21 @@ fn main() -> std::result::Result<(), Box<dyn Error + Sync + Send>> {
         let file_path = Path::new(&args[2]);
         if !file_path.exists() {
             println!("File `{}` doesn't exists", args[2]);
-            return Ok(());
+            std::process::exit(-1);
         }
 
         let content = fs::read_to_string(file_path)?;
         let tokenize_result = lexer::tokenize(&content);
         if let Err(error) = &tokenize_result {
             println!("{}", error);
-            return Ok(());
+            std::process::exit(-1);
         }
 
         let tokens = tokenize_result.unwrap();
         let parsr_result = parser::parse(&tokens);
         if let Err(error) = &parsr_result {
             println!("{}", error);
-            return Ok(());
+            std::process::exit(-1);
         }
 
         let cmake_module = parsr_result.unwrap();
@@ -43,11 +43,12 @@ fn main() -> std::result::Result<(), Box<dyn Error + Sync + Send>> {
             for diagnostic in diagnostics.iter() {
                 println!("{}", diagnostic);
             }
+            std::process::exit(-1);
         }
 
         return Ok(());
     }
 
     println!("Unknown command {}", command);
-    Ok(())
+    std::process::exit(-1);
 }
