@@ -2,30 +2,26 @@ use cmake_guru_syntax::ast::CmakeCommand;
 use cmake_guru_syntax::ast::CmakeCommandNode;
 use cmake_guru_syntax::ast::CmakeModule;
 use cmake_guru_syntax::diagnostic::Diagnostic;
+use cmake_guru_syntax::syntax_kind::SourceLoc;
+
+use crate::sema_scope::ScopeKind;
 
 pub fn run_semantic_analysis(module: &CmakeModule) -> Result<(), Vec<Diagnostic>> {
     Sema::new(module).check_module()
 }
 
-#[derive(Debug, PartialEq)]
-pub(crate) enum ScopeKind {
-    Global,
-    Function,
-    Macro,
-    Block,
-    Loop,
-}
-
 pub(crate) struct Sema<'a> {
     pub(crate) module: &'a CmakeModule,
     pub(crate) scopes: Vec<ScopeKind>,
+    pub(crate) scope_source_locs: Vec<SourceLoc>,
 }
 
 impl<'a> Sema<'a> {
     fn new(module: &'a CmakeModule) -> Self {
         Sema {
             module,
-            scopes: vec![ScopeKind::Global],
+            scopes: vec![],
+            scope_source_locs: vec![],
         }
     }
 
@@ -40,6 +36,8 @@ impl<'a> Sema<'a> {
             }
         }
 
+        self.check_unclocked_blocks(&mut diagnostics);
+
         if diagnostics.is_empty() {
             Ok(())
         } else {
@@ -50,43 +48,14 @@ impl<'a> Sema<'a> {
     fn check_command(&mut self, command: &CmakeCommand, diagnostics: &mut Vec<Diagnostic>) {
         let command_name_lowercase = &command.name.to_lowercase();
         let command_name = command_name_lowercase.as_str();
-        self.update_current_scope(command_name);
+
+        self.check_and_match_blocks(command, diagnostics);
 
         if matches!(command_name, "break" | "continue") {
             self.check_break_or_continue(command, diagnostics);
         }
 
         self.check_deprecated_commands(command, diagnostics);
-    }
-
-    fn update_current_scope(&mut self, command_name: &str) {
-        if matches!(command_name, "function") {
-            self.scopes.push(ScopeKind::Function);
-            return;
-        }
-
-        if matches!(command_name, "macro") {
-            self.scopes.push(ScopeKind::Macro);
-            return;
-        }
-
-        if matches!(command_name, "block") {
-            self.scopes.push(ScopeKind::Block);
-            return;
-        }
-
-        if matches!(command_name, "foreach" | "while") {
-            self.scopes.push(ScopeKind::Loop);
-            return;
-        }
-
-        if matches!(
-            command_name,
-            "endfunction" | "endmacro" | "endblock" | "endforeach" | "endwhile"
-        ) {
-            assert!(!self.scopes.is_empty());
-            self.scopes.pop();
-        }
     }
 }
 

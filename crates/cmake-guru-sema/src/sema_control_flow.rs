@@ -1,19 +1,77 @@
-use crate::sema::ScopeKind;
 use crate::sema::Sema;
 use crate::sema::check_command_args_count;
+use crate::sema_scope::ALL_SCOPES_KINDS;
+use crate::sema_scope::ScopeKind;
 
 use cmake_guru_syntax::ast::CmakeCommand;
 use cmake_guru_syntax::diagnostic::Diagnostic;
 
 impl<'a> Sema<'a> {
+    pub(crate) fn check_and_match_blocks(
+        &mut self,
+        command: &CmakeCommand,
+        diagnostics: &mut Vec<Diagnostic>,
+    ) {
+        let command_name_lowercase = &command.name.to_lowercase();
+        let command_name = command_name_lowercase.as_str();
+
+        for scope_kind in ALL_SCOPES_KINDS.iter() {
+            // Track scope open command
+            if command_name == scope_kind.open_command_name() {
+                self.scopes.push(*scope_kind);
+                self.scope_source_locs.push(command.start);
+                return;
+            }
+
+            // Check scope close command
+            if command_name == scope_kind.close_command_name() {
+                // If the enclosing command is called in global scope.
+                if self.scopes.is_empty() {
+                    let message = format!(
+                        "Calling `{}()` in global scope",
+                        scope_kind.close_command_name(),
+                    );
+                    diagnostics.push(Diagnostic::new(&message, command.start));
+                    return;
+                }
+
+                let has_unexpected_parent = self.scopes.last().unwrap().ne(scope_kind);
+                if has_unexpected_parent {
+                    let message = format!(
+                        "Calling `{}()` command outside direct inclosing {} command",
+                        scope_kind.close_command_name(),
+                        scope_kind.open_command_name()
+                    );
+                    diagnostics.push(Diagnostic::new(&message, command.start));
+                    return;
+                }
+
+                self.scopes.pop();
+                self.scope_source_locs.pop();
+                return;
+            }
+        }
+    }
+
+    pub(crate) fn check_unclocked_blocks(&mut self, diagnostics: &mut Vec<Diagnostic>) {
+        for (index, scope_kind) in self.scopes.iter().enumerate() {
+            let loc = self.scope_source_locs[index];
+            let message = format!(
+                "Missing `{}()` command for `{}` command",
+                scope_kind.close_command_name(),
+                scope_kind.open_command_name()
+            );
+            diagnostics.push(Diagnostic::new(&message, loc));
+        }
+    }
+
     pub(crate) fn check_break_or_continue(
         &self,
         command: &CmakeCommand,
         diagnostics: &mut Vec<Diagnostic>,
     ) {
         // Check that break and continue statements are used inside a loop scope
-        let is_enclosing_loop = self.scopes.iter().find(|&kind| ScopeKind::Loop.eq(kind));
-        if is_enclosing_loop.is_none() {
+        if !self.has_enclosing_loop() {
             let message = format!("`{}` outside of loop", command.name);
             let diag = Diagnostic::new(&message, command.start);
             diagnostics.push(diag);
@@ -25,6 +83,13 @@ impl<'a> Sema<'a> {
             diagnostics.push(diagnostic);
         }
     }
+
+    fn has_enclosing_loop(&self) -> bool {
+        self.scopes
+            .iter()
+            .find(|&kind| matches!(kind, ScopeKind::While | ScopeKind::Foreach))
+            .is_some()
+    }
 }
 
 #[cfg(test)]
@@ -33,6 +98,25 @@ mod tests {
     use crate::sema;
     use cmake_guru_syntax::lexer;
     use cmake_guru_syntax::parser;
+
+    #[test]
+    fn test_end_command_for_scopes() {
+        let inputs = vec!["function()", "block()", "if()", "while()", "foreach()"];
+
+        for input in inputs {
+            let tokens_result = lexer::tokenize(input);
+            assert!(tokens_result.is_ok());
+            let tokens = tokens_result.unwrap();
+            let parser_result = parser::parse(&tokens);
+            assert!(parser_result.is_ok());
+            let cmake_module = parser_result.unwrap();
+            let sema_results = sema::run_semantic_analysis(&cmake_module);
+            assert!(sema_results.is_err());
+            let diagnostics = sema_results.err().unwrap();
+            assert_eq!(diagnostics.len(), 1);
+            assert!(diagnostics[0].message.contains("Missing"));
+        }
+    }
 
     #[test]
     fn test_break_and_continue_outside_loop() {
