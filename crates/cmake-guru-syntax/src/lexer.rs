@@ -28,23 +28,24 @@ impl<'a> Lexer<'a> {
         }
     }
 
-    fn next_char(&mut self) {
-        if self.chars.next().is_some() {
-            self.column += 1;
+    fn next_char(&mut self) -> Option<(usize, char)> {
+        let next = self.chars.next();
+        if let Some((_, ch)) = next {
+            if ch == '\n' {
+                self.line += 1;
+                self.column = 0;
+            } else {
+                self.column += 1;
+            }
         }
+        next
     }
 
     fn tokenize(&mut self) -> Result<Vec<Token<'a>>, Diagnostic> {
         let mut tokens: Vec<Token> = vec![];
         while let Some(&(_, c)) = self.chars.peek() {
             match c {
-                '\n' => {
-                    self.next_char();
-                    self.line += 1;
-                    self.column = 0;
-                }
-
-                ' ' => {
+                '\n' | '\t' | '\r' | ' ' => {
                     self.next_char();
                 }
 
@@ -96,20 +97,18 @@ impl<'a> Lexer<'a> {
             offset_end = position;
 
             if ch == '"' {
-                self.chars.next();
+                self.next_char();
                 terminated = true;
                 break;
             }
 
             if ch == '\\' {
-                self.chars.next();
-                if self.chars.peek().is_some() {
-                    self.chars.next();
-                }
+                self.next_char();
+                self.next_char();
                 continue;
             }
 
-            self.chars.next();
+            self.next_char();
         }
 
         if !terminated {
@@ -141,10 +140,11 @@ impl<'a> Lexer<'a> {
         let start_loc = self.current_position();
         let mut offset_end = offset_start;
         let mut terminated = false;
-        while let Some((position, _)) = self.chars.next() {
+        while let Some((position, _)) = self.next_char() {
             offset_end = position;
             if self.is_corresponding_bracket_close(equsls_count) {
                 offset_end += 3 + equsls_count;
+                self.column += 2 + equsls_count as u32;
                 terminated = true;
                 break;
             }
@@ -214,20 +214,24 @@ impl<'a> Lexer<'a> {
 
     fn consume_line_or_bracket_comment(&mut self) -> Result<Token<'a>, Diagnostic> {
         // Consume `#`
+        let start_loc = self.current_position();
         let start_offset = self.chars.peek().unwrap().0;
-        self.chars.next();
+        self.next_char();
         if let Some(count) = self.is_bracket_open() {
-            return self.consume_bracket_comment(start_offset, count);
+            return self.consume_bracket_comment(start_loc, start_offset, count);
         }
-        self.consume_line_comment(start_offset)
+        self.consume_line_comment(start_loc, start_offset)
     }
 
     /// Line comment:
     ///   A `#` not immediately followed by a bracket_open forms a line comment that runs until the end of the line
-    fn consume_line_comment(&mut self, start_offset: usize) -> Result<Token<'a>, Diagnostic> {
-        let start_loc = self.current_position();
+    fn consume_line_comment(
+        &mut self,
+        start_loc: Position,
+        start_offset: usize,
+    ) -> Result<Token<'a>, Diagnostic> {
         let mut end_offset = start_offset;
-        for (position, ch) in self.chars.by_ref() {
+        while let Some((position, ch)) = self.next_char() {
             end_offset = position;
             if ch == '\n' {
                 break;
@@ -243,16 +247,17 @@ impl<'a> Lexer<'a> {
     ///   A `#` immediately followed by a bracket_open forms a bracket comment consisting of the entire bracket enclosure
     fn consume_bracket_comment(
         &mut self,
+        start_loc: Position,
         start_offset: usize,
         equsls_count: usize,
     ) -> Result<Token<'a>, Diagnostic> {
-        let start_loc = self.current_position();
         let mut end_offset = start_offset;
         let mut terminated = false;
-        while let Some((position, _)) = self.chars.next() {
+        while let Some((position, _)) = self.next_char() {
             end_offset = position;
             if self.is_corresponding_bracket_close(equsls_count) {
                 end_offset += 3 + equsls_count;
+                self.column += 2 + equsls_count as u32;
                 terminated = true;
                 break;
             }
@@ -528,6 +533,23 @@ mod tests {
             let tokens = lexer_result.unwrap();
             assert_eq!(tokens.len(), 1);
             assert_eq!(tokens[0].kind, SyntaxKind::BracketComment);
+        }
+    }
+
+    #[test]
+    fn test_valid_source_loc_range() {
+        let inputs = vec!["include", "#[[Cmake guru]]", "[[Cmake guru]]", "${options}"];
+        for input in inputs {
+            let lexer_result = tokenize(input);
+            assert!(lexer_result.is_ok());
+            let tokens = lexer_result.unwrap();
+            assert_eq!(tokens.len(), 1);
+            assert_eq!(tokens[0].text, input);
+
+            let source_loc = tokens[0].loc;
+            let input_len = input.len() as u32;
+            let expected_loc = SourceLoc::range(Position::new(0, 0), Position::new(0, input_len));
+            assert_eq!(source_loc, expected_loc)
         }
     }
 }

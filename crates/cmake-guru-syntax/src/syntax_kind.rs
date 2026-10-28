@@ -43,6 +43,18 @@ impl SourceLoc {
     }
 }
 
+impl PartialEq<SourceLoc> for SourceLoc {
+    fn eq(&self, other: &SourceLoc) -> bool {
+        match (self, other) {
+            (Self::Position(first), Self::Position(second)) => first == second,
+            (Self::Range(first), Self::Range(second)) => {
+                first.start == second.start && first.end == second.end
+            }
+            _ => false,
+        }
+    }
+}
+
 impl fmt::Display for SourceLoc {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         match self {
@@ -67,6 +79,12 @@ impl Position {
 impl fmt::Display for Position {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         write!(f, "{}:{}", self.line, self.column)
+    }
+}
+
+impl PartialEq<Position> for Position {
+    fn eq(&self, other: &Position) -> bool {
+        self.line == other.line && self.column == other.column
     }
 }
 
