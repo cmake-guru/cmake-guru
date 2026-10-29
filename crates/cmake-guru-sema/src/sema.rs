@@ -49,7 +49,7 @@ impl<'a> Sema<'a> {
         let command_name_lowercase = &command.name.to_lowercase();
         let command_name = command_name_lowercase.as_str();
 
-        self.check_and_match_blocks(command, diagnostics);
+        self.check_unexpected_control_flow_command(command, diagnostics);
 
         if matches!(command_name, "break" | "continue") {
             self.check_break_or_continue_command(command, diagnostics);

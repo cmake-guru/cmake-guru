@@ -7,7 +7,7 @@ use cmake_guru_syntax::ast::CmakeCommand;
 use cmake_guru_syntax::diagnostic::Diagnostic;
 
 impl<'a> Sema<'a> {
-    pub(crate) fn check_and_match_blocks(
+    pub(crate) fn check_unexpected_control_flow_command(
         &mut self,
         command: &CmakeCommand,
         diagnostics: &mut Vec<Diagnostic>,
@@ -15,6 +15,24 @@ impl<'a> Sema<'a> {
         let command_name_lowercase = &command.name.to_lowercase();
         let command_name = command_name_lowercase.as_str();
 
+        // Check that `else` and `elseif` commands are called in IF ... ENDIF structure
+        if matches!(command_name, "else" | "elseif") {
+            // Check that close command must have 0 argument
+            if let Err(diagnostic) = check_command_args_count(command, 0) {
+                diagnostics.push(diagnostic);
+            }
+
+            if self.scopes.is_empty() || self.scopes.last().unwrap().ne(&ScopeKind::If) {
+                let message = format!(
+                    "An `{}` command was found outside of a proper IF ENDIF structure",
+                    command_name,
+                );
+                diagnostics.push(Diagnostic::new(&message, command.start_loc));
+                return;
+            }
+        }
+
+        // Check pairs of open and close scope commands
         for scope_kind in ALL_SCOPES_KINDS.iter() {
             // Track scope open command
             if command_name == scope_kind.open_command_name() {
@@ -25,6 +43,11 @@ impl<'a> Sema<'a> {
 
             // Check scope close command
             if command_name == scope_kind.close_command_name() {
+                // Check that close command must have 0 argument
+                if let Err(diagnostic) = check_command_args_count(command, 0) {
+                    diagnostics.push(diagnostic);
+                }
+
                 // If the enclosing command is called in global scope.
                 if self.scopes.is_empty() {
                     let message = format!(
@@ -70,17 +93,16 @@ impl<'a> Sema<'a> {
         command: &CmakeCommand,
         diagnostics: &mut Vec<Diagnostic>,
     ) {
+        // Check that break and continue command called with 0 actual arguments (comments ignored)
+        if let Err(diagnostic) = check_command_args_count(command, 0) {
+            diagnostics.push(diagnostic);
+        }
+
         // Check that break and continue statements are used inside a loop scope
         if !self.has_enclosing_loop() {
             let message = format!("`{}` outside of loop", command.name);
             let diag = Diagnostic::new(&message, command.start_loc);
             diagnostics.push(diag);
-        }
-
-        // Check that break and continue command called with 0 actual arguments (comments ignored)
-        const EXPECTED_ARGUMENTS_COUNT: usize = 0;
-        if let Err(diagnostic) = check_command_args_count(command, EXPECTED_ARGUMENTS_COUNT) {
-            diagnostics.push(diagnostic);
         }
     }
 
@@ -102,7 +124,6 @@ mod tests {
     #[test]
     fn test_end_command_for_scopes() {
         let inputs = vec!["function()", "block()", "if()", "while()", "foreach()"];
-
         for input in inputs {
             let tokens_result = lexer::tokenize(input);
             assert!(tokens_result.is_ok());
@@ -119,9 +140,54 @@ mod tests {
     }
 
     #[test]
+    fn test_else_elseif_outside_if_endif_scopes() {
+        let inputs = vec!["else()", "elseif()"];
+        for input in inputs {
+            let tokens_result = lexer::tokenize(input);
+            assert!(tokens_result.is_ok());
+            let tokens = tokens_result.unwrap();
+            let parser_result = parser::parse(&tokens);
+            assert!(parser_result.is_ok());
+            let cmake_module = parser_result.unwrap();
+            let sema_results = sema::run_semantic_analysis(&cmake_module);
+            assert!(sema_results.is_err());
+            let diagnostics = sema_results.err().unwrap();
+            assert_eq!(diagnostics.len(), 1);
+            let expected_message = "command was found outside of a proper IF ENDIF structure";
+            assert!(diagnostics[0].message.contains(expected_message));
+        }
+    }
+
+    #[test]
+    fn test_invalid_argument_count_for_close_command() {
+        let inputs = vec![
+            "endfunction(1)",
+            "endblock(1)",
+            "endmacro(1)",
+            "endif(1)",
+            "endwhile(1)",
+            "endforeach(1)",
+            "else(1)",
+            "elseif(1)",
+        ];
+        for input in inputs {
+            let tokens_result = lexer::tokenize(input);
+            assert!(tokens_result.is_ok());
+            let tokens = tokens_result.unwrap();
+            let parser_result = parser::parse(&tokens);
+            assert!(parser_result.is_ok());
+            let cmake_module = parser_result.unwrap();
+            let sema_results = sema::run_semantic_analysis(&cmake_module);
+            assert!(sema_results.is_err());
+            let diagnostics = sema_results.err().unwrap();
+            let expected_message = "command expects `0` args, but found `1`";
+            assert!(diagnostics[0].message.contains(expected_message));
+        }
+    }
+
+    #[test]
     fn test_break_and_continue_outside_loop() {
         let inputs = vec!["continue()", "break()"];
-
         for input in inputs {
             let tokens_result = lexer::tokenize(input);
             assert!(tokens_result.is_ok());
@@ -140,7 +206,6 @@ mod tests {
     #[test]
     fn test_break_and_continue_with_arguments() {
         let inputs = vec!["continue(1)", "break(1)"];
-
         for input in inputs {
             let tokens_result = lexer::tokenize(input);
             assert!(tokens_result.is_ok());
@@ -154,7 +219,7 @@ mod tests {
             assert_eq!(diagnostics.len(), 2);
 
             let expected_message = "command expects `0` args, but found `1`";
-            assert!(diagnostics[1].message.contains(expected_message));
+            assert!(diagnostics[0].message.contains(expected_message));
         }
     }
 }
