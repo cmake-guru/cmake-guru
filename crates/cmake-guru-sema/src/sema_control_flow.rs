@@ -1,7 +1,7 @@
+use crate::scope::ALL_SCOPES_KINDS;
+use crate::scope::ScopeKind;
 use crate::sema::Sema;
 use crate::sema::check_command_args_count;
-use crate::sema_scope::ALL_SCOPES_KINDS;
-use crate::sema_scope::ScopeKind;
 
 use cmake_guru_syntax::ast::CmakeCommand;
 use cmake_guru_syntax::diagnostic::Diagnostic;
@@ -53,7 +53,7 @@ impl<'a> Sema<'a> {
         }
     }
 
-    pub(crate) fn check_unclocked_blocks(&mut self, diagnostics: &mut Vec<Diagnostic>) {
+    pub(crate) fn check_closed_blocks(&mut self, diagnostics: &mut Vec<Diagnostic>) {
         for (index, scope_kind) in self.scopes.iter().enumerate() {
             let loc = self.scope_source_locs[index];
             let message = format!(

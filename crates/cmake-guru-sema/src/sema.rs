@@ -4,7 +4,7 @@ use cmake_guru_syntax::ast::CmakeModule;
 use cmake_guru_syntax::diagnostic::Diagnostic;
 use cmake_guru_syntax::syntax_kind::SourceLoc;
 
-use crate::sema_scope::ScopeKind;
+use crate::scope::ScopeKind;
 
 pub fn run_semantic_analysis(module: &CmakeModule) -> Result<(), Vec<Diagnostic>> {
     Sema::new(module).check_module()
@@ -36,7 +36,7 @@ impl<'a> Sema<'a> {
             }
         }
 
-        self.check_unclocked_blocks(&mut diagnostics);
+        self.check_closed_blocks(&mut diagnostics);
 
         if diagnostics.is_empty() {
             Ok(())
