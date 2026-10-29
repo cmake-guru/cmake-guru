@@ -6,18 +6,17 @@ use cmake_guru_syntax::syntax_kind::SourceLoc;
 
 use lsp_server::Connection;
 use lsp_server::Message;
-use lsp_server::Notification;
 use lsp_types::DidChangeTextDocumentParams;
 use lsp_types::DidOpenTextDocumentParams;
 use lsp_types::Position;
 use lsp_types::PublishDiagnosticsParams;
 use lsp_types::Range;
+use lsp_types::notification::Notification;
+use lsp_types::notification::PublishDiagnostics;
 
 use anyhow::Result;
 
 use crate::lsp::Lsp;
-
-const PUBLISH_DIAGNOSTIC: &str = "textDocument/publishDiagnostics";
 
 impl Lsp {
     pub(crate) fn on_document_did_open(
@@ -43,7 +42,10 @@ impl Lsp {
         };
 
         let diagnostic_params = PublishDiagnosticsParams::new(uri.clone(), lsp_diagnostics, None);
-        let notification = Notification::new(PUBLISH_DIAGNOSTIC.to_string(), diagnostic_params);
+        let notification = lsp_server::Notification::new(
+            PublishDiagnostics::METHOD.to_string(),
+            diagnostic_params,
+        );
         connection
             .sender
             .send(Message::Notification(notification))?;
@@ -78,7 +80,10 @@ impl Lsp {
         };
 
         let diagnostic_params = PublishDiagnosticsParams::new(uri.clone(), lsp_diagnostics, None);
-        let notification = Notification::new(PUBLISH_DIAGNOSTIC.to_string(), diagnostic_params);
+        let notification = lsp_server::Notification::new(
+            PublishDiagnostics::METHOD.to_string(),
+            diagnostic_params,
+        );
         connection
             .sender
             .send(Message::Notification(notification))?;

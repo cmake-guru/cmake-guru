@@ -1,39 +1,38 @@
+use crate::lsp::Lsp;
+
 use lsp_server::Connection;
-use lsp_server::Notification;
 use lsp_types::DidChangeTextDocumentParams;
 use lsp_types::DidCloseTextDocumentParams;
 use lsp_types::DidOpenTextDocumentParams;
+use lsp_types::notification::DidChangeTextDocument;
+use lsp_types::notification::DidCloseTextDocument;
+use lsp_types::notification::DidOpenTextDocument;
+use lsp_types::notification::Notification;
 
 use anyhow::Result;
-
-use crate::lsp::Lsp;
-
-const DOCUMENT_DID_OPEN: &str = "textDocument/didOpen";
-const DOCUMENT_DID_CHANGE: &str = "textDocument/didChange";
-const DOCUMENT_DID_CLOSE: &str = "textDocument/didClose";
 
 impl Lsp {
     pub(crate) fn handle_notification(
         &mut self,
         connection: &Connection,
-        notification: Notification,
+        notification: lsp_server::Notification,
     ) -> Result<()> {
         match notification.method.as_str() {
-            DOCUMENT_DID_OPEN => {
+            DidOpenTextDocument::METHOD => {
                 if let Ok(params) =
                     serde_json::from_value::<DidOpenTextDocumentParams>(notification.params)
                 {
                     self.on_document_did_open(connection, &params)?;
                 }
             }
-            DOCUMENT_DID_CHANGE => {
+            DidChangeTextDocument::METHOD => {
                 if let Ok(params) =
                     serde_json::from_value::<DidChangeTextDocumentParams>(notification.params)
                 {
                     self.on_document_did_change(connection, &params)?;
                 }
             }
-            DOCUMENT_DID_CLOSE => {
+            DidCloseTextDocument::METHOD => {
                 if let Ok(params) =
                     serde_json::from_value::<DidCloseTextDocumentParams>(notification.params)
                 {

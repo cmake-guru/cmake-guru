@@ -9,8 +9,10 @@ use lsp_types::InitializeParams;
 use lsp_types::ServerCapabilities;
 use lsp_types::TextDocumentSyncCapability;
 use lsp_types::TextDocumentSyncKind;
+use lsp_types::notification::Exit;
 
 use anyhow::Result;
+use lsp_types::notification::Notification;
 
 pub fn start_lsp() -> Result<(), Box<dyn Error + Sync + Send>> {
     Lsp::new().run()
@@ -57,7 +59,7 @@ impl Lsp {
                     if self.handle_request(connection, request).is_err() {}
                 }
                 Message::Notification(notification) => {
-                    if notification.method == "exit" {
+                    if notification.method == Exit::METHOD {
                         break;
                     }
 
