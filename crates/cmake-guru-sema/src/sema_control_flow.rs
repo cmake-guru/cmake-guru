@@ -19,7 +19,7 @@ impl<'a> Sema<'a> {
             // Track scope open command
             if command_name == scope_kind.open_command_name() {
                 self.scopes.push(*scope_kind);
-                self.scope_source_locs.push(command.start);
+                self.scope_source_locs.push(command.start_loc);
                 return;
             }
 
@@ -31,7 +31,7 @@ impl<'a> Sema<'a> {
                         "Calling `{}()` in global scope",
                         scope_kind.close_command_name(),
                     );
-                    diagnostics.push(Diagnostic::new(&message, command.start));
+                    diagnostics.push(Diagnostic::new(&message, command.start_loc));
                     return;
                 }
 
@@ -42,7 +42,7 @@ impl<'a> Sema<'a> {
                         scope_kind.close_command_name(),
                         scope_kind.open_command_name()
                     );
-                    diagnostics.push(Diagnostic::new(&message, command.start));
+                    diagnostics.push(Diagnostic::new(&message, command.start_loc));
                     return;
                 }
 
@@ -73,7 +73,7 @@ impl<'a> Sema<'a> {
         // Check that break and continue statements are used inside a loop scope
         if !self.has_enclosing_loop() {
             let message = format!("`{}` outside of loop", command.name);
-            let diag = Diagnostic::new(&message, command.start);
+            let diag = Diagnostic::new(&message, command.start_loc);
             diagnostics.push(diag);
         }
 

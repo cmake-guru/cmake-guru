@@ -1,4 +1,6 @@
-pub(crate) mod scope;
+pub mod scope;
 pub mod sema;
+
 pub(crate) mod sema_control_flow;
 pub(crate) mod sema_deprecated;
+pub(crate) mod sema_include;

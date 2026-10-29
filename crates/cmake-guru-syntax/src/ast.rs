@@ -20,23 +20,27 @@ pub enum CmakeCommandNode {
 pub struct CmakeCommand {
     pub name: String,
     pub args: Vec<CmakeArgumentNode>,
-    pub start: SourceLoc,
-    pub end: SourceLoc,
+    pub start_loc: SourceLoc,
+    pub end_loc: SourceLoc,
 }
 
 impl CmakeCommand {
     pub fn new(
         name: String,
         args: Vec<CmakeArgumentNode>,
-        start: SourceLoc,
-        end: SourceLoc,
+        start_loc: SourceLoc,
+        end_loc: SourceLoc,
     ) -> Self {
         CmakeCommand {
             name,
             args,
-            start,
-            end,
+            start_loc,
+            end_loc,
         }
+    }
+
+    pub fn non_comments_args_count(&self) -> usize {
+        self.args.iter().filter(|node| node.is_argument()).count()
     }
 }
 

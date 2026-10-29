@@ -53,6 +53,12 @@ impl<'a> Sema<'a> {
 
         if matches!(command_name, "break" | "continue") {
             self.check_break_or_continue(command, diagnostics);
+            return;
+        }
+
+        if matches!(command_name, "include_guard") {
+            self.check_include_guard(command, diagnostics);
+            return;
         }
 
         self.check_deprecated_commands(command, diagnostics);
@@ -63,23 +69,13 @@ pub(crate) fn check_command_args_count(
     command: &CmakeCommand,
     expectec_count: usize,
 ) -> Result<(), Diagnostic> {
-    let actual_count = count_actual_args_count(command);
+    let actual_count = command.non_comments_args_count();
     if actual_count != expectec_count {
         let message = format!(
             "`{}` command expects `{}` args, but found `{}`",
             command.name, expectec_count, actual_count
         );
-        return Err(Diagnostic::new(&message, command.start));
+        return Err(Diagnostic::new(&message, command.start_loc));
     }
     Ok(())
-}
-
-pub(crate) fn count_actual_args_count(command: &CmakeCommand) -> usize {
-    let mut count = 0;
-    for arg in command.args.iter() {
-        if arg.is_argument() {
-            count += 1;
-        }
-    }
-    count
 }
