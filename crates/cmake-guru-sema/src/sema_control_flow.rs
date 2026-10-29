@@ -65,7 +65,7 @@ impl<'a> Sema<'a> {
         }
     }
 
-    pub(crate) fn check_break_or_continue(
+    pub(crate) fn check_break_or_continue_command(
         &self,
         command: &CmakeCommand,
         diagnostics: &mut Vec<Diagnostic>,

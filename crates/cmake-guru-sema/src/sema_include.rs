@@ -4,7 +4,7 @@ use cmake_guru_syntax::ast::CmakeCommand;
 use cmake_guru_syntax::diagnostic::Diagnostic;
 
 impl<'a> Sema<'a> {
-    pub(crate) fn check_include_guard(
+    pub(crate) fn check_include_guard_command(
         &self,
         command: &CmakeCommand,
         diagnostics: &mut Vec<Diagnostic>,
