@@ -63,6 +63,11 @@ impl<'a> Sema<'a> {
             return;
         }
 
+        if matches!(command_name, "add_custom_rule") {
+            self.check_add_custom_rule_command(command, diagnostics);
+            return;
+        }
+
         self.check_deprecated_commands(command, diagnostics);
     }
 }
