@@ -74,7 +74,7 @@ pub(crate) fn check_command_args_count(
     command: &CmakeCommand,
     expectec_count: usize,
 ) -> Result<(), Diagnostic> {
-    let actual_count = command.non_comments_args_count();
+    let actual_count = command.non_comment_args_count();
     if actual_count != expectec_count {
         let message = format!(
             "`{}` command expects `{}` args, but found `{}`",

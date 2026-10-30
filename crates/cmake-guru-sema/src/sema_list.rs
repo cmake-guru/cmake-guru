@@ -9,7 +9,7 @@ impl<'a> Sema<'a> {
         command: &CmakeCommand,
         diagnostics: &mut Vec<Diagnostic>,
     ) {
-        let argc = command.non_comments_args_count();
+        let argc = command.non_comment_args_count();
         if argc < 2 {
             let message = format!("`list` expects at least `2` arguments, got `{}`", argc);
             diagnostics.push(Diagnostic::new(&message, command.start_loc));

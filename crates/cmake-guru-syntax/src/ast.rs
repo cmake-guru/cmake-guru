@@ -39,7 +39,14 @@ impl CmakeCommand {
         }
     }
 
-    pub fn non_comments_args_count(&self) -> usize {
+    pub fn non_comment_arg(&self, index: usize) -> Option<&CmakeArgumentNode> {
+        self.args
+            .iter()
+            .filter(|node| node.is_argument())
+            .nth(index)
+    }
+
+    pub fn non_comment_args_count(&self) -> usize {
         self.args.iter().filter(|node| node.is_argument()).count()
     }
 }
