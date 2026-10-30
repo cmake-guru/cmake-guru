@@ -5,3 +5,4 @@ pub(crate) mod sema_control_flow;
 pub(crate) mod sema_deprecated;
 pub(crate) mod sema_include;
 pub(crate) mod sema_list;
+pub(crate) mod sema_string;

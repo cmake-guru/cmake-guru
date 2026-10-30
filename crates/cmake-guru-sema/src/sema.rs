@@ -58,6 +58,11 @@ impl<'a> Sema<'a> {
             return;
         }
 
+        if matches!(command_name, "string") {
+            self.check_string_command(command, diagnostics);
+            return;
+        }
+
         self.check_deprecated_commands(command, diagnostics);
     }
 }
