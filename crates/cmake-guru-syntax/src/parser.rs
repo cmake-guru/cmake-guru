@@ -20,10 +20,7 @@ struct Parser<'a> {
 
 impl<'a> Parser<'a> {
     fn new(tokens: &'a [Token]) -> Parser<'a> {
-        Parser {
-            tokens,
-            position: 0,
-        }
+        Parser { tokens, position: 0 }
     }
 
     fn parse(&mut self) -> Result<CmakeModule, Diagnostic> {

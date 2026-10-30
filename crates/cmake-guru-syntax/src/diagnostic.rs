@@ -10,10 +10,7 @@ pub struct Diagnostic {
 
 impl Diagnostic {
     pub fn new(message: &str, loc: SourceLoc) -> Self {
-        Diagnostic {
-            message: message.to_string(),
-            loc,
-        }
+        Diagnostic { message: message.to_string(), loc }
     }
 }
 

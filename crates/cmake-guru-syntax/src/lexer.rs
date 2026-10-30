@@ -20,12 +20,7 @@ struct Lexer<'a> {
 
 impl<'a> Lexer<'a> {
     fn new(pattern: &'a str) -> Lexer<'a> {
-        Lexer {
-            pattern,
-            chars: pattern.char_indices().peekable(),
-            line: 0,
-            column: 0,
-        }
+        Lexer { pattern, chars: pattern.char_indices().peekable(), line: 0, column: 0 }
     }
 
     fn next_char(&mut self) -> Option<(usize, char)> {
@@ -194,11 +189,8 @@ impl<'a> Lexer<'a> {
         }
 
         let text = &self.pattern[start_offset..end_offset];
-        let kind = if is_identifier {
-            SyntaxKind::Identifier
-        } else {
-            SyntaxKind::UnqoutedArgument
-        };
+        let kind =
+            if is_identifier { SyntaxKind::Identifier } else { SyntaxKind::UnqoutedArgument };
         let end_loc = self.current_position();
         let loc = SourceLoc::range(start_loc, end_loc);
         Ok(Token::new_with_text(kind, text, loc))
@@ -392,13 +384,7 @@ mod tests {
 
     #[test]
     fn test_valid_identifiers() {
-        let inputs = vec![
-            "include",
-            "add_custom_target",
-            "DEFINED",
-            "COMMAND",
-            "add_dependencies",
-        ];
+        let inputs = vec!["include", "add_custom_target", "DEFINED", "COMMAND", "add_dependencies"];
         for input in inputs {
             let lexer_result = tokenize(input);
             assert!(lexer_result.is_ok());

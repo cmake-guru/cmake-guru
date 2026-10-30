@@ -46,9 +46,7 @@ impl Lsp {
             PublishDiagnostics::METHOD.to_string(),
             diagnostic_params,
         );
-        connection
-            .sender
-            .send(Message::Notification(notification))?;
+        connection.sender.send(Message::Notification(notification))?;
         Ok(())
     }
 
@@ -84,9 +82,7 @@ impl Lsp {
             PublishDiagnostics::METHOD.to_string(),
             diagnostic_params,
         );
-        connection
-            .sender
-            .send(Message::Notification(notification))?;
+        connection.sender.send(Message::Notification(notification))?;
         Ok(())
     }
 

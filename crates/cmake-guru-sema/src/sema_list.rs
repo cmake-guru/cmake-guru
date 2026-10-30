@@ -39,10 +39,8 @@ mod tests {
             assert!(sema_results.is_err());
             let diagnostics = sema_results.err().unwrap();
             assert_eq!(diagnostics.len(), 1);
-            let expected_message = format!(
-                "`list` expects at least `2` arguments, got `{}`",
-                actual_argc[index]
-            );
+            let expected_message =
+                format!("`list` expects at least `2` arguments, got `{}`", actual_argc[index]);
             assert!(diagnostics[0].message.contains(&expected_message));
         }
     }

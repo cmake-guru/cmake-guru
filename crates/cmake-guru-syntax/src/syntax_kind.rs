@@ -115,11 +115,7 @@ pub struct Token<'a> {
 
 impl<'a> Token<'a> {
     pub fn new(kind: SyntaxKind, loc: SourceLoc) -> Token<'a> {
-        Token {
-            kind,
-            text: "",
-            loc,
-        }
+        Token { kind, text: "", loc }
     }
 
     pub fn new_with_text(kind: SyntaxKind, text: &'a str, loc: SourceLoc) -> Token<'a> {

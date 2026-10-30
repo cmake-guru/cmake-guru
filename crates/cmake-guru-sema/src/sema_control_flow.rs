@@ -50,10 +50,8 @@ impl<'a> Sema<'a> {
 
                 // If the enclosing command is called in global scope.
                 if self.scopes.is_empty() {
-                    let message = format!(
-                        "Calling `{}()` in global scope",
-                        scope_kind.close_command_name(),
-                    );
+                    let message =
+                        format!("Calling `{}()` in global scope", scope_kind.close_command_name(),);
                     diagnostics.push(Diagnostic::new(&message, command.start_loc));
                     return;
                 }

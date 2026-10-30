@@ -18,11 +18,7 @@ pub(crate) struct Sema<'a> {
 
 impl<'a> Sema<'a> {
     fn new(module: &'a CmakeModule) -> Self {
-        Sema {
-            module,
-            scopes: vec![],
-            scope_source_locs: vec![],
-        }
+        Sema { module, scopes: vec![], scope_source_locs: vec![] }
     }
 
     fn check_module(&mut self) -> Result<(), Vec<Diagnostic>> {
@@ -38,11 +34,7 @@ impl<'a> Sema<'a> {
 
         self.check_closed_blocks(&mut diagnostics);
 
-        if diagnostics.is_empty() {
-            Ok(())
-        } else {
-            Err(diagnostics)
-        }
+        if diagnostics.is_empty() { Ok(()) } else { Err(diagnostics) }
     }
 
     fn check_command(&mut self, command: &CmakeCommand, diagnostics: &mut Vec<Diagnostic>) {

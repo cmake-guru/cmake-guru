@@ -24,9 +24,7 @@ pub(crate) struct Lsp {
 
 impl Lsp {
     fn new() -> Self {
-        Lsp {
-            documents: HashMap::default(),
-        }
+        Lsp { documents: HashMap::default() }
     }
 
     pub fn run(&mut self) -> Result<(), Box<dyn Error + Sync + Send>> {

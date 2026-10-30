@@ -31,19 +31,11 @@ impl CmakeCommand {
         start_loc: SourceLoc,
         end_loc: SourceLoc,
     ) -> Self {
-        CmakeCommand {
-            name,
-            args,
-            start_loc,
-            end_loc,
-        }
+        CmakeCommand { name, args, start_loc, end_loc }
     }
 
     pub fn non_comment_arg(&self, index: usize) -> Option<&CmakeArgumentNode> {
-        self.args
-            .iter()
-            .filter(|node| node.is_argument())
-            .nth(index)
+        self.args.iter().filter(|node| node.is_argument()).nth(index)
     }
 
     pub fn non_comment_args_count(&self) -> usize {
@@ -78,18 +70,10 @@ pub struct CmakeComment {
 
 impl CmakeComment {
     pub fn line(text: String, loc: SourceLoc) -> Self {
-        CmakeComment {
-            text,
-            loc,
-            is_bracket: false,
-        }
+        CmakeComment { text, loc, is_bracket: false }
     }
 
     pub fn bracket(text: String, loc: SourceLoc) -> Self {
-        CmakeComment {
-            text,
-            loc,
-            is_bracket: true,
-        }
+        CmakeComment { text, loc, is_bracket: true }
     }
 }

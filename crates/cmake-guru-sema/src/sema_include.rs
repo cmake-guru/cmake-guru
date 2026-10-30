@@ -66,10 +66,8 @@ mod tests {
             assert!(sema_results.is_err());
             let diagnostics = sema_results.err().unwrap();
             assert_eq!(diagnostics.len(), 1);
-            let expected_message = format!(
-                "`include_guard` expects `1` argument, got `{}`",
-                actual_argc[index]
-            );
+            let expected_message =
+                format!("`include_guard` expects `1` argument, got `{}`", actual_argc[index]);
             assert!(diagnostics[0].message.contains(&expected_message));
         }
     }
