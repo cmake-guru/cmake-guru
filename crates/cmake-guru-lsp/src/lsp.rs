@@ -6,13 +6,12 @@ use cmake_guru_syntax::ast::CmakeModule;
 use lsp_server::Connection;
 use lsp_server::Message;
 use lsp_types::InitializeParams;
-use lsp_types::ServerCapabilities;
-use lsp_types::TextDocumentSyncCapability;
-use lsp_types::TextDocumentSyncKind;
 use lsp_types::notification::Exit;
 
 use anyhow::Result;
 use lsp_types::notification::Notification;
+
+use crate::capabilities::server_capabilities;
 
 pub fn start_lsp() -> Result<(), Box<dyn Error + Sync + Send>> {
     Lsp::new().run()
@@ -29,12 +28,7 @@ impl Lsp {
 
     pub fn run(&mut self) -> Result<(), Box<dyn Error + Sync + Send>> {
         let (connection, io_threads) = Connection::stdio();
-        let capabilities = ServerCapabilities {
-            text_document_sync: Some(TextDocumentSyncCapability::Kind(TextDocumentSyncKind::FULL)),
-            hover_provider: Some(lsp_types::HoverProviderCapability::Simple(true)),
-            ..Default::default()
-        };
-
+        let capabilities = server_capabilities();
         let params = connection.initialize(serde_json::to_value(capabilities)?)?;
         self.main_event_loop(&connection, params)?;
         io_threads.join()?;
