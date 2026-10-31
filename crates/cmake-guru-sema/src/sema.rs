@@ -68,6 +68,11 @@ impl<'a> Sema<'a> {
             return;
         }
 
+        if matches!(command_name, "cmake_policy") {
+            self.check_cmake_policy_command(command, diagnostics);
+            return;
+        }
+
         self.check_deprecated_commands(command, diagnostics);
     }
 }
