@@ -109,16 +109,8 @@ impl Lsp {
     }
 
     fn source_loc_to_lsp_range(&self, loc: SourceLoc) -> lsp_types::Range {
-        match loc {
-            SourceLoc::Position(position) => {
-                let lsp_pos = Position::new(position.line, position.column);
-                Range::new(lsp_pos, lsp_pos)
-            }
-            SourceLoc::Range(range) => {
-                let lsp_start_pos = Position::new(range.start.line, range.start.column);
-                let lsp_end_pos = Position::new(range.end.line, range.end.column);
-                Range::new(lsp_start_pos, lsp_end_pos)
-            }
-        }
+        let lsp_start_pos = Position::new(loc.start.line, loc.start.column);
+        let lsp_end_pos = Position::new(loc.end.line, loc.end.column);
+        Range::new(lsp_start_pos, lsp_end_pos)
     }
 }

@@ -374,7 +374,7 @@ impl<'a> Lexer<'a> {
     }
 
     fn current_loc(&self) -> SourceLoc {
-        SourceLoc::Position(self.current_position())
+        SourceLoc::range(self.current_position(), self.current_position())
     }
 }
 

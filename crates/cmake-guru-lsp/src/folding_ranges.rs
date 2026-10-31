@@ -2,7 +2,6 @@ use crate::lsp::Lsp;
 
 use cmake_guru_syntax::ast::CmakeCommandNode;
 use cmake_guru_syntax::ast::CmakeModule;
-use cmake_guru_syntax::syntax_kind::Range;
 use cmake_guru_syntax::syntax_kind::SourceLoc;
 use lsp_server::Connection;
 use lsp_server::Message;
@@ -38,13 +37,10 @@ fn collect_folding_ranges(cmake_module: &CmakeModule) -> Vec<FoldingRange> {
         match node {
             CmakeCommandNode::Command(_) => {}
             CmakeCommandNode::Comment(cmake_comment) => {
-                if cmake_comment.is_bracket
-                    && let SourceLoc::Range(range) = cmake_comment.loc
-                    && range.start.line != range.end.line
-                {
+                if cmake_comment.is_bracket && !cmake_comment.loc.is_one_line() {
                     let kind = Some(FoldingRangeKind::Comment);
                     let collapsed_text = Some("#[[ ...".to_string());
-                    folding.push(make_folding_range(range, kind, collapsed_text));
+                    folding.push(make_folding_range(cmake_comment.loc, kind, collapsed_text));
                 }
             }
         }
@@ -53,7 +49,7 @@ fn collect_folding_ranges(cmake_module: &CmakeModule) -> Vec<FoldingRange> {
 }
 
 fn make_folding_range(
-    text_range: Range,
+    text_range: SourceLoc,
     kind: Option<FoldingRangeKind>,
     collapsed_text: Option<String>,
 ) -> FoldingRange {

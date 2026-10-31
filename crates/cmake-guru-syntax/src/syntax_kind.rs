@@ -28,39 +28,35 @@ impl SyntaxKind {
 }
 
 #[derive(Debug, Clone, Copy)]
-pub enum SourceLoc {
-    Position(Position),
-    Range(Range),
+pub struct SourceLoc {
+    pub start: Position,
+    pub end: Position,
 }
 
 impl SourceLoc {
-    pub fn position(line: u32, column: u32) -> Self {
-        SourceLoc::Position(Position::new(line, column))
+    pub fn range(start: Position, end: Position) -> SourceLoc {
+        SourceLoc { start, end }
     }
 
-    pub fn range(start: Position, end: Position) -> Self {
-        SourceLoc::Range(Range::new(start, end))
+    pub fn position(line: u32, column: u32) -> Self {
+        let pos = Position::new(line, column);
+        SourceLoc { start: pos, end: pos }
+    }
+
+    pub fn is_one_line(&self) -> bool {
+        self.start.line == self.end.line
     }
 }
 
 impl PartialEq<SourceLoc> for SourceLoc {
     fn eq(&self, other: &SourceLoc) -> bool {
-        match (self, other) {
-            (Self::Position(first), Self::Position(second)) => first == second,
-            (Self::Range(first), Self::Range(second)) => {
-                first.start == second.start && first.end == second.end
-            }
-            _ => false,
-        }
+        self.start == other.start && self.end == other.end
     }
 }
 
 impl fmt::Display for SourceLoc {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        match self {
-            SourceLoc::Position(position) => write!(f, "{}", position),
-            SourceLoc::Range(range) => write!(f, "{}", range),
-        }
+        write!(f, "{}:{}", self.start, self.end)
     }
 }
 
@@ -85,24 +81,6 @@ impl fmt::Display for Position {
 impl PartialEq<Position> for Position {
     fn eq(&self, other: &Position) -> bool {
         self.line == other.line && self.column == other.column
-    }
-}
-
-#[derive(Debug, Clone, Copy)]
-pub struct Range {
-    pub start: Position,
-    pub end: Position,
-}
-
-impl Range {
-    pub fn new(start: Position, end: Position) -> Range {
-        Range { start, end }
-    }
-}
-
-impl fmt::Display for Range {
-    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        write!(f, "{}:{}", self.start, self.end)
     }
 }
 
