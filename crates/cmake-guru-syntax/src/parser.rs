@@ -68,16 +68,18 @@ impl<'a> Parser<'a> {
 
         let args = self.parse_command_arguments()?;
 
-        if self.consume(SyntaxKind::CloseParen).is_none() {
+        let close_paren_result = self.consume(SyntaxKind::CloseParen);
+        if close_paren_result.is_none() {
             let loc = self.safe_current_source_loc();
             return Err(Diagnostic::new("Expected `)` after command arguments", loc));
         }
 
+        let close_paren_loc = close_paren_result.unwrap().loc;
         let invoke = CmakeCommand::new(
             command_name.text.to_string(),
             args,
             command_name.loc,
-            self.safe_current_source_loc(),
+            close_paren_loc,
         );
 
         Ok(invoke)
