@@ -1,0 +1,96 @@
+use crate::lsp::Lsp;
+
+use cmake_guru_syntax::ast::CmakeCommandNode;
+use cmake_guru_syntax::ast::CmakeModule;
+use cmake_guru_syntax::syntax_kind::Range;
+use cmake_guru_syntax::syntax_kind::SourceLoc;
+use lsp_server::Connection;
+use lsp_server::Message;
+use lsp_server::RequestId;
+use lsp_server::Response;
+use lsp_types::FoldingRange;
+use lsp_types::FoldingRangeKind;
+use lsp_types::FoldingRangeParams;
+
+use anyhow::Result;
+
+impl Lsp {
+    pub(crate) fn on_folding_range_request(
+        &mut self,
+        request_id: RequestId,
+        connection: &Connection,
+        params: &FoldingRangeParams,
+    ) -> Result<()> {
+        let uri = &params.text_document.uri;
+        let path = &uri.path().to_string();
+        if let Some(cmake_module) = self.documents.get(path) {
+            let folding_ranges = collect_folding_ranges(cmake_module);
+            let response = Response::new_ok(request_id, folding_ranges);
+            connection.sender.send(Message::Response(response))?;
+        }
+        Ok(())
+    }
+}
+
+fn collect_folding_ranges(cmake_module: &CmakeModule) -> Vec<FoldingRange> {
+    let mut folding = vec![];
+    for node in cmake_module.nodes.iter() {
+        match node {
+            CmakeCommandNode::Command(_) => {}
+            CmakeCommandNode::Comment(cmake_comment) => {
+                if cmake_comment.is_bracket
+                    && let SourceLoc::Range(range) = cmake_comment.loc
+                    && range.start.line != range.end.line
+                {
+                    let kind = Some(FoldingRangeKind::Comment);
+                    let collapsed_text = Some("#[[ ...".to_string());
+                    folding.push(make_folding_range(range, kind, collapsed_text));
+                }
+            }
+        }
+    }
+    folding
+}
+
+fn make_folding_range(
+    text_range: Range,
+    kind: Option<FoldingRangeKind>,
+    collapsed_text: Option<String>,
+) -> FoldingRange {
+    FoldingRange {
+        start_line: text_range.start.line,
+        start_character: Some(text_range.start.column),
+        end_line: text_range.end.line,
+        end_character: Some(text_range.end.column),
+        kind,
+        collapsed_text,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use cmake_guru_syntax::lexer;
+    use cmake_guru_syntax::parser;
+
+    use super::*;
+
+    #[test]
+    fn test_folding_bracket_comment() {
+        let inputs = vec![
+            "#[===[Cmake \n guru]===]",
+            "#[===[Cmake \n\n\n guru]===]",
+            "#[===[Cmake \n\n\n guru ]==] ]===]",
+        ];
+
+        for input in inputs {
+            let tokens_result = lexer::tokenize(input);
+            assert!(tokens_result.is_ok());
+            let tokens = tokens_result.unwrap();
+            let parser_result = parser::parse(&tokens);
+            assert!(parser_result.is_ok());
+            let cmake_module = parser_result.unwrap();
+            let folding_ranges = collect_folding_ranges(&cmake_module);
+            assert_eq!(folding_ranges.len(), 1);
+        }
+    }
+}

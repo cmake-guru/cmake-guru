@@ -1,3 +1,5 @@
+use crate::lsp::Lsp;
+
 use cmake_guru_sema::sema;
 use cmake_guru_syntax::diagnostic::Diagnostic;
 use cmake_guru_syntax::lexer;
@@ -15,8 +17,6 @@ use lsp_types::notification::Notification;
 use lsp_types::notification::PublishDiagnostics;
 
 use anyhow::Result;
-
-use crate::lsp::Lsp;
 
 impl Lsp {
     pub(crate) fn on_document_did_open(
