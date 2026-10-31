@@ -33,14 +33,29 @@ impl Lsp {
 
 fn collect_folding_ranges(cmake_module: &CmakeModule) -> Vec<FoldingRange> {
     let mut folding = vec![];
+    let mut functions_locs = vec![];
+
     for node in cmake_module.nodes.iter() {
         match node {
-            CmakeCommandNode::Command(_) => {}
-            CmakeCommandNode::Comment(cmake_comment) => {
-                if cmake_comment.is_bracket && !cmake_comment.loc.is_one_line() {
+            CmakeCommandNode::Command(command) => match command.name.to_lowercase().as_str() {
+                "function" => {
+                    functions_locs.push(command.start_loc);
+                }
+                "endfunction" => {
+                    if let Some(start_loc) = functions_locs.pop() {
+                        let text_range = SourceLoc::range(start_loc.start, command.end_loc.end);
+                        let kind = Some(FoldingRangeKind::Region);
+                        let collapsed_text = Some("function".to_string());
+                        folding.push(make_folding_range(text_range, kind, collapsed_text));
+                    }
+                }
+                _ => {}
+            },
+            CmakeCommandNode::Comment(comment) => {
+                if comment.is_bracket && !comment.loc.is_one_line() {
                     let kind = Some(FoldingRangeKind::Comment);
                     let collapsed_text = Some("#[[ ...".to_string());
-                    folding.push(make_folding_range(cmake_comment.loc, kind, collapsed_text));
+                    folding.push(make_folding_range(comment.loc, kind, collapsed_text));
                 }
             }
         }
@@ -71,6 +86,23 @@ mod tests {
     use super::*;
 
     #[test]
+    fn test_folding_functions() {
+        let inputs = vec!["function(hello)\n\nendfunction()"];
+
+        for input in inputs {
+            let tokens_result = lexer::tokenize(input);
+            assert!(tokens_result.is_ok());
+            let tokens = tokens_result.unwrap();
+            let parser_result = parser::parse(&tokens);
+            assert!(parser_result.is_ok());
+            let cmake_module = parser_result.unwrap();
+            let folding_ranges = collect_folding_ranges(&cmake_module);
+            assert_eq!(folding_ranges.len(), 1);
+            assert_eq!(folding_ranges[0].kind, Some(FoldingRangeKind::Region));
+        }
+    }
+
+    #[test]
     fn test_folding_bracket_comment() {
         let inputs = vec![
             "#[===[Cmake \n guru]===]",
@@ -87,6 +119,7 @@ mod tests {
             let cmake_module = parser_result.unwrap();
             let folding_ranges = collect_folding_ranges(&cmake_module);
             assert_eq!(folding_ranges.len(), 1);
+            assert_eq!(folding_ranges[0].kind, Some(FoldingRangeKind::Comment));
         }
     }
 }
