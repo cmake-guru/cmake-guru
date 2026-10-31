@@ -34,6 +34,14 @@ impl<'a> Sema<'a> {
                         let message = format!("unexpected first argument `{}`", subcommand);
                         diagnostics.push(Diagnostic::new(&message, *source_loc));
                     }
+
+                    if matches!(subcommand.as_str(), "PUSH" | "POP") && argc > 1 {
+                        let message = format!(
+                            "cmake_poilicy({}) expect no addtional arguments other than the {}",
+                            subcommand, subcommand
+                        );
+                        diagnostics.push(Diagnostic::new(&message, *source_loc));
+                    }
                 }
                 CmakeArgument::Group(_) => {
                     let message = "unexpected first argument";
@@ -85,6 +93,26 @@ mod tests {
             let diagnostics = sema_results.err().unwrap();
             assert_eq!(diagnostics.len(), 1);
             assert!(diagnostics[0].message.contains("unexpected first argument"));
+        }
+    }
+
+    #[test]
+    fn test_cmake_policy_invalid_extra_arguments_after_push_pop() {
+        let inputs = vec!["cmake_policy(PUSH 1)", "cmake_policy(POP 1)"];
+        for input in inputs {
+            let tokens_result = lexer::tokenize(input);
+            assert!(tokens_result.is_ok());
+            let tokens = tokens_result.unwrap();
+            let parser_result = parser::parse(&tokens);
+            assert!(parser_result.is_ok());
+            let cmake_module = parser_result.unwrap();
+            let sema_results = sema::run_semantic_analysis(&cmake_module);
+            assert!(sema_results.is_err());
+            let diagnostics = sema_results.err().unwrap();
+            assert_eq!(diagnostics.len(), 1);
+            assert!(
+                diagnostics[0].message.contains("expect no addtional arguments other than the")
+            );
         }
     }
 }
