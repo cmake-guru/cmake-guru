@@ -24,16 +24,11 @@ impl<'a> Sema<'a> {
     fn check_module(&mut self) -> Result<(), Vec<Diagnostic>> {
         let mut diagnostics = vec![];
         for command_node in self.module.nodes.iter() {
-            match command_node {
-                CmakeCommandNode::Command(cmake_command) => {
-                    self.check_command(cmake_command, &mut diagnostics);
-                }
-                CmakeCommandNode::Comment(_) => {}
+            if let CmakeCommandNode::Command(cmake_command) = command_node {
+                self.check_command(cmake_command, &mut diagnostics);
             }
         }
-
         self.check_closed_blocks(&mut diagnostics);
-
         if diagnostics.is_empty() { Ok(()) } else { Err(diagnostics) }
     }
 
@@ -65,6 +60,11 @@ impl<'a> Sema<'a> {
 
         if matches!(command_name, "string") {
             self.check_string_command(command, diagnostics);
+            return;
+        }
+
+        if matches!(command_name, "math") {
+            self.check_math_command(command, diagnostics);
             return;
         }
 

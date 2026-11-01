@@ -49,10 +49,8 @@ impl<'a> Sema<'a> {
     ) {
         let argc = command.non_comment_args_count();
         if argc == 0 {
-            diagnostics.push(Diagnostic::new(
-                "`string` expects at least `1` argument, got `0`",
-                command.start_loc,
-            ));
+            let message = "`string` expects at least `1` argument, got `0`";
+            diagnostics.push(Diagnostic::new(message, command.start_loc));
             return;
         }
 

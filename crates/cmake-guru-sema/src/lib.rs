@@ -8,4 +8,5 @@ pub(crate) mod sema_deprecated;
 pub(crate) mod sema_function;
 pub(crate) mod sema_include;
 pub(crate) mod sema_list;
+pub(crate) mod sema_math;
 pub(crate) mod sema_string;
