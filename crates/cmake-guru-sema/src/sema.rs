@@ -43,6 +43,11 @@ impl<'a> Sema<'a> {
 
         self.check_unexpected_control_flow_command(command, diagnostics);
 
+        if matches!(command_name, "function") {
+            self.check_function_command(command, diagnostics);
+            return;
+        }
+
         if matches!(command_name, "break" | "continue") {
             self.check_break_or_continue_command(command, diagnostics);
             return;

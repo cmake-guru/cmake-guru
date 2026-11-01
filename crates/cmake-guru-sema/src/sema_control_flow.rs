@@ -121,7 +121,7 @@ mod tests {
 
     #[test]
     fn test_end_command_for_scopes() {
-        let inputs = vec!["function()", "block()", "if()", "while()", "foreach()"];
+        let inputs = vec!["function(name)", "block()", "if()", "while()", "foreach()"];
         for input in inputs {
             let tokens_result = lexer::tokenize(input);
             assert!(tokens_result.is_ok());
