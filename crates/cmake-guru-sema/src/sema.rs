@@ -78,6 +78,11 @@ impl<'a> Sema<'a> {
             return;
         }
 
+        if matches!(command_name, "set_property") {
+            self.check_set_property_command(command, diagnostics);
+            return;
+        }
+
         if matches!(command_name, "cmake_diagnostic") {
             self.check_cmake_diagnostic_command(command, diagnostics);
             return;
