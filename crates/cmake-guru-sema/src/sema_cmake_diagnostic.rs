@@ -18,33 +18,31 @@ impl<'a> Sema<'a> {
         }
 
         if let Some(CmakeArgumentNode::Argument(argument)) = command.non_comment_arg(0) {
-            match argument {
-                CmakeArgument::Argument(subcommand, source_loc) => {
-                    if !matches!(
-                        subcommand.as_str(),
-                        "SET" | "GET" | "PUSH" | "POP" | "PROMOTE" | "DEMOTE"
-                    ) {
-                        let message = format!("unexpected first argument `{}`", subcommand);
-                        diagnostics.push(Diagnostic::new(&message, *source_loc));
-                    }
+            if let CmakeArgument::Argument(subcommand, source_loc) = argument {
+                if !is_valid_diagnostic_mode(subcommand.as_str()) {
+                    let message = format!("unexpected first argument `{}`", subcommand);
+                    diagnostics.push(Diagnostic::new(&message, *source_loc));
+                }
 
-                    if matches!(subcommand.as_str(), "PUSH" | "POP") && argc > 1 {
-                        let message = format!(
-                            "cmake_diagnostic({}) expect no addtional arguments other than the {}",
-                            subcommand, subcommand
-                        );
-                        diagnostics.push(Diagnostic::new(&message, *source_loc));
-                    }
+                if matches!(subcommand.as_str(), "PUSH" | "POP") && argc > 1 {
+                    let message = format!(
+                        "cmake_diagnostic({}) expect no addtional arguments other than the {}",
+                        subcommand, subcommand
+                    );
+                    diagnostics.push(Diagnostic::new(&message, *source_loc));
                 }
-                CmakeArgument::Group(_) => {
-                    let message = "unexpected first argument";
-                    diagnostics.push(Diagnostic::new(message, command.start_loc));
-                }
+            } else {
+                let message = "unexpected first argument";
+                diagnostics.push(Diagnostic::new(message, command.start_loc));
             }
         }
     }
 }
 
+#[inline]
+fn is_valid_diagnostic_mode(mode: &str) -> bool {
+    matches!(mode, "SET" | "GET" | "PUSH" | "POP" | "PROMOTE" | "DEMOTE")
+}
 #[cfg(test)]
 mod tests {
     use crate::sema;
