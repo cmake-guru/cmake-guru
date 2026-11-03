@@ -19,25 +19,19 @@ impl Lsp {
     ) -> Result<()> {
         match notification.method.as_str() {
             DidOpenTextDocument::METHOD => {
-                if let Ok(params) =
-                    serde_json::from_value::<DidOpenTextDocumentParams>(notification.params)
-                {
-                    self.on_document_did_open(connection, &params)?;
-                }
+                let params =
+                    serde_json::from_value::<DidOpenTextDocumentParams>(notification.params)?;
+                self.handle_document_did_open(connection, &params)?;
             }
             DidChangeTextDocument::METHOD => {
-                if let Ok(params) =
-                    serde_json::from_value::<DidChangeTextDocumentParams>(notification.params)
-                {
-                    self.on_document_did_change(connection, &params)?;
-                }
+                let params =
+                    serde_json::from_value::<DidChangeTextDocumentParams>(notification.params)?;
+                self.handle_document_did_change(connection, &params)?;
             }
             DidCloseTextDocument::METHOD => {
-                if let Ok(params) =
-                    serde_json::from_value::<DidCloseTextDocumentParams>(notification.params)
-                {
-                    self.documents.remove(&params.text_document.uri.to_string());
-                }
+                let params =
+                    serde_json::from_value::<DidCloseTextDocumentParams>(notification.params)?;
+                self.handle_document_did_close(&params)?;
             }
             _ => {}
         }

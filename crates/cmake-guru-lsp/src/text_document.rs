@@ -9,6 +9,7 @@ use cmake_guru_syntax::syntax_kind::SourceLoc;
 use lsp_server::Connection;
 use lsp_server::Message;
 use lsp_types::DidChangeTextDocumentParams;
+use lsp_types::DidCloseTextDocumentParams;
 use lsp_types::DidOpenTextDocumentParams;
 use lsp_types::Position;
 use lsp_types::PublishDiagnosticsParams;
@@ -19,7 +20,7 @@ use lsp_types::notification::PublishDiagnostics;
 use anyhow::Result;
 
 impl Lsp {
-    pub(crate) fn on_document_did_open(
+    pub(crate) fn handle_document_did_open(
         &mut self,
         connection: &Connection,
         params: &DidOpenTextDocumentParams,
@@ -50,7 +51,7 @@ impl Lsp {
         Ok(())
     }
 
-    pub(crate) fn on_document_did_change(
+    pub(crate) fn handle_document_did_change(
         &mut self,
         connection: &Connection,
         params: &DidChangeTextDocumentParams,
@@ -83,6 +84,14 @@ impl Lsp {
             diagnostic_params,
         );
         connection.sender.send(Message::Notification(notification))?;
+        Ok(())
+    }
+
+    pub(crate) fn handle_document_did_close(
+        &mut self,
+        params: &DidCloseTextDocumentParams,
+    ) -> Result<()> {
+        self.documents.remove(&params.text_document.uri.to_string());
         Ok(())
     }
 

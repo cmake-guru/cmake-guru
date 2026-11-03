@@ -13,9 +13,8 @@ impl Lsp {
         connection: &Connection,
         request: lsp_server::Request,
     ) -> Result<()> {
-        if request.method.as_str() == FoldingRangeRequest::METHOD
-            && let Ok(params) = serde_json::from_value::<FoldingRangeParams>(request.params)
-        {
+        if request.method.as_str() == FoldingRangeRequest::METHOD {
+            let params = serde_json::from_value::<FoldingRangeParams>(request.params)?;
             self.on_folding_range_request(request.id, connection, &params)?;
         }
         Ok(())
