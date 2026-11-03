@@ -5,7 +5,6 @@ use cmake_guru_syntax::ast::CmakeModule;
 
 use lsp_server::Connection;
 use lsp_server::Message;
-use lsp_types::InitializeParams;
 use lsp_types::notification::Exit;
 
 use anyhow::Result;
@@ -28,9 +27,36 @@ impl Lsp {
 
     pub fn run(&mut self) -> Result<(), Box<dyn Error + Sync + Send>> {
         let (connection, io_threads) = Connection::stdio();
-        let capabilities = server_capabilities();
-        let params = connection.initialize(serde_json::to_value(capabilities)?)?;
-        self.main_event_loop(&connection, params)?;
+        let (initialize_id, _) = match connection.initialize_start() {
+            Ok(it) => it,
+            Err(e) => {
+                if e.channel_is_disconnected() {
+                    io_threads.join()?;
+                }
+                return Err(e.into());
+            }
+        };
+
+        let server_capabilities = server_capabilities();
+
+        const VERSION: &str = env!("CARGO_PKG_VERSION");
+        let initialize_result = lsp_types::InitializeResult {
+            capabilities: server_capabilities,
+            server_info: Some(lsp_types::ServerInfo {
+                name: String::from("cmake-guru"),
+                version: Some(VERSION.to_string()),
+            }),
+        };
+
+        let initialize_result = serde_json::to_value(initialize_result).unwrap();
+        if let Err(e) = connection.initialize_finish(initialize_id, initialize_result) {
+            if e.channel_is_disconnected() {
+                io_threads.join()?;
+            }
+            return Err(e.into());
+        }
+
+        self.main_event_loop(&connection)?;
         io_threads.join()?;
         Ok(())
     }
@@ -38,9 +64,7 @@ impl Lsp {
     fn main_event_loop(
         &mut self,
         connection: &Connection,
-        params: serde_json::Value,
     ) -> std::result::Result<(), Box<dyn Error + Sync + Send>> {
-        let _init: InitializeParams = serde_json::from_value(params)?;
         for message in connection.receiver.iter() {
             match message {
                 Message::Request(request) => {
