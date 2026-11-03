@@ -45,7 +45,7 @@ mod tests {
     use cmake_guru_syntax::parser;
 
     #[test]
-    fn test_empty_string_commands() {
+    fn test_invalid_math_command_with_no_args() {
         let input = "math()";
         let tokens_result = lexer::tokenize(input);
         assert!(tokens_result.is_ok());

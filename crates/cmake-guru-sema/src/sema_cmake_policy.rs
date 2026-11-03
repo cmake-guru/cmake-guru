@@ -59,7 +59,7 @@ mod tests {
     use cmake_guru_syntax::parser;
 
     #[test]
-    fn test_cmake_policy_with_mempty_args() {
+    fn test_invalid_cmake_policy_with_mempty_args() {
         let inputs = vec!["cmake_policy()"];
         for input in inputs {
             let tokens_result = lexer::tokenize(input);
@@ -79,7 +79,7 @@ mod tests {
     }
 
     #[test]
-    fn test_cmake_policy_invalid_first_argument() {
+    fn test_invalid_cmake_policy_invalid_first_argument() {
         let inputs = vec!["cmake_policy(A)", "cmake_policy(B)", "cmake_policy((POP))"];
         for input in inputs {
             let tokens_result = lexer::tokenize(input);
@@ -97,7 +97,7 @@ mod tests {
     }
 
     #[test]
-    fn test_cmake_policy_invalid_extra_arguments_after_push_pop() {
+    fn test_invalid_cmake_policy_invalid_extra_arguments_after_push_pop() {
         let inputs = vec!["cmake_policy(PUSH 1)", "cmake_policy(POP 1)"];
         for input in inputs {
             let tokens_result = lexer::tokenize(input);

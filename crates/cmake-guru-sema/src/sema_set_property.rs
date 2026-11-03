@@ -53,7 +53,7 @@ mod tests {
     use cmake_guru_syntax::parser;
 
     #[test]
-    fn test_set_property_with_mempty_args() {
+    fn test_invalid_set_property_with_no_args() {
         let inputs = vec!["set_property()"];
         for input in inputs {
             let tokens_result = lexer::tokenize(input);
@@ -75,7 +75,7 @@ mod tests {
     }
 
     #[test]
-    fn test_cmake_policy_invalid_first_scope() {
+    fn test_invalid_cmake_policy_invalid_first_scope() {
         let inputs =
             vec!["set_property(A, B)", "set_property(B, B)", "set_property((GLOBAL), (GLOBAL))"];
         for input in inputs {

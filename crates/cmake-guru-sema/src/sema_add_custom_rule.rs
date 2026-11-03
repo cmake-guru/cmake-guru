@@ -25,7 +25,7 @@ mod tests {
     use cmake_guru_syntax::parser;
 
     #[test]
-    fn test_empty_add_custom_rule_command() {
+    fn test_invalid_add_custom_rule_command_with_no_args() {
         let inputs = vec!["add_custom_rule()", "add_custom_rule(COMMAND)"];
         let actual_argc = vec![0, 1];
         for (index, input) in inputs.iter().enumerate() {

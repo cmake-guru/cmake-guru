@@ -120,7 +120,7 @@ mod tests {
     use cmake_guru_syntax::parser;
 
     #[test]
-    fn test_end_command_for_scopes() {
+    fn test_invalid_end_command_for_scopes() {
         let inputs = vec!["function(name)", "block()", "if()", "while()", "foreach()"];
         for input in inputs {
             let tokens_result = lexer::tokenize(input);
@@ -138,7 +138,7 @@ mod tests {
     }
 
     #[test]
-    fn test_else_elseif_outside_if_endif_scopes() {
+    fn test_invalid_else_elseif_outside_if_endif_scopes() {
         let inputs = vec!["else()", "elseif()"];
         for input in inputs {
             let tokens_result = lexer::tokenize(input);
@@ -184,7 +184,7 @@ mod tests {
     }
 
     #[test]
-    fn test_break_and_continue_outside_loop() {
+    fn test_invalid_break_and_continue_outside_loop() {
         let inputs = vec!["continue()", "break()"];
         for input in inputs {
             let tokens_result = lexer::tokenize(input);
@@ -202,7 +202,7 @@ mod tests {
     }
 
     #[test]
-    fn test_break_and_continue_with_arguments() {
+    fn test_invalid_break_and_continue_arguments() {
         let inputs = vec!["continue(1)", "break(1)"];
         for input in inputs {
             let tokens_result = lexer::tokenize(input);

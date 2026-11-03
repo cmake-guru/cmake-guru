@@ -78,7 +78,7 @@ mod tests {
     use cmake_guru_syntax::parser;
 
     #[test]
-    fn test_empty_string_commands() {
+    fn test_invalid_empty_string_commands() {
         let input = "string()";
         let tokens_result = lexer::tokenize(input);
         assert!(tokens_result.is_ok());
@@ -94,7 +94,7 @@ mod tests {
     }
 
     #[test]
-    fn test_string_invalid_subcommands() {
+    fn test_invalid_string_invalid_subcommands() {
         let inputs = vec!["string(())", "string((REGEX))", "string(output)"];
         for input in inputs {
             let tokens_result = lexer::tokenize(input);

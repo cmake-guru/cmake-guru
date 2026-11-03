@@ -47,7 +47,7 @@ mod tests {
     use cmake_guru_syntax::parser;
 
     #[test]
-    fn test_include_guard_commands() {
+    fn test_invalid_include_guard_commands() {
         let inputs = vec![
             "include_guard(GLOBAL, GLOBAL)",
             "include_guard(GLOBAL, GLOBAL, GLOBAL)",
@@ -73,7 +73,7 @@ mod tests {
     }
 
     #[test]
-    fn test_include_guard_subcommands() {
+    fn test_invalid_include_guard_subcommands() {
         let inputs = vec!["include_guard(NON_GLOBAL)", "include_guard(NON_DIRECTORY)"];
         for input in inputs {
             let tokens_result = lexer::tokenize(input);

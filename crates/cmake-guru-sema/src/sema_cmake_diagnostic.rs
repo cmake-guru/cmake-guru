@@ -52,7 +52,7 @@ mod tests {
     use cmake_guru_syntax::parser;
 
     #[test]
-    fn test_cmake_diagnostic_commands() {
+    fn test_invalid_cmake_diagnostic_commands_with_no_args() {
         let inputs = vec!["cmake_diagnostic()"];
         let actual_argc = vec![0];
         for (index, input) in inputs.iter().enumerate() {
@@ -75,7 +75,7 @@ mod tests {
     }
 
     #[test]
-    fn test_cmake_diagnostic_invalid_first_argument() {
+    fn test_invalid_cmake_diagnostic_invalid_first_argument() {
         let inputs = vec!["cmake_diagnostic(A)", "cmake_diagnostic(B)", "cmake_diagnostic((POP))"];
         for input in inputs {
             let tokens_result = lexer::tokenize(input);
@@ -93,7 +93,7 @@ mod tests {
     }
 
     #[test]
-    fn test_cmake_diagnostic_invalid_extra_arguments_after_push_pop() {
+    fn test_invalid_cmake_diagnostic_invalid_extra_arguments_after_push_pop() {
         let inputs = vec!["cmake_diagnostic(PUSH 1)", "cmake_diagnostic(POP 1)"];
         for input in inputs {
             let tokens_result = lexer::tokenize(input);

@@ -60,7 +60,7 @@ mod tests {
     use cmake_guru_syntax::parser;
 
     #[test]
-    fn test_list_command_with_empty_args() {
+    fn test_invalid_list_command_with_no_args() {
         let inputs = vec!["list()"];
 
         let actual_argc = vec![0];
@@ -82,7 +82,7 @@ mod tests {
     }
 
     #[test]
-    fn test_list_command_with_invalid_subcommand() {
+    fn test_invalid_list_command_with_invalid_subcommand() {
         let inputs = vec!["list((LENGTH), a, c)", "list(true, a, c)", "list(sort, a, c)"];
         for input in inputs {
             let tokens_result = lexer::tokenize(input);
