@@ -43,6 +43,11 @@ impl<'a> Sema<'a> {
             return;
         }
 
+        if matches!(command_name, "macro") {
+            self.check_macro_command(command, diagnostics);
+            return;
+        }
+
         if matches!(command_name, "break" | "continue") {
             self.check_break_or_continue_command(command, diagnostics);
             return;
