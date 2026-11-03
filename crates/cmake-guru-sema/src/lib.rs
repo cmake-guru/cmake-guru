@@ -2,6 +2,7 @@ pub mod scope;
 pub mod sema;
 
 mod sema_add_custom_rule;
+mod sema_add_executable;
 mod sema_cmake_diagnostic;
 mod sema_cmake_policy;
 mod sema_control_flow;

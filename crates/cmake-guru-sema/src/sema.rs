@@ -78,6 +78,11 @@ impl<'a> Sema<'a> {
             return;
         }
 
+        if matches!(command_name, "add_executable") {
+            self.check_add_executable_command(command, diagnostics);
+            return;
+        }
+
         if matches!(command_name, "cmake_policy") {
             self.check_cmake_policy_command(command, diagnostics);
             return;
