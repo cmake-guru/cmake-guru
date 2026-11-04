@@ -37,73 +37,22 @@ impl<'a> Sema<'a> {
         let command_name = command_name_lowercase.as_str();
 
         self.check_unexpected_control_flow_command(command, diagnostics);
-
-        if matches!(command_name, "function") {
-            self.check_function_command(command, diagnostics);
-            return;
-        }
-
-        if matches!(command_name, "macro") {
-            self.check_macro_command(command, diagnostics);
-            return;
-        }
-
-        if matches!(command_name, "break" | "continue") {
-            self.check_break_or_continue_command(command, diagnostics);
-            return;
-        }
-
-        if matches!(command_name, "include_guard") {
-            self.check_include_guard_command(command, diagnostics);
-            return;
-        }
-
-        if matches!(command_name, "file") {
-            self.check_file_command(command, diagnostics);
-            return;
-        }
-
-        if matches!(command_name, "list") {
-            self.check_list_command(command, diagnostics);
-            return;
-        }
-
-        if matches!(command_name, "string") {
-            self.check_string_command(command, diagnostics);
-            return;
-        }
-
-        if matches!(command_name, "math") {
-            self.check_math_command(command, diagnostics);
-            return;
-        }
-
-        if matches!(command_name, "add_custom_rule") {
-            self.check_add_custom_rule_command(command, diagnostics);
-            return;
-        }
-
-        if matches!(command_name, "add_executable") {
-            self.check_add_executable_command(command, diagnostics);
-            return;
-        }
-
-        if matches!(command_name, "cmake_policy") {
-            self.check_cmake_policy_command(command, diagnostics);
-            return;
-        }
-
-        if matches!(command_name, "set_property") {
-            self.check_set_property_command(command, diagnostics);
-            return;
-        }
-
-        if matches!(command_name, "cmake_diagnostic") {
-            self.check_cmake_diagnostic_command(command, diagnostics);
-            return;
-        }
-
-        self.check_deprecated_commands(command, diagnostics);
+        match command_name {
+            "function" => self.check_function_command(command, diagnostics),
+            "macro" => self.check_macro_command(command, diagnostics),
+            "break" | "continue" => self.check_break_or_continue_command(command, diagnostics),
+            "include_guard" => self.check_include_guard_command(command, diagnostics),
+            "file" => self.check_file_command(command, diagnostics),
+            "list" => self.check_list_command(command, diagnostics),
+            "string" => self.check_string_command(command, diagnostics),
+            "math" => self.check_math_command(command, diagnostics),
+            "add_custom_rule" => self.check_add_custom_rule_command(command, diagnostics),
+            "add_executable" => self.check_add_executable_command(command, diagnostics),
+            "cmake_policy" => self.check_cmake_policy_command(command, diagnostics),
+            "set_property" => self.check_set_property_command(command, diagnostics),
+            "cmake_diagnostic" => self.check_cmake_diagnostic_command(command, diagnostics),
+            _ => self.check_deprecated_commands(command, diagnostics),
+        };
     }
 }
 
