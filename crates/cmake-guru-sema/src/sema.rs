@@ -48,6 +48,7 @@ impl<'a> Sema<'a> {
             "math" => self.check_math_command(command, diagnostics),
             "add_custom_rule" => self.check_add_custom_rule_command(command, diagnostics),
             "add_executable" => self.check_add_executable_command(command, diagnostics),
+            "cmake_path" => self.check_cmake_path_command(command, diagnostics),
             "cmake_policy" => self.check_cmake_policy_command(command, diagnostics),
             "set_property" => self.check_set_property_command(command, diagnostics),
             "cmake_diagnostic" => self.check_cmake_diagnostic_command(command, diagnostics),

@@ -60,22 +60,18 @@ mod tests {
 
     #[test]
     fn test_invalid_cmake_policy_with_mempty_args() {
-        let inputs = vec!["cmake_policy()"];
-        for input in inputs {
-            let tokens_result = lexer::tokenize(input);
-            assert!(tokens_result.is_ok());
-            let tokens = tokens_result.unwrap();
-            let parser_result = parser::parse(&tokens);
-            assert!(parser_result.is_ok());
-            let cmake_module = parser_result.unwrap();
-            let sema_results = sema::run_semantic_analysis(&cmake_module);
-            assert!(sema_results.is_err());
-            let diagnostics = sema_results.err().unwrap();
-            assert_eq!(diagnostics.len(), 1);
-            assert!(
-                diagnostics[0].message.contains("`cmake_poilicy` expects at least `1` argument")
-            );
-        }
+        let input = "cmake_policy()";
+        let tokens_result = lexer::tokenize(input);
+        assert!(tokens_result.is_ok());
+        let tokens = tokens_result.unwrap();
+        let parser_result = parser::parse(&tokens);
+        assert!(parser_result.is_ok());
+        let cmake_module = parser_result.unwrap();
+        let sema_results = sema::run_semantic_analysis(&cmake_module);
+        assert!(sema_results.is_err());
+        let diagnostics = sema_results.err().unwrap();
+        assert_eq!(diagnostics.len(), 1);
+        assert!(diagnostics[0].message.contains("`cmake_poilicy` expects at least `1` argument"));
     }
 
     #[test]
