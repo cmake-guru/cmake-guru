@@ -58,6 +58,11 @@ impl<'a> Sema<'a> {
             return;
         }
 
+        if matches!(command_name, "file") {
+            self.check_file_command(command, diagnostics);
+            return;
+        }
+
         if matches!(command_name, "list") {
             self.check_list_command(command, diagnostics);
             return;

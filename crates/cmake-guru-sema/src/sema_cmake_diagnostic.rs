@@ -19,7 +19,7 @@ impl<'a> Sema<'a> {
 
         if let Some(CmakeArgumentNode::Argument(argument)) = command.non_comment_arg(0) {
             if let CmakeArgument::Argument(subcommand, source_loc) = argument {
-                if !is_valid_diagnostic_mode(subcommand.as_str()) {
+                if !is_valid_diagnostic_mode(subcommand) {
                     let message = format!("unexpected first argument `{}`", subcommand);
                     diagnostics.push(Diagnostic::new(&message, *source_loc));
                 }
@@ -43,6 +43,7 @@ impl<'a> Sema<'a> {
 fn is_valid_diagnostic_mode(mode: &str) -> bool {
     matches!(mode, "SET" | "GET" | "PUSH" | "POP" | "PROMOTE" | "DEMOTE")
 }
+
 #[cfg(test)]
 mod tests {
     use crate::sema;

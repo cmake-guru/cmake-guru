@@ -7,6 +7,7 @@ mod sema_cmake_diagnostic;
 mod sema_cmake_policy;
 mod sema_control_flow;
 mod sema_deprecated;
+mod sema_file;
 mod sema_function;
 mod sema_include;
 mod sema_list;
