@@ -53,6 +53,7 @@ impl<'a> Sema<'a> {
             "set_property" => self.check_set_property_command(command, diagnostics),
             "cmake_diagnostic" => self.check_cmake_diagnostic_command(command, diagnostics),
             "project" => self.check_project_command(command, diagnostics),
+            "enable_testing" => self.check_enable_testing_command(command, diagnostics),
             _ => self.check_deprecated_commands(command, diagnostics),
         };
     }
