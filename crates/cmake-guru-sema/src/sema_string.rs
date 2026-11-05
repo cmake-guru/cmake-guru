@@ -5,42 +5,6 @@ use cmake_guru_syntax::ast::CmakeArgumentNode;
 use cmake_guru_syntax::ast::CmakeCommand;
 use cmake_guru_syntax::diagnostic::Diagnostic;
 
-static STRING_COMMANDS: [&str; 33] = [
-    "REGEX",
-    "REPLACE",
-    "MD5",
-    "SHA1",
-    "SHA224",
-    "SHA256",
-    "SHA384",
-    "SHA512",
-    "SHA3_224",
-    "SHA3_256",
-    "SHA3_384",
-    "SHA3_512",
-    "TOLOWER",
-    "TOUPPER",
-    "COMPARE",
-    "ASCII",
-    "HEX",
-    "CONFIGURE",
-    "LENGTH",
-    "APPEND",
-    "PREPEND",
-    "CONCAT",
-    "JOIN",
-    "SUBSTRING",
-    "STRIP",
-    "REPEAT",
-    "RANDOM",
-    "FIND",
-    "TIMESTAMP",
-    "MAKE_C_IDENTIFIER",
-    "GENEX_STRIP",
-    "UUID",
-    "JSON",
-];
-
 impl<'a> Sema<'a> {
     pub(crate) fn check_string_command(
         &self,
@@ -55,20 +19,57 @@ impl<'a> Sema<'a> {
         }
 
         if let Some(CmakeArgumentNode::Argument(argument)) = command.non_comment_arg(0) {
-            match argument {
-                CmakeArgument::Argument(subcommand, source_loc) => {
-                    if !STRING_COMMANDS.contains(&subcommand.as_str()) {
-                        let message = format!("unexpected `string` subcommand `{}`", subcommand);
-                        diagnostics.push(Diagnostic::new(&message, *source_loc));
-                    }
+            if let CmakeArgument::Argument(subcommand, source_loc) = argument {
+                if !is_valid_string_subcommand(subcommand) {
+                    let message = format!("unexpected `string` subcommand `{}`", subcommand);
+                    diagnostics.push(Diagnostic::new(&message, *source_loc));
                 }
-                CmakeArgument::Group(_) => {
-                    let message = "unexpected `string` subcommand";
-                    diagnostics.push(Diagnostic::new(message, command.start_loc));
-                }
+            } else {
+                let message = "unexpected `string` subcommand";
+                diagnostics.push(Diagnostic::new(message, command.start_loc));
             }
         }
     }
+}
+
+#[inline]
+fn is_valid_string_subcommand(subcommand: &str) -> bool {
+    matches!(
+        subcommand,
+        "REGEX"
+            | "REPLACE"
+            | "MD5"
+            | "SHA1"
+            | "SHA224"
+            | "SHA256"
+            | "SHA384"
+            | "SHA512"
+            | "SHA3_224"
+            | "SHA3_256"
+            | "SHA3_384"
+            | "SHA3_512"
+            | "TOLOWER"
+            | "TOUPPER"
+            | "COMPARE"
+            | "ASCII"
+            | "HEX"
+            | "CONFIGURE"
+            | "LENGTH"
+            | "APPEND"
+            | "PREPEND"
+            | "CONCAT"
+            | "JOIN"
+            | "SUBSTRING"
+            | "STRIP"
+            | "REPEAT"
+            | "RANDOM"
+            | "FIND"
+            | "TIMESTAMP"
+            | "MAKE_C_IDENTIFIER"
+            | "GENEX_STRIP"
+            | "UUID"
+            | "JSON"
+    )
 }
 
 #[cfg(test)]

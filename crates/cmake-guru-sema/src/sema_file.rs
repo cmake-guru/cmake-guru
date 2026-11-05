@@ -19,17 +19,14 @@ impl<'a> Sema<'a> {
         }
 
         if let Some(CmakeArgumentNode::Argument(argument)) = command.non_comment_arg(0) {
-            match argument {
-                CmakeArgument::Argument(subcommand, source_loc) => {
-                    if !is_valid_file_subcommand(subcommand) {
-                        let message = format!("unexpected `file` subcommand `{}`", subcommand);
-                        diagnostics.push(Diagnostic::new(&message, *source_loc));
-                    }
+            if let CmakeArgument::Argument(subcommand, source_loc) = argument {
+                if !is_valid_file_subcommand(subcommand) {
+                    let message = format!("unexpected `file` subcommand `{}`", subcommand);
+                    diagnostics.push(Diagnostic::new(&message, *source_loc));
                 }
-                CmakeArgument::Group(_) => {
-                    let message = "unexpected `file` subcommand";
-                    diagnostics.push(Diagnostic::new(message, command.start_loc));
-                }
+            } else {
+                let message = "unexpected `file` subcommand";
+                diagnostics.push(Diagnostic::new(message, command.start_loc));
             }
         }
     }

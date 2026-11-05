@@ -24,17 +24,14 @@ impl<'a> Sema<'a> {
         }
 
         if let Some(CmakeArgumentNode::Argument(argument)) = command.non_comment_arg(0) {
-            match argument {
-                CmakeArgument::Argument(subcommand, source_loc) => {
-                    if !matches!(subcommand.as_str(), "DIRECTORY" | "GLOBAL") {
-                        let message = "`include_guard` expects `DIRECTORY` or `GLOBAL` scope";
-                        diagnostics.push(Diagnostic::new(message, *source_loc));
-                    }
-                }
-                CmakeArgument::Group(_) => {
+            if let CmakeArgument::Argument(subcommand, source_loc) = argument {
+                if !matches!(subcommand.as_str(), "DIRECTORY" | "GLOBAL") {
                     let message = "`include_guard` expects `DIRECTORY` or `GLOBAL` scope";
-                    diagnostics.push(Diagnostic::new(message, command.start_loc));
+                    diagnostics.push(Diagnostic::new(message, *source_loc));
                 }
+            } else {
+                let message = "`include_guard` expects `DIRECTORY` or `GLOBAL` scope";
+                diagnostics.push(Diagnostic::new(message, command.start_loc));
             }
         }
     }

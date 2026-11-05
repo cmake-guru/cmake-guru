@@ -19,31 +19,33 @@ impl<'a> Sema<'a> {
         }
 
         if let Some(CmakeArgumentNode::Argument(argument)) = command.non_comment_arg(0) {
-            match argument {
-                CmakeArgument::Argument(subcommand, source_loc) => {
-                    if !matches!(
-                        subcommand.as_str(),
-                        "GLOBAL"
-                            | "DIRECTORY"
-                            | "RULE"
-                            | "TARGET"
-                            | "FILE_SET"
-                            | "SOURCE"
-                            | "TEST"
-                            | "CACHE"
-                            | "INSTALL"
-                    ) {
-                        let message = format!("invalid scope `{}`", subcommand);
-                        diagnostics.push(Diagnostic::new(&message, *source_loc));
-                    }
+            if let CmakeArgument::Argument(subcommand, source_loc) = argument {
+                if !is_valid_set_property_subcommand(subcommand) {
+                    let message = format!("invalid scope `{}`", subcommand);
+                    diagnostics.push(Diagnostic::new(&message, *source_loc));
                 }
-                CmakeArgument::Group(_) => {
-                    let message = "invalid scope";
-                    diagnostics.push(Diagnostic::new(message, command.start_loc));
-                }
+            } else {
+                let message = "invalid scope";
+                diagnostics.push(Diagnostic::new(message, command.start_loc));
             }
         }
     }
+}
+
+#[inline]
+fn is_valid_set_property_subcommand(subcommand: &str) -> bool {
+    matches!(
+        subcommand,
+        "GLOBAL"
+            | "DIRECTORY"
+            | "RULE"
+            | "TARGET"
+            | "FILE_SET"
+            | "SOURCE"
+            | "TEST"
+            | "CACHE"
+            | "INSTALL"
+    )
 }
 
 #[cfg(test)]

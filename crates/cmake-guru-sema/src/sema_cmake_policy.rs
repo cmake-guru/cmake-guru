@@ -21,16 +21,7 @@ impl<'a> Sema<'a> {
         if let Some(CmakeArgumentNode::Argument(argument)) = command.non_comment_arg(0) {
             match argument {
                 CmakeArgument::Argument(subcommand, source_loc) => {
-                    if !matches!(
-                        subcommand.as_str(),
-                        "SET"
-                            | "GET"
-                            | "PUSH"
-                            | "POP"
-                            | "VERSION"
-                            | "GET_WARNING"
-                            | "ISSUE_WARNING"
-                    ) {
+                    if !is_valid_cmake_policy_mode(subcommand) {
                         let message = format!("unexpected first argument `{}`", subcommand);
                         diagnostics.push(Diagnostic::new(&message, *source_loc));
                     }
@@ -50,6 +41,11 @@ impl<'a> Sema<'a> {
             }
         }
     }
+}
+
+#[inline]
+fn is_valid_cmake_policy_mode(mode: &str) -> bool {
+    matches!(mode, "SET" | "GET" | "PUSH" | "POP" | "VERSION" | "GET_WARNING" | "ISSUE_WARNING")
 }
 
 #[cfg(test)]

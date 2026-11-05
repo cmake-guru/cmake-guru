@@ -19,23 +19,25 @@ impl<'a> Sema<'a> {
         }
 
         if let Some(CmakeArgumentNode::Argument(argument)) = command.non_comment_arg(0) {
-            match argument {
-                CmakeArgument::Argument(subcommand, source_loc) => {
-                    if !matches!(subcommand.as_str(), "EXPR" | "INCREMENT" | "DECREMENT") {
-                        let message = format!(
-                            "`math` expects `[EXPR|INCREMENT|DECREMENT]` subcommand, got `{}`",
-                            subcommand
-                        );
-                        diagnostics.push(Diagnostic::new(&message, *source_loc));
-                    }
+            if let CmakeArgument::Argument(subcommand, source_loc) = argument {
+                if !is_valid_math_subcommand(subcommand) {
+                    let message = format!(
+                        "`math` expects `[EXPR|INCREMENT|DECREMENT]` subcommand, got `{}`",
+                        subcommand
+                    );
+                    diagnostics.push(Diagnostic::new(&message, *source_loc));
                 }
-                CmakeArgument::Group(_) => {
-                    let message = "`math` expects `[EXPR|INCREMENT|DECREMENT]` subcommand";
-                    diagnostics.push(Diagnostic::new(message, command.start_loc));
-                }
+            } else {
+                let message = "`math` expects `[EXPR|INCREMENT|DECREMENT]` subcommand";
+                diagnostics.push(Diagnostic::new(message, command.start_loc));
             }
         }
     }
+}
+
+#[inline]
+fn is_valid_math_subcommand(subcommand: &str) -> bool {
+    matches!(subcommand, "EXPR" | "INCREMENT" | "DECREMENT")
 }
 
 #[cfg(test)]

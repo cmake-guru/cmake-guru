@@ -18,39 +18,41 @@ impl<'a> Sema<'a> {
         }
 
         if let Some(CmakeArgumentNode::Argument(argument)) = command.non_comment_arg(0) {
-            match argument {
-                CmakeArgument::Argument(subcommand, source_loc) => {
-                    if !matches!(
-                        subcommand.as_str(),
-                        "LENGTH"
-                            | "GET"
-                            | "APPEND"
-                            | "PREPEND"
-                            | "POP_BACK"
-                            | "POP_FRONT"
-                            | "FIND"
-                            | "INSERT"
-                            | "JOIN"
-                            | "REMOVE_AT"
-                            | "REMOVE_ITEM"
-                            | "REMOVE_DUPLICATES"
-                            | "TRANSFORM"
-                            | "SORT"
-                            | "SUBLIST"
-                            | "REVERSE"
-                            | "FILTER"
-                    ) {
-                        let message = "unexpected subcommand for `list` command";
-                        diagnostics.push(Diagnostic::new(message, *source_loc));
-                    }
-                }
-                CmakeArgument::Group(_) => {
+            if let CmakeArgument::Argument(subcommand, source_loc) = argument {
+                if !is_valid_list_subcommand(subcommand) {
                     let message = "unexpected subcommand for `list` command";
-                    diagnostics.push(Diagnostic::new(message, command.start_loc));
+                    diagnostics.push(Diagnostic::new(message, *source_loc));
                 }
+            } else {
+                let message = "unexpected subcommand for `list` command";
+                diagnostics.push(Diagnostic::new(message, command.start_loc));
             }
         }
     }
+}
+
+#[inline]
+fn is_valid_list_subcommand(subcommand: &str) -> bool {
+    matches!(
+        subcommand,
+        "LENGTH"
+            | "GET"
+            | "APPEND"
+            | "PREPEND"
+            | "POP_BACK"
+            | "POP_FRONT"
+            | "FIND"
+            | "INSERT"
+            | "JOIN"
+            | "REMOVE_AT"
+            | "REMOVE_ITEM"
+            | "REMOVE_DUPLICATES"
+            | "TRANSFORM"
+            | "SORT"
+            | "SUBLIST"
+            | "REVERSE"
+            | "FILTER"
+    )
 }
 
 #[cfg(test)]
