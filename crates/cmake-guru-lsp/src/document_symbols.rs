@@ -46,8 +46,13 @@ fn collect_document_symbols(cmake_module: &CmakeModule) -> Vec<DocumentSymbol> {
             if let Some(CmakeArgumentNode::Argument(argument)) = command.non_comment_arg(0)
                 && let CmakeArgument::Argument(subcommand, source_loc) = argument
             {
+                let is_function = command.name.eq_ignore_ascii_case("function");
                 let loc = source_loc_to_lsp_range(*source_loc);
-                symbols.push(make_document_symbol(subcommand.to_string(), loc));
+                let details =
+                    if is_function { "User defined function" } else { "User defined macro" };
+                let symbol =
+                    make_document_symbol(subcommand.to_string(), Some(details.to_string()), loc);
+                symbols.push(symbol);
             }
         }
     }
@@ -56,10 +61,14 @@ fn collect_document_symbols(cmake_module: &CmakeModule) -> Vec<DocumentSymbol> {
 
 #[inline]
 #[allow(deprecated)]
-fn make_document_symbol(name: String, source_loc: lsp_types::Range) -> DocumentSymbol {
+fn make_document_symbol(
+    name: String,
+    detail: Option<String>,
+    source_loc: lsp_types::Range,
+) -> DocumentSymbol {
     DocumentSymbol {
         name,
-        detail: None,
+        detail,
         kind: SymbolKind::FUNCTION,
         tags: None,
         deprecated: None,
