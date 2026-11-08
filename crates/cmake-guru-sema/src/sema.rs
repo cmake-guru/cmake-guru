@@ -38,22 +38,29 @@ impl<'a> Sema<'a> {
 
         self.check_unexpected_control_flow_command(command, diagnostics);
         match command_name {
+            // Scripting commands
             "function" => self.check_function_command(command, diagnostics),
             "macro" => self.check_macro_command(command, diagnostics),
             "break" | "continue" => self.check_break_or_continue_command(command, diagnostics),
+
             "include_guard" => self.check_include_guard_command(command, diagnostics),
             "file" => self.check_file_command(command, diagnostics),
             "list" => self.check_list_command(command, diagnostics),
             "string" => self.check_string_command(command, diagnostics),
             "math" => self.check_math_command(command, diagnostics),
-            "add_custom_rule" => self.check_add_custom_rule_command(command, diagnostics),
-            "add_executable" => self.check_add_executable_command(command, diagnostics),
             "cmake_path" => self.check_cmake_path_command(command, diagnostics),
             "cmake_policy" => self.check_cmake_policy_command(command, diagnostics),
             "set_property" => self.check_set_property_command(command, diagnostics),
             "cmake_diagnostic" => self.check_cmake_diagnostic_command(command, diagnostics),
+
+            // Project commands
             "project" => self.check_project_command(command, diagnostics),
+            "add_custom_rule" => self.check_add_custom_rule_command(command, diagnostics),
+            "add_executable" => self.check_add_executable_command(command, diagnostics),
             "enable_testing" => self.check_enable_testing_command(command, diagnostics),
+            "include_regular_expression" => {
+                self.check_include_regular_expression_command(command, diagnostics)
+            }
             _ => self.check_deprecated_commands(command, diagnostics),
         };
     }

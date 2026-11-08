@@ -12,6 +12,7 @@ mod sema_enable_testing;
 mod sema_file;
 mod sema_function;
 mod sema_include;
+mod sema_include_regular_expression;
 mod sema_list;
 mod sema_macro;
 mod sema_math;
