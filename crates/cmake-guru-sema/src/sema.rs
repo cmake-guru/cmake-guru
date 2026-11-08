@@ -62,25 +62,11 @@ impl<'a> Sema<'a> {
             "add_custom_rule" => self.check_add_custom_rule_command(command, diagnostics),
             "add_executable" => self.check_add_executable_command(command, diagnostics),
             "enable_testing" => self.check_enable_testing_command(command, diagnostics),
+            "enable_language" => self.check_enable_language_command(command, diagnostics),
             "include_regular_expression" => {
                 self.check_include_regular_expression_command(command, diagnostics)
             }
             _ => self.check_deprecated_commands(command, diagnostics),
         };
     }
-}
-
-pub(crate) fn check_command_args_count(
-    command: &CmakeCommand,
-    expectec_count: usize,
-) -> Result<(), Diagnostic> {
-    let actual_count = command.non_comment_args_count();
-    if actual_count != expectec_count {
-        let message = format!(
-            "`{}` command expects `{}` args, but found `{}`",
-            command.name, expectec_count, actual_count
-        );
-        return Err(Diagnostic::new(&message, command.start_loc));
-    }
-    Ok(())
 }

@@ -1,7 +1,6 @@
 use crate::scope::ALL_SCOPES_KINDS;
 use crate::scope::ScopeKind;
 use crate::sema::Sema;
-use crate::sema::check_command_args_count;
 
 use cmake_guru_syntax::ast::CmakeCommand;
 use cmake_guru_syntax::diagnostic::Diagnostic;
@@ -110,6 +109,21 @@ impl<'a> Sema<'a> {
             .find(|&kind| matches!(kind, ScopeKind::While | ScopeKind::Foreach))
             .is_some()
     }
+}
+
+fn check_command_args_count(
+    command: &CmakeCommand,
+    expectec_count: usize,
+) -> Result<(), Diagnostic> {
+    let actual_count = command.non_comment_args_count();
+    if actual_count != expectec_count {
+        let message = format!(
+            "`{}` command expects `{}` args, but found `{}`",
+            command.name, expectec_count, actual_count
+        );
+        return Err(Diagnostic::new(&message, command.start_loc));
+    }
+    Ok(())
 }
 
 #[cfg(test)]
