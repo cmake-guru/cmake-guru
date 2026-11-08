@@ -47,7 +47,6 @@ impl<'a> Sema<'a> {
             "file" => self.check_file_command(command, diagnostics),
             "list" => self.check_list_command(command, diagnostics),
             "string" => self.check_string_command(command, diagnostics),
-            "set" => self.check_set_command(command, diagnostics),
             "math" => self.check_math_command(command, diagnostics),
             "cmake_path" => self.check_cmake_path_command(command, diagnostics),
             "cmake_policy" => self.check_cmake_policy_command(command, diagnostics),
@@ -55,6 +54,8 @@ impl<'a> Sema<'a> {
             "cmake_diagnostic" => self.check_cmake_diagnostic_command(command, diagnostics),
             "message" => self.check_message_command(command, diagnostics),
             "option" => self.check_option_command(command, diagnostics),
+            "set" => self.check_set_command(command, diagnostics),
+            "unset" => self.check_unset_command(command, diagnostics),
 
             // Project commands
             "project" => self.check_project_command(command, diagnostics),
