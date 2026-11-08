@@ -17,6 +17,7 @@ mod sema_list;
 mod sema_macro;
 mod sema_math;
 mod sema_message;
+mod sema_option;
 mod sema_project;
 mod sema_set_property;
 mod sema_string;
