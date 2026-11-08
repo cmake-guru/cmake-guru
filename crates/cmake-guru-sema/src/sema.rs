@@ -56,6 +56,9 @@ impl<'a> Sema<'a> {
             "option" => self.check_option_command(command, diagnostics),
             "set" => self.check_set_command(command, diagnostics),
             "unset" => self.check_unset_command(command, diagnostics),
+            "cmake_parse_arguments" => {
+                self.check_cmake_parse_arguments_command(command, diagnostics)
+            }
 
             // Project commands
             "project" => self.check_project_command(command, diagnostics),
