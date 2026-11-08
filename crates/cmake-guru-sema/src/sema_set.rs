@@ -17,6 +17,7 @@ impl<'a> Sema<'a> {
     }
 }
 
+#[cfg(test)]
 mod tests {
     use crate::sema;
     use cmake_guru_syntax::lexer;
