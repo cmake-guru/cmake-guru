@@ -1,19 +1,17 @@
 use crate::lsp::Lsp;
+use crate::source_loc_to_lsp_range;
 
 use cmake_guru_sema::sema;
 use cmake_guru_syntax::diagnostic::Diagnostic;
 use cmake_guru_syntax::lexer;
 use cmake_guru_syntax::parser;
-use cmake_guru_syntax::syntax_kind::SourceLoc;
 
 use lsp_server::Connection;
 use lsp_server::Message;
 use lsp_types::DidChangeTextDocumentParams;
 use lsp_types::DidCloseTextDocumentParams;
 use lsp_types::DidOpenTextDocumentParams;
-use lsp_types::Position;
 use lsp_types::PublishDiagnosticsParams;
-use lsp_types::Range;
 use lsp_types::notification::Notification;
 use lsp_types::notification::PublishDiagnostics;
 
@@ -33,7 +31,7 @@ impl Lsp {
         {
             let mut lsp_diagnostics = vec![];
             for diagnostic in diagnostics.iter() {
-                let error_loc = self.source_loc_to_lsp_range(diagnostic.loc);
+                let error_loc = source_loc_to_lsp_range(diagnostic.loc);
                 let error_message = diagnostic.message.to_string();
                 lsp_diagnostics.push(lsp_types::Diagnostic::new_simple(error_loc, error_message));
             }
@@ -69,7 +67,7 @@ impl Lsp {
         {
             let mut lsp_diagnostics = vec![];
             for diagnostic in diagnostics.iter() {
-                let error_loc = self.source_loc_to_lsp_range(diagnostic.loc);
+                let error_loc = source_loc_to_lsp_range(diagnostic.loc);
                 let error_message = diagnostic.message.to_string();
                 lsp_diagnostics.push(lsp_types::Diagnostic::new_simple(error_loc, error_message));
             }
@@ -115,11 +113,5 @@ impl Lsp {
         sema::run_semantic_analysis(&cmake_module)?;
         self.documents.insert(path.to_owned(), cmake_module);
         Ok(())
-    }
-
-    fn source_loc_to_lsp_range(&self, loc: SourceLoc) -> lsp_types::Range {
-        let lsp_start_pos = Position::new(loc.start.line, loc.start.column);
-        let lsp_end_pos = Position::new(loc.end.line, loc.end.column);
-        Range::new(lsp_start_pos, lsp_end_pos)
     }
 }
