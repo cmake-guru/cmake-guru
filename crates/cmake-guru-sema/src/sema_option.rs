@@ -24,7 +24,7 @@ mod tests {
     use cmake_guru_syntax::parser;
 
     #[test]
-    fn test_invalid_option_command_with_no_args() {
+    fn test_invalid_option_command_args_count() {
         let inputs = vec!["option()", "option(a, b, c, d)"];
         for input in inputs {
             let tokens_result = lexer::tokenize(input);

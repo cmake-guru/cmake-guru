@@ -47,6 +47,7 @@ impl<'a> Sema<'a> {
             "file" => self.check_file_command(command, diagnostics),
             "list" => self.check_list_command(command, diagnostics),
             "string" => self.check_string_command(command, diagnostics),
+            "set" => self.check_set_command(command, diagnostics),
             "math" => self.check_math_command(command, diagnostics),
             "cmake_path" => self.check_cmake_path_command(command, diagnostics),
             "cmake_policy" => self.check_cmake_policy_command(command, diagnostics),
