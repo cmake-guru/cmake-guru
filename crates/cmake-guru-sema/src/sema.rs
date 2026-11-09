@@ -2,9 +2,8 @@ use cmake_guru_syntax::ast::CmakeCommand;
 use cmake_guru_syntax::ast::CmakeCommandNode;
 use cmake_guru_syntax::ast::CmakeModule;
 use cmake_guru_syntax::diagnostic::Diagnostic;
-use cmake_guru_syntax::syntax_kind::SourceLoc;
 
-use crate::scope::ScopeKind;
+use crate::scope::ScopeContext;
 
 pub fn run_semantic_analysis(module: &CmakeModule) -> Result<(), Vec<Diagnostic>> {
     Sema::new(module).check_module()
@@ -12,13 +11,12 @@ pub fn run_semantic_analysis(module: &CmakeModule) -> Result<(), Vec<Diagnostic>
 
 pub(crate) struct Sema<'a> {
     pub(crate) module: &'a CmakeModule,
-    pub(crate) scopes: Vec<ScopeKind>,
-    pub(crate) scope_source_locs: Vec<SourceLoc>,
+    pub(crate) scope_context: ScopeContext,
 }
 
 impl<'a> Sema<'a> {
     fn new(module: &'a CmakeModule) -> Self {
-        Sema { module, scopes: vec![], scope_source_locs: vec![] }
+        Sema { module, scope_context: ScopeContext::new() }
     }
 
     fn check_module(&mut self) -> Result<(), Vec<Diagnostic>> {

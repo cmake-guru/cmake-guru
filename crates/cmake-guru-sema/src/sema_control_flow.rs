@@ -21,7 +21,7 @@ impl<'a> Sema<'a> {
                 diagnostics.push(diagnostic);
             }
 
-            if self.scopes.is_empty() || self.scopes.last().unwrap().ne(&ScopeKind::If) {
+            if !self.scope_context.has_enclosing_kind(ScopeKind::If) {
                 let message = format!(
                     "An `{}` command was found outside of a proper IF ENDIF structure",
                     command_name,
@@ -35,8 +35,7 @@ impl<'a> Sema<'a> {
         for scope_kind in ALL_SCOPES_KINDS.iter() {
             // Track scope open command
             if command_name == scope_kind.open_command_name() {
-                self.scopes.push(*scope_kind);
-                self.scope_source_locs.push(command.start_loc);
+                self.scope_context.push_scope(*scope_kind, command.start_loc);
                 return;
             }
 
@@ -48,15 +47,14 @@ impl<'a> Sema<'a> {
                 }
 
                 // If the enclosing command is called in global scope.
-                if self.scopes.is_empty() {
+                if self.scope_context.is_file_scope() {
                     let message =
                         format!("Calling `{}()` in global scope", scope_kind.close_command_name(),);
                     diagnostics.push(Diagnostic::new(&message, command.start_loc));
                     return;
                 }
 
-                let has_unexpected_parent = self.scopes.last().unwrap().ne(scope_kind);
-                if has_unexpected_parent {
+                if !self.scope_context.has_enclosing_kind(*scope_kind) {
                     let message = format!(
                         "Calling `{}()` command outside direct inclosing {} command",
                         scope_kind.close_command_name(),
@@ -66,22 +64,20 @@ impl<'a> Sema<'a> {
                     return;
                 }
 
-                self.scopes.pop();
-                self.scope_source_locs.pop();
+                self.scope_context.pop_scope();
                 return;
             }
         }
     }
 
     pub(crate) fn check_closed_blocks(&mut self, diagnostics: &mut Vec<Diagnostic>) {
-        for (index, scope_kind) in self.scopes.iter().enumerate() {
-            let loc = self.scope_source_locs[index];
+        for (scope_kind, loc) in self.scope_context.scopes().iter() {
             let message = format!(
                 "Missing `{}()` command for `{}` command",
                 scope_kind.close_command_name(),
                 scope_kind.open_command_name()
             );
-            diagnostics.push(Diagnostic::new(&message, loc));
+            diagnostics.push(Diagnostic::new(&message, *loc));
         }
     }
 
@@ -96,18 +92,11 @@ impl<'a> Sema<'a> {
         }
 
         // Check that break and continue statements are used inside a loop scope
-        if !self.has_enclosing_loop() {
+        if !self.scope_context.has_enclosing_loop() {
             let message = format!("`{}` outside of loop", command.name);
             let diag = Diagnostic::new(&message, command.start_loc);
             diagnostics.push(diag);
         }
-    }
-
-    fn has_enclosing_loop(&self) -> bool {
-        self.scopes
-            .iter()
-            .find(|&kind| matches!(kind, ScopeKind::While | ScopeKind::Foreach))
-            .is_some()
     }
 }
 

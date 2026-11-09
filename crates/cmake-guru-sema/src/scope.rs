@@ -1,3 +1,5 @@
+use cmake_guru_syntax::syntax_kind::SourceLoc;
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) enum ScopeKind {
     Function,
@@ -38,5 +40,42 @@ impl ScopeKind {
             ScopeKind::While => "endwhile",
             ScopeKind::Foreach => "endforeach",
         }
+    }
+}
+
+pub(crate) struct ScopeContext {
+    scopes: Vec<(ScopeKind, SourceLoc)>,
+}
+
+impl ScopeContext {
+    pub(crate) fn new() -> Self {
+        ScopeContext { scopes: Vec::default() }
+    }
+
+    pub(crate) fn scopes(&self) -> &Vec<(ScopeKind, SourceLoc)> {
+        &self.scopes
+    }
+
+    pub(crate) fn push_scope(&mut self, kind: ScopeKind, loc: SourceLoc) {
+        self.scopes.push((kind, loc));
+    }
+
+    pub(crate) fn pop_scope(&mut self) {
+        self.scopes.pop();
+    }
+
+    pub(crate) fn has_enclosing_kind(&self, scope_kind: ScopeKind) -> bool {
+        self.scopes.iter().find(|&kind| kind.0 == scope_kind).is_some()
+    }
+
+    pub(crate) fn has_enclosing_loop(&self) -> bool {
+        self.scopes
+            .iter()
+            .find(|&kind| matches!(kind.0, ScopeKind::While | ScopeKind::Foreach))
+            .is_some()
+    }
+
+    pub(crate) fn is_file_scope(&self) -> bool {
+        self.scopes.is_empty()
     }
 }

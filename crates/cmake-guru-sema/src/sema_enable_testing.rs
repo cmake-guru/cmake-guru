@@ -18,8 +18,7 @@ impl<'a> Sema<'a> {
 
         // This command should be invoked in the top-level source directory
         // sbecause ctest(1) expects to find a test file in the top-level build directory.
-        let is_file_scope = self.scopes.is_empty();
-        if !is_file_scope {
+        if !self.scope_context.is_file_scope() {
             let message = "`enable_testing` should be invoked in the top-level source directory";
             diagnostics.push(Diagnostic::new(message, command.start_loc));
         }
