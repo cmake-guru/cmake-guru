@@ -166,3 +166,25 @@ impl<'a> Parser<'a> {
         self.position >= self.tokens.len()
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::lexer::tokenize;
+
+    use super::*;
+
+    #[test]
+    fn test_parse_single_command() {
+        let inputs = vec!["command()", "command(A B C)"];
+        for input in inputs {
+            let lexer_result = tokenize(input);
+            assert!(lexer_result.is_ok());
+            let tokens = lexer_result.unwrap();
+            let parser_result = parse(&tokens);
+            assert!(parser_result.is_ok());
+            let cmake_module = parser_result.unwrap();
+            assert_eq!(cmake_module.nodes.len(), 1);
+            assert!(matches!(cmake_module.nodes[0], CmakeCommandNode::Command(_)));
+        }
+    }
+}
