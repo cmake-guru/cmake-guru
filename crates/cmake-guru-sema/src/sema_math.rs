@@ -13,7 +13,7 @@ impl<'a> Sema<'a> {
             return;
         }
 
-        if let Some(argument) = command.arguments().nth(0) {
+        if let Some(argument) = command.arguments().next() {
             match argument {
                 Argument::SingleArg(token) => {
                     if !is_valid_math_subcommand(token.text()) {
