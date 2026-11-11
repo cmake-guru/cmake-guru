@@ -1,42 +1,42 @@
 use crate::sema::Sema;
 
-use cmake_guru_syntax::ast::CmakeArgument;
-use cmake_guru_syntax::ast::CmakeArgumentNode;
-use cmake_guru_syntax::ast::CmakeCommand;
+use cmake_guru_syntax::ast::Argument;
+use cmake_guru_syntax::ast::Command;
 use cmake_guru_syntax::diagnostic::Diagnostic;
 
 impl<'a> Sema<'a> {
     pub(crate) fn check_cmake_policy_command(
         &self,
-        command: &CmakeCommand,
+        command: &Command,
         diagnostics: &mut Vec<Diagnostic>,
     ) {
-        let argc = command.non_comment_args_count();
+        let argc = command.arguments().count();
         if argc == 0 {
             let message = "`cmake_poilicy` expects at least `1` argument";
-            diagnostics.push(Diagnostic::new(message, command.start_loc));
+            diagnostics.push(Diagnostic::new(message, command.name().loc()));
             return;
         }
 
-        if let Some(CmakeArgumentNode::Argument(argument)) = command.non_comment_arg(0) {
+        if let Some(argument) = command.arguments().nth(0) {
             match argument {
-                CmakeArgument::Argument(subcommand, source_loc) => {
+                Argument::SingleArg(token) => {
+                    let subcommand = token.text();
                     if !is_valid_cmake_policy_mode(subcommand) {
                         let message = format!("unexpected first argument `{}`", subcommand);
-                        diagnostics.push(Diagnostic::new(&message, *source_loc));
+                        diagnostics.push(Diagnostic::new(&message, token.loc()));
                     }
 
-                    if matches!(subcommand.as_str(), "PUSH" | "POP") && argc > 1 {
+                    if matches!(subcommand, "PUSH" | "POP") && argc > 1 {
                         let message = format!(
                             "cmake_poilicy({}) expect no addtional arguments other than the {}",
                             subcommand, subcommand
                         );
-                        diagnostics.push(Diagnostic::new(&message, *source_loc));
+                        diagnostics.push(Diagnostic::new(&message, token.loc()));
                     }
                 }
-                CmakeArgument::Group(_) => {
+                Argument::ParenArg(_) => {
                     let message = "unexpected first argument";
-                    diagnostics.push(Diagnostic::new(message, command.start_loc));
+                    diagnostics.push(Diagnostic::new(message, command.name().loc()));
                 }
             }
         }
@@ -60,14 +60,11 @@ mod tests {
         let tokens_result = lexer::tokenize(input);
         assert!(tokens_result.is_ok());
         let tokens = tokens_result.unwrap();
-        let parser_result = parser::parse(&tokens);
-        assert!(parser_result.is_ok());
-        let cmake_module = parser_result.unwrap();
-        let sema_results = sema::run_semantic_analysis(&cmake_module);
-        assert!(sema_results.is_err());
-        let diagnostics = sema_results.err().unwrap();
-        assert_eq!(diagnostics.len(), 1);
-        assert!(diagnostics[0].message.contains("`cmake_poilicy` expects at least `1` argument"));
+        let (cmake_script, syntax_diags) = parser::parse(&tokens);
+        assert!(syntax_diags.is_empty());
+        let sema_diags = sema::sema(&cmake_script);
+        assert_eq!(sema_diags.len(), 1);
+        assert!(sema_diags[0].message.contains("`cmake_poilicy` expects at least `1` argument"));
     }
 
     #[test]
@@ -77,14 +74,11 @@ mod tests {
             let tokens_result = lexer::tokenize(input);
             assert!(tokens_result.is_ok());
             let tokens = tokens_result.unwrap();
-            let parser_result = parser::parse(&tokens);
-            assert!(parser_result.is_ok());
-            let cmake_module = parser_result.unwrap();
-            let sema_results = sema::run_semantic_analysis(&cmake_module);
-            assert!(sema_results.is_err());
-            let diagnostics = sema_results.err().unwrap();
-            assert_eq!(diagnostics.len(), 1);
-            assert!(diagnostics[0].message.contains("unexpected first argument"));
+            let (cmake_script, syntax_diags) = parser::parse(&tokens);
+            assert!(syntax_diags.is_empty());
+            let sema_diags = sema::sema(&cmake_script);
+            assert_eq!(sema_diags.len(), 1);
+            assert!(sema_diags[0].message.contains("unexpected first argument"));
         }
     }
 
@@ -95,16 +89,11 @@ mod tests {
             let tokens_result = lexer::tokenize(input);
             assert!(tokens_result.is_ok());
             let tokens = tokens_result.unwrap();
-            let parser_result = parser::parse(&tokens);
-            assert!(parser_result.is_ok());
-            let cmake_module = parser_result.unwrap();
-            let sema_results = sema::run_semantic_analysis(&cmake_module);
-            assert!(sema_results.is_err());
-            let diagnostics = sema_results.err().unwrap();
-            assert_eq!(diagnostics.len(), 1);
-            assert!(
-                diagnostics[0].message.contains("expect no addtional arguments other than the")
-            );
+            let (cmake_script, syntax_diags) = parser::parse(&tokens);
+            assert!(syntax_diags.is_empty());
+            let sema_diags = sema::sema(&cmake_script);
+            assert_eq!(sema_diags.len(), 1);
+            assert!(sema_diags[0].message.contains("expect no addtional arguments other than the"));
         }
     }
 }

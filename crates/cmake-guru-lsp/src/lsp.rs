@@ -1,8 +1,7 @@
 use std::collections::HashMap;
 use std::error::Error;
 
-use cmake_guru_syntax::ast::CmakeModule;
-
+use cmake_guru_syntax::ast::CmakeScript;
 use lsp_server::Connection;
 use lsp_server::Message;
 use lsp_types::notification::Exit;
@@ -17,7 +16,7 @@ pub fn start_lsp() -> Result<(), Box<dyn Error + Sync + Send>> {
 }
 
 pub(crate) struct Lsp {
-    pub(crate) documents: HashMap<String, CmakeModule>,
+    pub(crate) documents: HashMap<String, CmakeScript>,
 }
 
 impl Lsp {

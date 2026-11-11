@@ -84,19 +84,35 @@ impl PartialEq<Position> for Position {
     }
 }
 
-#[derive(Debug, Clone, Copy)]
-pub struct Token<'a> {
-    pub kind: SyntaxKind,
-    pub text: &'a str,
-    pub loc: SourceLoc,
+#[derive(Debug, Clone)]
+pub struct Token {
+    kind: SyntaxKind,
+    text: String,
+    loc: SourceLoc,
 }
 
-impl<'a> Token<'a> {
-    pub fn new(kind: SyntaxKind, loc: SourceLoc) -> Token<'a> {
-        Token { kind, text: "", loc }
+impl std::ops::Deref for Token {
+    type Target = String;
+
+    fn deref(&self) -> &Self::Target {
+        &self.text
+    }
+}
+
+impl Token {
+    pub fn new(kind: SyntaxKind, text: String, loc: SourceLoc) -> Token {
+        Token { kind, text, loc }
     }
 
-    pub fn new_with_text(kind: SyntaxKind, text: &'a str, loc: SourceLoc) -> Token<'a> {
-        Token { kind, text, loc }
+    pub fn kind(&self) -> SyntaxKind {
+        self.kind
+    }
+
+    pub fn text(&self) -> &str {
+        &self.text
+    }
+
+    pub fn loc(&self) -> SourceLoc {
+        self.loc
     }
 }

@@ -1,33 +1,36 @@
 use crate::sema::Sema;
 
-use cmake_guru_syntax::ast::CmakeArgument;
-use cmake_guru_syntax::ast::CmakeArgumentNode;
-use cmake_guru_syntax::ast::CmakeCommand;
+use cmake_guru_syntax::ast::Argument;
+use cmake_guru_syntax::ast::Command;
 use cmake_guru_syntax::diagnostic::Diagnostic;
 
 impl<'a> Sema<'a> {
     pub(crate) fn check_add_executable_command(
         &self,
-        command: &CmakeCommand,
+        command: &Command,
         diagnostics: &mut Vec<Diagnostic>,
     ) {
-        let argc = command.non_comment_args_count();
+        let argc = command.arguments().count();
         if argc == 0 {
             let message = "`add_executable` is called with incorrect number of arguments";
-            diagnostics.push(Diagnostic::new(message, command.start_loc));
+            diagnostics.push(Diagnostic::new(message, command.name().loc()));
             return;
         }
 
-        if let Some(CmakeArgumentNode::Argument(argument)) = command.non_comment_arg(0) {
-            if let CmakeArgument::Argument(name, source_loc) = argument {
-                if is_reserved_target_name(name) {
-                    let message =
-                        format!("target `{}` is reserved, please choose another name", name);
-                    diagnostics.push(Diagnostic::new(&message, *source_loc));
+        if let Some(argument) = command.arguments().nth(0) {
+            match argument {
+                Argument::SingleArg(token) => {
+                    let name = token.text();
+                    if is_reserved_target_name(name) {
+                        let message =
+                            format!("target `{}` is reserved, please choose another name", name);
+                        diagnostics.push(Diagnostic::new(&message, token.loc()));
+                    }
                 }
-            } else {
-                let message = "unexpected first argument";
-                diagnostics.push(Diagnostic::new(message, command.start_loc));
+                Argument::ParenArg(_) => {
+                    let message = "unexpected first argument";
+                    diagnostics.push(Diagnostic::new(message, command.name().loc()));
+                }
             }
         }
     }
@@ -62,15 +65,12 @@ mod tests {
         let tokens_result = lexer::tokenize(input);
         assert!(tokens_result.is_ok());
         let tokens = tokens_result.unwrap();
-        let parser_result = parser::parse(&tokens);
-        assert!(parser_result.is_ok());
-        let cmake_module = parser_result.unwrap();
-        let sema_results = sema::run_semantic_analysis(&cmake_module);
-        assert!(sema_results.is_err());
-        let diagnostics = sema_results.err().unwrap();
-        assert_eq!(diagnostics.len(), 1);
+        let (cmake_script, syntax_diags) = parser::parse(&tokens);
+        assert!(syntax_diags.is_empty());
+        let sema_diags = sema::sema(&cmake_script);
+        assert_eq!(sema_diags.len(), 1);
         let expected_message = "`add_executable` is called with incorrect number of arguments";
-        assert!(diagnostics[0].message.contains(&expected_message));
+        assert!(sema_diags[0].message.contains(&expected_message));
     }
 
     #[test]
@@ -81,15 +81,12 @@ mod tests {
             let tokens_result = lexer::tokenize(input);
             assert!(tokens_result.is_ok());
             let tokens = tokens_result.unwrap();
-            let parser_result = parser::parse(&tokens);
-            assert!(parser_result.is_ok());
-            let cmake_module = parser_result.unwrap();
-            let sema_results = sema::run_semantic_analysis(&cmake_module);
-            assert!(sema_results.is_err());
-            let diagnostics = sema_results.err().unwrap();
-            assert_eq!(diagnostics.len(), 1);
+            let (cmake_script, syntax_diags) = parser::parse(&tokens);
+            assert!(syntax_diags.is_empty());
+            let sema_diags = sema::sema(&cmake_script);
+            assert_eq!(sema_diags.len(), 1);
             let expected_message = "is reserved, please choose another name";
-            assert!(diagnostics[0].message.contains(&expected_message));
+            assert!(sema_diags[0].message.contains(&expected_message));
         }
     }
 }

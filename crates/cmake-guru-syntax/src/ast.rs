@@ -1,79 +1,89 @@
-use crate::syntax_kind::SourceLoc;
+use crate::node::NodeOrToken;
+use crate::syntax_kind::{SourceLoc, Token};
 
 #[derive(Debug)]
-pub struct CmakeModule {
-    pub nodes: Vec<CmakeCommandNode>,
+pub struct CmakeScript {
+    elements: Vec<CommandOrToken>,
 }
 
-impl CmakeModule {
-    pub fn new(nodes: Vec<CmakeCommandNode>) -> Self {
-        CmakeModule { nodes }
+impl CmakeScript {
+    pub fn new(elements: Vec<CommandOrToken>) -> Self {
+        Self { elements }
+    }
+
+    pub fn commands(&self) -> impl Iterator<Item = &Command> + '_ {
+        self.elements().iter().filter_map(|e| e.into_node())
+    }
+
+    pub fn elements(&self) -> &[CommandOrToken] {
+        &self.elements
+    }
+}
+
+pub type CommandOrToken = NodeOrToken<Command, Token>;
+
+#[derive(Debug)]
+pub struct Command {
+    name: Token,
+    children: Vec<ArgumentOrToken>,
+}
+
+impl Command {
+    pub fn new(name: Token, children: Vec<ArgumentOrToken>) -> Self {
+        Self { name, children }
+    }
+
+    pub fn name(&self) -> &Token {
+        &self.name
+    }
+
+    pub fn children(&self) -> &[ArgumentOrToken] {
+        &self.children
+    }
+
+    pub fn arguments(&self) -> impl Iterator<Item = &Argument> + '_ {
+        self.children().iter().filter_map(|e| e.into_node())
+    }
+
+    pub fn start_loc(&self) -> SourceLoc {
+        self.name.loc()
+    }
+
+    pub fn end_loc(&self) -> SourceLoc {
+        if self.children.is_empty() {
+            self.start_loc()
+        } else {
+            self.children.last().unwrap().loc()
+        }
+    }
+}
+
+pub type ArgumentOrToken = NodeOrToken<Argument, Token>;
+
+impl ArgumentOrToken {
+    pub fn loc(&self) -> SourceLoc {
+        match self {
+            NodeOrToken::Node(arg) => arg.loc(),
+            NodeOrToken::Token(token) => token.loc(),
+        }
     }
 }
 
 #[derive(Debug)]
-pub enum CmakeCommandNode {
-    Command(CmakeCommand),
-    Comment(CmakeComment),
-}
-#[derive(Debug)]
-pub struct CmakeCommand {
-    pub name: String,
-    pub args: Vec<CmakeArgumentNode>,
-    pub start_loc: SourceLoc,
-    pub end_loc: SourceLoc,
+pub enum Argument {
+    SingleArg(Token),
+    ParenArg(Vec<ArgumentOrToken>),
 }
 
-impl CmakeCommand {
-    pub fn new(
-        name: String,
-        args: Vec<CmakeArgumentNode>,
-        start_loc: SourceLoc,
-        end_loc: SourceLoc,
-    ) -> Self {
-        CmakeCommand { name, args, start_loc, end_loc }
-    }
-
-    pub fn non_comment_arg(&self, index: usize) -> Option<&CmakeArgumentNode> {
-        self.args.iter().filter(|node| node.is_argument()).nth(index)
-    }
-
-    pub fn non_comment_args_count(&self) -> usize {
-        self.args.iter().filter(|node| node.is_argument()).count()
-    }
-}
-
-#[derive(Debug)]
-pub enum CmakeArgumentNode {
-    Argument(CmakeArgument),
-    Comment(CmakeComment),
-}
-
-impl CmakeArgumentNode {
-    pub fn is_argument(&self) -> bool {
-        matches!(self, CmakeArgumentNode::Argument(_))
-    }
-}
-
-#[derive(Debug)]
-pub enum CmakeArgument {
-    Argument(String, SourceLoc),
-    Group(Vec<CmakeArgumentNode>),
-}
-
-#[derive(Debug)]
-pub struct CmakeComment {
-    pub text: String,
-    pub loc: SourceLoc,
-    pub is_bracket: bool,
-}
-
-impl CmakeComment {
-    pub fn line(text: String, loc: SourceLoc) -> Self {
-        CmakeComment { text, loc, is_bracket: false }
-    }
-
-    pub fn bracket(text: String, loc: SourceLoc) -> Self {
-        CmakeComment { text, loc, is_bracket: true }
+impl Argument {
+    pub fn loc(&self) -> SourceLoc {
+        match self {
+            Argument::SingleArg(token) => token.loc(),
+            Argument::ParenArg(node_or_tokens) => {
+                let start = node_or_tokens[0].loc();
+                let end = node_or_tokens.last().unwrap().loc();
+                SourceLoc::range(start.start, end.end)
+            }
+        }
     }
 }

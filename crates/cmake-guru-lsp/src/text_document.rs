@@ -26,20 +26,13 @@ impl Lsp {
         let uri = &params.text_document.uri;
         let path = &uri.path().to_string();
         let full_text = &params.text_document.text;
-        let lsp_diagnostics = if let Err(diagnostics) =
-            self.process_and_map_document(path, full_text)
-        {
-            let mut lsp_diagnostics = vec![];
-            for diagnostic in diagnostics.iter() {
-                let error_loc = source_loc_to_lsp_range(diagnostic.loc);
-                let error_message = diagnostic.message.to_string();
-                lsp_diagnostics.push(lsp_types::Diagnostic::new_simple(error_loc, error_message));
-            }
-            lsp_diagnostics
-        } else {
-            vec![]
-        };
-
+        let diagnostics = self.process_and_map_document(path, full_text);
+        let mut lsp_diagnostics = vec![];
+        for diagnostic in diagnostics.iter() {
+            let error_loc = source_loc_to_lsp_range(diagnostic.loc);
+            let error_message = diagnostic.message.to_string();
+            lsp_diagnostics.push(lsp_types::Diagnostic::new_simple(error_loc, error_message));
+        }
         let diagnostic_params = PublishDiagnosticsParams::new(uri.clone(), lsp_diagnostics, None);
         let notification = lsp_server::Notification::new(
             PublishDiagnostics::METHOD.to_string(),
@@ -62,20 +55,13 @@ impl Lsp {
         let path = &uri.path().to_string();
         let change = &params.content_changes[0];
         let full_text = &change.text;
-        let lsp_diagnostics = if let Err(diagnostics) =
-            self.process_and_map_document(path, full_text)
-        {
-            let mut lsp_diagnostics = vec![];
-            for diagnostic in diagnostics.iter() {
-                let error_loc = source_loc_to_lsp_range(diagnostic.loc);
-                let error_message = diagnostic.message.to_string();
-                lsp_diagnostics.push(lsp_types::Diagnostic::new_simple(error_loc, error_message));
-            }
-            lsp_diagnostics
-        } else {
-            vec![]
-        };
-
+        let diagnostics = self.process_and_map_document(path, full_text);
+        let mut lsp_diagnostics = vec![];
+        for diagnostic in diagnostics.iter() {
+            let error_loc = source_loc_to_lsp_range(diagnostic.loc);
+            let error_message = diagnostic.message.to_string();
+            lsp_diagnostics.push(lsp_types::Diagnostic::new_simple(error_loc, error_message));
+        }
         let diagnostic_params = PublishDiagnosticsParams::new(uri.clone(), lsp_diagnostics, None);
         let notification = lsp_server::Notification::new(
             PublishDiagnostics::METHOD.to_string(),
@@ -93,25 +79,18 @@ impl Lsp {
         Ok(())
     }
 
-    fn process_and_map_document(
-        &mut self,
-        path: &String,
-        content: &str,
-    ) -> Result<(), Vec<Diagnostic>> {
+    fn process_and_map_document(&mut self, path: &String, content: &str) -> Vec<Diagnostic> {
         let tokenizer_result = lexer::tokenize(content);
         if let Err(diagnostic) = tokenizer_result {
-            return Err(vec![diagnostic]);
+            return vec![diagnostic];
         }
 
         let tokens = tokenizer_result.unwrap();
-        let parsing_result = parser::parse(&tokens);
-        if let Err(diagnostic) = parsing_result {
-            return Err(vec![diagnostic]);
-        }
+        let (cmake_script, mut diags) = parser::parse(&tokens);
+        let mut sema_diags = sema::sema(&cmake_script);
+        diags.append(&mut sema_diags);
 
-        let cmake_module = parsing_result.unwrap();
-        sema::run_semantic_analysis(&cmake_module)?;
-        self.documents.insert(path.to_owned(), cmake_module);
-        Ok(())
+        self.documents.insert(path.to_owned(), cmake_script);
+        diags
     }
 }

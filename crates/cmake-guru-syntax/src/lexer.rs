@@ -7,7 +7,7 @@ use crate::syntax_kind::SourceLoc;
 use crate::syntax_kind::SyntaxKind;
 use crate::syntax_kind::Token;
 
-pub fn tokenize<'a>(pattern: &'a str) -> Result<Vec<Token<'a>>, Diagnostic> {
+pub fn tokenize(pattern: &str) -> Result<Vec<Token>, Diagnostic> {
     Lexer::new(pattern).tokenize()
 }
 
@@ -36,7 +36,7 @@ impl<'a> Lexer<'a> {
         next
     }
 
-    fn tokenize(&mut self) -> Result<Vec<Token<'a>>, Diagnostic> {
+    fn tokenize(&mut self) -> Result<Vec<Token>, Diagnostic> {
         let mut tokens: Vec<Token> = vec![];
         while let Some(&(_, c)) = self.chars.peek() {
             match c {
@@ -49,12 +49,16 @@ impl<'a> Lexer<'a> {
                 }
 
                 '(' => {
-                    tokens.push(Token::new(SyntaxKind::OpenParen, self.current_loc()));
+                    let token =
+                        Token::new(SyntaxKind::OpenParen, "(".to_string(), self.current_loc());
+                    tokens.push(token);
                     self.next_char();
                 }
 
                 ')' => {
-                    tokens.push(Token::new(SyntaxKind::CloseParen, self.current_loc()));
+                    let token =
+                        Token::new(SyntaxKind::CloseParen, ")".to_string(), self.current_loc());
+                    tokens.push(token);
                     self.next_char();
                 }
 
@@ -79,7 +83,7 @@ impl<'a> Lexer<'a> {
         Ok(tokens)
     }
 
-    fn consume_quoted_argument(&mut self) -> Result<Token<'a>, Diagnostic> {
+    fn consume_quoted_argument(&mut self) -> Result<Token, Diagnostic> {
         let offset_start = self.chars.peek().unwrap().0;
         let start_pos = self.current_position();
         let mut offset_end = offset_start;
@@ -114,8 +118,8 @@ impl<'a> Lexer<'a> {
 
         let end_pos = self.current_position();
         let loc = SourceLoc::range(start_pos, end_pos);
-        let text = &self.pattern[offset_start + 1..offset_end];
-        Ok(Token::new_with_text(SyntaxKind::QuotedArgument, text, loc))
+        let text = self.pattern[offset_start + 1..offset_end].to_string();
+        Ok(Token::new(SyntaxKind::QuotedArgument, text, loc))
     }
 
     /// A bracket argument, inspired by Lua long bracket syntax,
@@ -131,7 +135,7 @@ impl<'a> Lexer<'a> {
         &mut self,
         offset_start: usize,
         equsls_count: usize,
-    ) -> Result<Token<'a>, Diagnostic> {
+    ) -> Result<Token, Diagnostic> {
         let start_loc = self.current_position();
         let mut offset_end = offset_start;
         let mut terminated = false;
@@ -152,9 +156,9 @@ impl<'a> Lexer<'a> {
 
         let end_loc = self.current_position();
         let loc = SourceLoc::range(start_loc, end_loc);
-        let text = &self.pattern[offset_start..offset_end];
+        let text = self.pattern[offset_start..offset_end].to_string();
         let kind = SyntaxKind::BracketArgument;
-        Ok(Token::new_with_text(kind, text, loc))
+        Ok(Token::new(kind, text, loc))
     }
 
     /// Consume identifier or unquoted argument
@@ -165,7 +169,7 @@ impl<'a> Lexer<'a> {
     /// unquoted_element  ::= <any character except whitespace or one of '()#"\'> |
     ///                       escape_sequence
     /// unquoted_legacy   ::= <see note in text>
-    fn consume_identifier_or_unquoted_argument(&mut self) -> Result<Token<'a>, Diagnostic> {
+    fn consume_identifier_or_unquoted_argument(&mut self) -> Result<Token, Diagnostic> {
         let start_loc = self.current_position();
         let &(start_offset, ch) = self.chars.peek().unwrap();
         let mut end_offset = start_offset;
@@ -188,15 +192,15 @@ impl<'a> Lexer<'a> {
             break;
         }
 
-        let text = &self.pattern[start_offset..end_offset];
+        let text = self.pattern[start_offset..end_offset].to_string();
         let kind =
             if is_identifier { SyntaxKind::Identifier } else { SyntaxKind::UnqoutedArgument };
         let end_loc = self.current_position();
         let loc = SourceLoc::range(start_loc, end_loc);
-        Ok(Token::new_with_text(kind, text, loc))
+        Ok(Token::new(kind, text, loc))
     }
 
-    fn consume_bracket_or_unquoted_argument(&mut self) -> Result<Token<'a>, Diagnostic> {
+    fn consume_bracket_or_unquoted_argument(&mut self) -> Result<Token, Diagnostic> {
         let start_pos = self.chars.peek().unwrap().0;
         if let Some(count) = self.is_bracket_open() {
             return self.consume_bracket_argument(start_pos, count);
@@ -204,7 +208,7 @@ impl<'a> Lexer<'a> {
         self.consume_identifier_or_unquoted_argument()
     }
 
-    fn consume_line_or_bracket_comment(&mut self) -> Result<Token<'a>, Diagnostic> {
+    fn consume_line_or_bracket_comment(&mut self) -> Result<Token, Diagnostic> {
         // Consume `#`
         let start_loc = self.current_position();
         let start_offset = self.chars.peek().unwrap().0;
@@ -221,7 +225,7 @@ impl<'a> Lexer<'a> {
         &mut self,
         start_loc: Position,
         start_offset: usize,
-    ) -> Result<Token<'a>, Diagnostic> {
+    ) -> Result<Token, Diagnostic> {
         let mut end_offset = start_offset;
         while let Some((position, ch)) = self.next_char() {
             end_offset = position;
@@ -231,8 +235,8 @@ impl<'a> Lexer<'a> {
         }
         let end_loc = self.current_position();
         let loc = SourceLoc::range(start_loc, end_loc);
-        let text = &self.pattern[start_offset..end_offset];
-        Ok(Token::new_with_text(SyntaxKind::LineComment, text, loc))
+        let text = self.pattern[start_offset..end_offset].to_string();
+        Ok(Token::new(SyntaxKind::LineComment, text, loc))
     }
 
     /// Bracket Comment:
@@ -242,7 +246,7 @@ impl<'a> Lexer<'a> {
         start_loc: Position,
         start_offset: usize,
         equsls_count: usize,
-    ) -> Result<Token<'a>, Diagnostic> {
+    ) -> Result<Token, Diagnostic> {
         let mut end_offset = start_offset;
         let mut terminated = false;
         while let Some((position, _)) = self.next_char() {
@@ -262,8 +266,8 @@ impl<'a> Lexer<'a> {
 
         let end_loc = self.current_position();
         let loc = SourceLoc::range(start_loc, end_loc);
-        let text = &self.pattern[start_offset..end_offset];
-        Ok(Token::new_with_text(SyntaxKind::BracketComment, text, loc))
+        let text = self.pattern[start_offset..end_offset].to_string();
+        Ok(Token::new(SyntaxKind::BracketComment, text, loc))
     }
 
     /// bracket_open  ::= '[' '='* '['
@@ -390,8 +394,8 @@ mod tests {
             assert!(lexer_result.is_ok());
             let tokens = lexer_result.unwrap();
             assert_eq!(tokens.len(), 1);
-            assert_eq!(tokens[0].kind, SyntaxKind::Identifier);
-            assert_eq!(tokens[0].text, input);
+            assert_eq!(tokens[0].kind(), SyntaxKind::Identifier);
+            assert_eq!(tokens[0].text(), input);
         }
     }
 
@@ -403,7 +407,7 @@ mod tests {
             assert!(lexer_result.is_ok());
             let tokens = lexer_result.unwrap();
             assert_eq!(tokens.len(), 1);
-            assert_eq!(tokens[0].kind, SyntaxKind::QuotedArgument);
+            assert_eq!(tokens[0].kind(), SyntaxKind::QuotedArgument);
         }
     }
 
@@ -460,8 +464,8 @@ mod tests {
             assert!(lexer_result.is_ok());
             let tokens = lexer_result.unwrap();
             assert_eq!(tokens.len(), 1);
-            assert_eq!(tokens[0].kind, SyntaxKind::UnqoutedArgument);
-            assert_eq!(tokens[0].text, input);
+            assert_eq!(tokens[0].kind(), SyntaxKind::UnqoutedArgument);
+            assert_eq!(tokens[0].text(), input);
         }
     }
 
@@ -481,7 +485,7 @@ mod tests {
             assert!(lexer_result.is_ok());
             let tokens = lexer_result.unwrap();
             assert_eq!(tokens.len(), 1);
-            assert_eq!(tokens[0].kind, SyntaxKind::BracketArgument);
+            assert_eq!(tokens[0].kind(), SyntaxKind::BracketArgument);
         }
     }
 
@@ -498,7 +502,7 @@ mod tests {
             assert!(lexer_result.is_ok());
             let tokens = lexer_result.unwrap();
             assert_eq!(tokens.len(), 1);
-            assert_eq!(tokens[0].kind, SyntaxKind::LineComment);
+            assert_eq!(tokens[0].kind(), SyntaxKind::LineComment);
         }
     }
 
@@ -518,7 +522,7 @@ mod tests {
             assert!(lexer_result.is_ok());
             let tokens = lexer_result.unwrap();
             assert_eq!(tokens.len(), 1);
-            assert_eq!(tokens[0].kind, SyntaxKind::BracketComment);
+            assert_eq!(tokens[0].kind(), SyntaxKind::BracketComment);
         }
     }
 
@@ -530,9 +534,9 @@ mod tests {
             assert!(lexer_result.is_ok());
             let tokens = lexer_result.unwrap();
             assert_eq!(tokens.len(), 1);
-            assert_eq!(tokens[0].text, input);
+            assert_eq!(tokens[0].text(), input);
 
-            let source_loc = tokens[0].loc;
+            let source_loc = tokens[0].loc();
             let input_len = input.len() as u32;
             let expected_loc = SourceLoc::range(Position::new(0, 0), Position::new(0, input_len));
             assert_eq!(source_loc, expected_loc)

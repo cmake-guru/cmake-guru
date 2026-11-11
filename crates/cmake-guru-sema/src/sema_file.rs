@@ -1,32 +1,31 @@
 use crate::sema::Sema;
 
-use cmake_guru_syntax::ast::CmakeArgument;
-use cmake_guru_syntax::ast::CmakeArgumentNode;
-use cmake_guru_syntax::ast::CmakeCommand;
+use cmake_guru_syntax::ast::Argument;
+use cmake_guru_syntax::ast::Command;
 use cmake_guru_syntax::diagnostic::Diagnostic;
 
 impl<'a> Sema<'a> {
-    pub(crate) fn check_file_command(
-        &self,
-        command: &CmakeCommand,
-        diagnostics: &mut Vec<Diagnostic>,
-    ) {
-        let argc = command.non_comment_args_count();
+    pub(crate) fn check_file_command(&self, command: &Command, diagnostics: &mut Vec<Diagnostic>) {
+        let argc = command.arguments().count();
         if argc == 0 {
-            diagnostics
-                .push(Diagnostic::new("`file` requires at least a sub-command", command.start_loc));
+            let diag =
+                Diagnostic::new("`file` requires at least a sub-command", command.name().loc());
+            diagnostics.push(diag);
             return;
         }
 
-        if let Some(CmakeArgumentNode::Argument(argument)) = command.non_comment_arg(0) {
-            if let CmakeArgument::Argument(subcommand, source_loc) = argument {
-                if !is_valid_file_subcommand(subcommand) {
-                    let message = format!("unexpected `file` subcommand `{}`", subcommand);
-                    diagnostics.push(Diagnostic::new(&message, *source_loc));
+        if let Some(argument) = command.arguments().nth(0) {
+            match argument {
+                Argument::SingleArg(token) => {
+                    if !is_valid_file_subcommand(token.text()) {
+                        let message = format!("unexpected `file` subcommand `{}`", token.text());
+                        diagnostics.push(Diagnostic::new(&message, token.loc()));
+                    }
                 }
-            } else {
-                let message = "unexpected `file` subcommand";
-                diagnostics.push(Diagnostic::new(message, command.start_loc));
+                Argument::ParenArg(_) => {
+                    let message = "unexpected `file` subcommand";
+                    diagnostics.push(Diagnostic::new(message, command.name().loc()));
+                }
             }
         }
     }
@@ -102,14 +101,11 @@ mod tests {
         let tokens_result = lexer::tokenize(input);
         assert!(tokens_result.is_ok());
         let tokens = tokens_result.unwrap();
-        let parser_result = parser::parse(&tokens);
-        assert!(parser_result.is_ok());
-        let cmake_module = parser_result.unwrap();
-        let sema_results = sema::run_semantic_analysis(&cmake_module);
-        assert!(sema_results.is_err());
-        let diagnostics = sema_results.err().unwrap();
-        assert_eq!(diagnostics.len(), 1);
-        assert!(diagnostics[0].message.contains("`file` requires at least a sub-command"));
+        let (cmake_script, syntax_diags) = parser::parse(&tokens);
+        assert!(syntax_diags.is_empty());
+        let sema_diags = sema::sema(&cmake_script);
+        assert_eq!(sema_diags.len(), 1);
+        assert!(sema_diags[0].message.contains("`file` requires at least a sub-command"));
     }
 
     #[test]
@@ -119,14 +115,11 @@ mod tests {
             let tokens_result = lexer::tokenize(input);
             assert!(tokens_result.is_ok());
             let tokens = tokens_result.unwrap();
-            let parser_result = parser::parse(&tokens);
-            assert!(parser_result.is_ok());
-            let cmake_module = parser_result.unwrap();
-            let sema_results = sema::run_semantic_analysis(&cmake_module);
-            assert!(sema_results.is_err());
-            let diagnostics = sema_results.err().unwrap();
-            assert_eq!(diagnostics.len(), 1);
-            assert!(diagnostics[0].message.contains("unexpected `file` subcommand"));
+            let (cmake_script, syntax_diags) = parser::parse(&tokens);
+            assert!(syntax_diags.is_empty());
+            let sema_diags = sema::sema(&cmake_script);
+            assert_eq!(sema_diags.len(), 1);
+            assert!(sema_diags[0].message.contains("unexpected `file` subcommand"));
         }
     }
 }

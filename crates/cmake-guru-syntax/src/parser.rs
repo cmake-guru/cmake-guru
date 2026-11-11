@@ -1,169 +1,143 @@
-use crate::ast::CmakeArgument;
-use crate::ast::CmakeArgumentNode;
-use crate::ast::CmakeCommand;
-use crate::ast::CmakeCommandNode;
-use crate::ast::CmakeComment;
-use crate::ast::CmakeModule;
+use crate::ast::CmakeScript;
 use crate::diagnostic::Diagnostic;
+use crate::event::Event;
+use crate::event::process_events;
 use crate::syntax_kind::SourceLoc;
 use crate::syntax_kind::SyntaxKind;
 use crate::syntax_kind::Token;
 
-pub fn parse<'a>(tokens: &'a [Token<'a>]) -> Result<CmakeModule, Diagnostic> {
-    Parser::new(tokens).parse()
+pub fn parse(tokens: &[Token]) -> (CmakeScript, Vec<Diagnostic>) {
+    let (events, diags) = Parser::new(tokens).parse();
+    let cmake_file = process_events(&events);
+    (cmake_file, diags)
 }
 
 struct Parser<'a> {
-    tokens: &'a [Token<'a>],
-    position: usize,
+    tokens: &'a [Token],
+    pos: usize,
+    events: Vec<Event>,
+    diags: Vec<Diagnostic>,
 }
 
 impl<'a> Parser<'a> {
-    fn new(tokens: &'a [Token]) -> Parser<'a> {
-        Parser { tokens, position: 0 }
+    fn new(tokens: &'a [Token]) -> Self {
+        Self { tokens, pos: 0, events: Vec::default(), diags: Vec::default() }
     }
 
-    fn parse(&mut self) -> Result<CmakeModule, Diagnostic> {
-        let mut command_nodes = vec![];
+    fn parse(mut self) -> (Vec<Event>, Vec<Diagnostic>) {
         while !self.is_eof() {
-            command_nodes.push(self.parse_command_node()?);
+            self.parse_node_or_token();
         }
-        Ok(CmakeModule::new(command_nodes))
+        (self.events, self.diags)
     }
 
-    fn parse_command_node(&mut self) -> Result<CmakeCommandNode, Diagnostic> {
-        let token = &self.tokens[self.position];
-        match token.kind {
-            SyntaxKind::LineComment => {
-                self.position += 1;
-                let comment = CmakeComment::line(token.text.to_string(), token.loc);
-                Ok(CmakeCommandNode::Comment(comment))
+    fn parse_node_or_token(&mut self) {
+        let token = &self.tokens[self.pos];
+        match token.kind() {
+            SyntaxKind::Identifier => self.parse_command_invokcation(),
+            SyntaxKind::LineComment | SyntaxKind::BracketComment => {
+                self.push_token(token.to_owned());
             }
-            SyntaxKind::BracketComment => {
-                self.position += 1;
-                let comment = CmakeComment::bracket(token.text.to_string(), token.loc);
-                Ok(CmakeCommandNode::Comment(comment))
-            }
-            SyntaxKind::Identifier => Ok(CmakeCommandNode::Command(self.parse_command()?)),
             _ => {
-                let message = format!("Expected command name, found `{:?}`", token.kind);
-                Err(Diagnostic::new(&message, token.loc))
+                let message = format!("Expected command name, found `{:?}`", token.kind());
+                self.report_diag(&message, token.loc());
+
+                self.push_token(token.to_owned());
             }
         }
     }
 
-    fn parse_command(&mut self) -> Result<CmakeCommand, Diagnostic> {
-        self.parse_command_invokcation()
+    fn parse_command_invokcation(&mut self) {
+        let command = &self.tokens[self.pos];
+        self.events.push(Event::StartCommand(command.to_owned()));
+        self.pos += 1;
+
+        if !self.expect(SyntaxKind::OpenParen) {
+            self.report_diag("Expects `(` after command name", command.loc());
+            self.events.push(Event::EndCommand);
+            return;
+        }
+
+        self.parse_arguments_or_tokens();
+
+        if !self.expect(SyntaxKind::CloseParen) {
+            self.report_diag("Expects `)` at end of command invokcation", command.loc());
+            self.events.push(Event::EndCommand);
+            return;
+        }
+
+        self.events.push(Event::EndCommand);
     }
 
-    /// Command is <name> `(` <arguments> `)``
-    fn parse_command_invokcation(&mut self) -> Result<CmakeCommand, Diagnostic> {
-        let command_name = &self.tokens[self.position];
-        self.advance();
+    fn parse_arguments_or_tokens(&mut self) {
+        while !self.is_eof() && !self.is(SyntaxKind::CloseParen) {
+            let token = &self.tokens[self.pos];
+            match token.kind() {
+                SyntaxKind::Identifier
+                | SyntaxKind::QuotedArgument
+                | SyntaxKind::UnqoutedArgument => {
+                    self.events.push(Event::SingleArg(token.to_owned()));
+                    self.pos += 1;
+                }
+                SyntaxKind::OpenParen => {
+                    self.events.push(Event::ParenArgStart);
+                    self.push_token(token.to_owned());
 
-        if self.consume(SyntaxKind::OpenParen).is_none() {
-            let loc = self.safe_current_source_loc();
-            return Err(Diagnostic::new("Expected `(` after command name", loc));
-        }
+                    while !self.is_eof() && !self.is(SyntaxKind::CloseParen) {
+                        self.parse_arguments_or_tokens();
+                    }
 
-        let args = self.parse_command_arguments()?;
+                    self.events.push(Event::ParenArgEnd);
+                    if self.is_eof() {
+                        self.report_diag("unterminated parenthesized argument", token.loc());
+                        return;
+                    }
+                    self.pos += 1;
+                }
+                SyntaxKind::LineComment | SyntaxKind::BracketComment => {
+                    self.push_token(token.to_owned());
+                }
+                _ => {
+                    let message = format!("unexpected command argument `{:?}`", token);
+                    self.report_diag(&message, token.loc());
 
-        let close_paren_result = self.consume(SyntaxKind::CloseParen);
-        if close_paren_result.is_none() {
-            let loc = self.safe_current_source_loc();
-            return Err(Diagnostic::new("Expected `)` after command arguments", loc));
-        }
-
-        let close_paren_loc = close_paren_result.unwrap().loc;
-        let invoke = CmakeCommand::new(
-            command_name.text.to_string(),
-            args,
-            command_name.loc,
-            close_paren_loc,
-        );
-
-        Ok(invoke)
-    }
-
-    fn parse_command_arguments(&mut self) -> Result<Vec<CmakeArgumentNode>, Diagnostic> {
-        let mut args = vec![];
-        while !self.is_peek(SyntaxKind::CloseParen) {
-            args.push(self.parse_command_argument_node()?);
-        }
-        Ok(args)
-    }
-
-    fn parse_command_argument_node(&mut self) -> Result<CmakeArgumentNode, Diagnostic> {
-        if let Some(arg_token) = self.consume_if(|tok| tok.kind.is_argument()) {
-            let argument = CmakeArgument::Argument(arg_token.text.to_string(), arg_token.loc);
-            return Ok(CmakeArgumentNode::Argument(argument));
-        }
-
-        if self.consume(SyntaxKind::OpenParen).is_some() {
-            let mut arguments = vec![];
-            while self.consume(SyntaxKind::CloseParen).is_none() {
-                arguments.push(self.parse_command_argument_node()?);
+                    self.push_token(token.to_owned());
+                }
             }
-            let group = CmakeArgument::Group(arguments);
-            return Ok(CmakeArgumentNode::Argument(group));
         }
+    }
 
-        if let Some(comment) = self.consume(SyntaxKind::LineComment) {
-            let comment = CmakeComment::line(comment.text.to_string(), comment.loc);
-            return Ok(CmakeArgumentNode::Comment(comment));
+    fn expect(&mut self, kind: SyntaxKind) -> bool {
+        if let Some(token) = self.tokens.get(self.pos) {
+            if token.kind() == kind {
+                self.push_token(token.to_owned());
+                return true;
+            }
+            return false;
         }
+        false
+    }
 
-        if let Some(comment) = self.consume(SyntaxKind::BracketComment) {
-            let comment = CmakeComment::bracket(comment.text.to_string(), comment.loc);
-            return Ok(CmakeArgumentNode::Comment(comment));
+    fn is(&mut self, kind: SyntaxKind) -> bool {
+        if let Some(token) = self.tokens.get(self.pos) {
+            return token.kind() == kind;
         }
+        false
+    }
 
-        let loc = self.safe_current_source_loc();
-        Err(Diagnostic::new("unexpected command argument", loc))
+    fn push_token(&mut self, token: Token) {
+        self.events.push(Event::Token(token));
+        self.pos += 1;
     }
 
     #[inline]
-    fn consume(&mut self, syntax_kind: SyntaxKind) -> Option<&Token<'a>> {
-        if let Some(token) = self.tokens.get(self.position)
-            && token.kind == syntax_kind
-        {
-            self.advance();
-            return Some(token);
-        }
-        None
-    }
-
-    #[inline]
-    fn consume_if(&mut self, predicate: fn(&Token<'a>) -> bool) -> Option<&Token<'a>> {
-        if let Some(token) = self.tokens.get(self.position)
-            && predicate(token)
-        {
-            self.advance();
-            return Some(token);
-        }
-        None
-    }
-
-    fn safe_current_source_loc(&mut self) -> SourceLoc {
-        if self.is_eof() {
-            return self.tokens.last().unwrap().loc;
-        }
-        self.tokens[self.position].loc
-    }
-
-    #[inline]
-    fn advance(&mut self) {
-        self.position += 1;
-    }
-
-    #[inline]
-    fn is_peek(&self, syntax_kind: SyntaxKind) -> bool {
-        !self.is_eof() && self.tokens[self.position].kind == syntax_kind
+    fn report_diag(&mut self, message: &str, loc: SourceLoc) {
+        self.diags.push(Diagnostic::new(message, loc));
     }
 
     #[inline]
     fn is_eof(&self) -> bool {
-        self.position >= self.tokens.len()
+        self.pos >= self.tokens.len()
     }
 }
 
@@ -175,16 +149,12 @@ mod tests {
 
     #[test]
     fn test_parse_single_command() {
-        let inputs = vec!["command()", "command(A B C)"];
-        for input in inputs {
-            let lexer_result = tokenize(input);
-            assert!(lexer_result.is_ok());
-            let tokens = lexer_result.unwrap();
-            let parser_result = parse(&tokens);
-            assert!(parser_result.is_ok());
-            let cmake_module = parser_result.unwrap();
-            assert_eq!(cmake_module.nodes.len(), 1);
-            assert!(matches!(cmake_module.nodes[0], CmakeCommandNode::Command(_)));
-        }
+        let input = "command()";
+        let lexer_result = tokenize(input);
+        assert!(lexer_result.is_ok());
+        let tokens = lexer_result.unwrap();
+        let (events, diags) = Parser::new(&tokens).parse();
+        assert!(diags.is_empty());
+        assert_eq!(events.len(), 4);
     }
 }

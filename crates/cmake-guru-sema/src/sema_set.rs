@@ -1,18 +1,14 @@
 use crate::sema::Sema;
 
-use cmake_guru_syntax::ast::CmakeCommand;
+use cmake_guru_syntax::ast::Command;
 use cmake_guru_syntax::diagnostic::Diagnostic;
 
 impl<'a> Sema<'a> {
-    pub(crate) fn check_set_command(
-        &self,
-        command: &CmakeCommand,
-        diagnostics: &mut Vec<Diagnostic>,
-    ) {
-        let argc = command.non_comment_args_count();
+    pub(crate) fn check_set_command(&self, command: &Command, diagnostics: &mut Vec<Diagnostic>) {
+        let argc = command.arguments().count();
         if argc == 0 {
             let message = "`set` called with incorrect number of arguments";
-            diagnostics.push(Diagnostic::new(message, command.start_loc));
+            diagnostics.push(Diagnostic::new(message, command.name().loc()));
         }
     }
 }
@@ -30,15 +26,12 @@ mod tests {
             let tokens_result = lexer::tokenize(input);
             assert!(tokens_result.is_ok());
             let tokens = tokens_result.unwrap();
-            let parser_result = parser::parse(&tokens);
-            assert!(parser_result.is_ok());
-            let cmake_module = parser_result.unwrap();
-            let sema_results = sema::run_semantic_analysis(&cmake_module);
-            assert!(sema_results.is_err());
-            let diagnostics = sema_results.err().unwrap();
-            assert_eq!(diagnostics.len(), 1);
+            let (cmake_script, syntax_diags) = parser::parse(&tokens);
+            assert!(syntax_diags.is_empty());
+            let sema_diags = sema::sema(&cmake_script);
+            assert_eq!(sema_diags.len(), 1);
             let message = "`set` called with incorrect number of arguments";
-            assert!(diagnostics[0].message.contains(message));
+            assert!(sema_diags[0].message.contains(message));
         }
     }
 }

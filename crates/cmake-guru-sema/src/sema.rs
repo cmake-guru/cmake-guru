@@ -1,37 +1,34 @@
-use cmake_guru_syntax::ast::CmakeCommand;
-use cmake_guru_syntax::ast::CmakeCommandNode;
-use cmake_guru_syntax::ast::CmakeModule;
+use cmake_guru_syntax::ast::CmakeScript;
+use cmake_guru_syntax::ast::Command;
 use cmake_guru_syntax::diagnostic::Diagnostic;
 
 use crate::scope::ScopeContext;
 
-pub fn run_semantic_analysis(module: &CmakeModule) -> Result<(), Vec<Diagnostic>> {
-    Sema::new(module).check_module()
+pub fn sema(module: &CmakeScript) -> Vec<Diagnostic> {
+    Sema::new(module).check_script()
 }
 
 pub(crate) struct Sema<'a> {
-    pub(crate) module: &'a CmakeModule,
+    pub(crate) script: &'a CmakeScript,
     pub(crate) scope_context: ScopeContext,
 }
 
 impl<'a> Sema<'a> {
-    fn new(module: &'a CmakeModule) -> Self {
-        Sema { module, scope_context: ScopeContext::new() }
+    fn new(script: &'a CmakeScript) -> Self {
+        Sema { script, scope_context: ScopeContext::new() }
     }
 
-    fn check_module(&mut self) -> Result<(), Vec<Diagnostic>> {
+    fn check_script(&mut self) -> Vec<Diagnostic> {
         let mut diagnostics = vec![];
-        for command_node in self.module.nodes.iter() {
-            if let CmakeCommandNode::Command(cmake_command) = command_node {
-                self.check_command(cmake_command, &mut diagnostics);
-            }
+        for command in self.script.commands() {
+            self.check_command(command, &mut diagnostics);
         }
         self.check_closed_blocks(&mut diagnostics);
-        if diagnostics.is_empty() { Ok(()) } else { Err(diagnostics) }
+        diagnostics
     }
 
-    fn check_command(&mut self, command: &CmakeCommand, diagnostics: &mut Vec<Diagnostic>) {
-        let command_name_lowercase = &command.name.to_lowercase();
+    fn check_command(&mut self, command: &Command, diagnostics: &mut Vec<Diagnostic>) {
+        let command_name_lowercase = &command.name().text().to_lowercase();
         let command_name = command_name_lowercase.as_str();
 
         self.check_unexpected_control_flow_command(command, diagnostics);

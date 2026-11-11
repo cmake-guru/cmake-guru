@@ -1,10 +1,8 @@
 use crate::lsp::Lsp;
 use crate::source_loc_to_lsp_range;
 
-use cmake_guru_syntax::ast::CmakeArgument;
-use cmake_guru_syntax::ast::CmakeArgumentNode;
-use cmake_guru_syntax::ast::CmakeCommandNode;
-use cmake_guru_syntax::ast::CmakeModule;
+use cmake_guru_syntax::ast::Argument;
+use cmake_guru_syntax::ast::CmakeScript;
 use lsp_server::Connection;
 use lsp_server::Message;
 use lsp_server::RequestId;
@@ -33,27 +31,22 @@ impl Lsp {
     }
 }
 
-fn collect_document_symbols(cmake_module: &CmakeModule) -> Vec<DocumentSymbol> {
+fn collect_document_symbols(cmake_module: &CmakeScript) -> Vec<DocumentSymbol> {
     let mut symbols = vec![];
-    for node in cmake_module.nodes.iter() {
-        if let CmakeCommandNode::Command(command) = node {
-            if !command.name.eq_ignore_ascii_case("function")
-                && !command.name.eq_ignore_ascii_case("macro")
-            {
-                continue;
-            }
+    for command in cmake_module.commands() {
+        if !command.name().text().eq_ignore_ascii_case("function")
+            && !command.name().text().eq_ignore_ascii_case("macro")
+        {
+            continue;
+        }
 
-            if let Some(CmakeArgumentNode::Argument(argument)) = command.non_comment_arg(0)
-                && let CmakeArgument::Argument(subcommand, source_loc) = argument
-            {
-                let is_function = command.name.eq_ignore_ascii_case("function");
-                let loc = source_loc_to_lsp_range(*source_loc);
-                let details =
-                    if is_function { "User defined function" } else { "User defined macro" };
-                let symbol =
-                    make_document_symbol(subcommand.to_string(), Some(details.to_string()), loc);
-                symbols.push(symbol);
-            }
+        if let Some(Argument::SingleArg(name)) = command.arguments().next() {
+            let is_function = name.text().eq_ignore_ascii_case("function");
+            let loc = source_loc_to_lsp_range(command.start_loc());
+            let details = if is_function { "User defined function" } else { "User defined macro" };
+            let symbol =
+                make_document_symbol(name.text().to_string(), Some(details.to_string()), loc);
+            symbols.push(symbol);
         }
     }
     symbols
@@ -94,10 +87,9 @@ mod tests {
             let tokens_result = lexer::tokenize(input);
             assert!(tokens_result.is_ok());
             let tokens = tokens_result.unwrap();
-            let parser_result = parser::parse(&tokens);
-            assert!(parser_result.is_ok());
-            let cmake_module = parser_result.unwrap();
-            let symbols = collect_document_symbols(&cmake_module);
+            let (cmake_script, diags) = parser::parse(&tokens);
+            assert!(diags.is_empty());
+            let symbols = collect_document_symbols(&cmake_script);
             assert_eq!(symbols.len(), expected_symbols_count[index]);
         }
     }

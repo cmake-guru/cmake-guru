@@ -2,16 +2,16 @@ use crate::scope::ALL_SCOPES_KINDS;
 use crate::scope::ScopeKind;
 use crate::sema::Sema;
 
-use cmake_guru_syntax::ast::CmakeCommand;
+use cmake_guru_syntax::ast::Command;
 use cmake_guru_syntax::diagnostic::Diagnostic;
 
 impl<'a> Sema<'a> {
     pub(crate) fn check_unexpected_control_flow_command(
         &mut self,
-        command: &CmakeCommand,
+        command: &Command,
         diagnostics: &mut Vec<Diagnostic>,
     ) {
-        let command_name_lowercase = &command.name.to_lowercase();
+        let command_name_lowercase = &command.name().text().to_lowercase();
         let command_name = command_name_lowercase.as_str();
 
         // Check that `else` and `elseif` commands are called in IF ... ENDIF structure
@@ -26,7 +26,7 @@ impl<'a> Sema<'a> {
                     "An `{}` command was found outside of a proper IF ENDIF structure",
                     command_name,
                 );
-                diagnostics.push(Diagnostic::new(&message, command.start_loc));
+                diagnostics.push(Diagnostic::new(&message, command.name().loc()));
                 return;
             }
         }
@@ -35,7 +35,7 @@ impl<'a> Sema<'a> {
         for scope_kind in ALL_SCOPES_KINDS.iter() {
             // Track scope open command
             if command_name == scope_kind.open_command_name() {
-                self.scope_context.push_scope(*scope_kind, command.start_loc);
+                self.scope_context.push_scope(*scope_kind, command.name().loc());
                 return;
             }
 
@@ -50,7 +50,7 @@ impl<'a> Sema<'a> {
                 if self.scope_context.is_file_scope() {
                     let message =
                         format!("Calling `{}()` in global scope", scope_kind.close_command_name(),);
-                    diagnostics.push(Diagnostic::new(&message, command.start_loc));
+                    diagnostics.push(Diagnostic::new(&message, command.name().loc()));
                     return;
                 }
 
@@ -60,7 +60,7 @@ impl<'a> Sema<'a> {
                         scope_kind.close_command_name(),
                         scope_kind.open_command_name()
                     );
-                    diagnostics.push(Diagnostic::new(&message, command.start_loc));
+                    diagnostics.push(Diagnostic::new(&message, command.name().loc()));
                     return;
                 }
 
@@ -83,7 +83,7 @@ impl<'a> Sema<'a> {
 
     pub(crate) fn check_break_or_continue_command(
         &self,
-        command: &CmakeCommand,
+        command: &Command,
         diagnostics: &mut Vec<Diagnostic>,
     ) {
         // Check that break and continue command called with 0 actual arguments (comments ignored)
@@ -93,24 +93,23 @@ impl<'a> Sema<'a> {
 
         // Check that break and continue statements are used inside a loop scope
         if !self.scope_context.has_enclosing_loop() {
-            let message = format!("`{}` outside of loop", command.name);
-            let diag = Diagnostic::new(&message, command.start_loc);
+            let message = format!("`{}` outside of loop", command.name().text());
+            let diag = Diagnostic::new(&message, command.name().loc());
             diagnostics.push(diag);
         }
     }
 }
 
-fn check_command_args_count(
-    command: &CmakeCommand,
-    expectec_count: usize,
-) -> Result<(), Diagnostic> {
-    let actual_count = command.non_comment_args_count();
+fn check_command_args_count(command: &Command, expectec_count: usize) -> Result<(), Diagnostic> {
+    let actual_count = command.arguments().count();
     if actual_count != expectec_count {
         let message = format!(
             "`{}` command expects `{}` args, but found `{}`",
-            command.name, expectec_count, actual_count
+            command.name().text(),
+            expectec_count,
+            actual_count
         );
-        return Err(Diagnostic::new(&message, command.start_loc));
+        return Err(Diagnostic::new(&message, command.name().loc()));
     }
     Ok(())
 }
@@ -129,14 +128,11 @@ mod tests {
             let tokens_result = lexer::tokenize(input);
             assert!(tokens_result.is_ok());
             let tokens = tokens_result.unwrap();
-            let parser_result = parser::parse(&tokens);
-            assert!(parser_result.is_ok());
-            let cmake_module = parser_result.unwrap();
-            let sema_results = sema::run_semantic_analysis(&cmake_module);
-            assert!(sema_results.is_err());
-            let diagnostics = sema_results.err().unwrap();
-            assert_eq!(diagnostics.len(), 1);
-            assert!(diagnostics[0].message.contains("Missing"));
+            let (cmake_script, syntax_diags) = parser::parse(&tokens);
+            assert!(syntax_diags.is_empty());
+            let sema_diags = sema::sema(&cmake_script);
+            assert_eq!(sema_diags.len(), 1);
+            assert!(sema_diags[0].message.contains("Missing"));
         }
     }
 
@@ -147,15 +143,12 @@ mod tests {
             let tokens_result = lexer::tokenize(input);
             assert!(tokens_result.is_ok());
             let tokens = tokens_result.unwrap();
-            let parser_result = parser::parse(&tokens);
-            assert!(parser_result.is_ok());
-            let cmake_module = parser_result.unwrap();
-            let sema_results = sema::run_semantic_analysis(&cmake_module);
-            assert!(sema_results.is_err());
-            let diagnostics = sema_results.err().unwrap();
-            assert_eq!(diagnostics.len(), 1);
+            let (cmake_script, syntax_diags) = parser::parse(&tokens);
+            assert!(syntax_diags.is_empty());
+            let sema_diags = sema::sema(&cmake_script);
+            assert_eq!(sema_diags.len(), 1);
             let expected_message = "command was found outside of a proper IF ENDIF structure";
-            assert!(diagnostics[0].message.contains(expected_message));
+            assert!(sema_diags[0].message.contains(expected_message));
         }
     }
 
@@ -175,14 +168,11 @@ mod tests {
             let tokens_result = lexer::tokenize(input);
             assert!(tokens_result.is_ok());
             let tokens = tokens_result.unwrap();
-            let parser_result = parser::parse(&tokens);
-            assert!(parser_result.is_ok());
-            let cmake_module = parser_result.unwrap();
-            let sema_results = sema::run_semantic_analysis(&cmake_module);
-            assert!(sema_results.is_err());
-            let diagnostics = sema_results.err().unwrap();
+            let (cmake_script, syntax_diags) = parser::parse(&tokens);
+            assert!(syntax_diags.is_empty());
+            let sema_diags = sema::sema(&cmake_script);
             let expected_message = "command expects `0` args, but found `1`";
-            assert!(diagnostics[0].message.contains(expected_message));
+            assert!(sema_diags[0].message.contains(expected_message));
         }
     }
 
@@ -193,14 +183,11 @@ mod tests {
             let tokens_result = lexer::tokenize(input);
             assert!(tokens_result.is_ok());
             let tokens = tokens_result.unwrap();
-            let parser_result = parser::parse(&tokens);
-            assert!(parser_result.is_ok());
-            let cmake_module = parser_result.unwrap();
-            let sema_results = sema::run_semantic_analysis(&cmake_module);
-            assert!(sema_results.is_err());
-            let diagnostics = sema_results.err().unwrap();
-            assert_eq!(diagnostics.len(), 1);
-            assert!(diagnostics[0].message.contains("outside of loop"));
+            let (cmake_script, syntax_diags) = parser::parse(&tokens);
+            assert!(syntax_diags.is_empty());
+            let sema_diags = sema::sema(&cmake_script);
+            assert_eq!(sema_diags.len(), 1);
+            assert!(sema_diags[0].message.contains("outside of loop"));
         }
     }
 
@@ -211,16 +198,12 @@ mod tests {
             let tokens_result = lexer::tokenize(input);
             assert!(tokens_result.is_ok());
             let tokens = tokens_result.unwrap();
-            let parser_result = parser::parse(&tokens);
-            assert!(parser_result.is_ok());
-            let cmake_module = parser_result.unwrap();
-            let sema_results = sema::run_semantic_analysis(&cmake_module);
-            assert!(sema_results.is_err());
-            let diagnostics = sema_results.err().unwrap();
-            assert_eq!(diagnostics.len(), 2);
-
+            let (cmake_script, syntax_diags) = parser::parse(&tokens);
+            assert!(syntax_diags.is_empty());
+            let sema_diags = sema::sema(&cmake_script);
+            assert_eq!(sema_diags.len(), 2);
             let expected_message = "command expects `0` args, but found `1`";
-            assert!(diagnostics[0].message.contains(expected_message));
+            assert!(sema_diags[0].message.contains(expected_message));
         }
     }
 }

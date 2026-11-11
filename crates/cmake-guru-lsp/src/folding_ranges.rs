@@ -1,8 +1,9 @@
 use crate::lsp::Lsp;
 
-use cmake_guru_syntax::ast::CmakeCommandNode;
-use cmake_guru_syntax::ast::CmakeModule;
+use cmake_guru_syntax::ast::CmakeScript;
+use cmake_guru_syntax::ast::CommandOrToken;
 use cmake_guru_syntax::syntax_kind::SourceLoc;
+use cmake_guru_syntax::syntax_kind::SyntaxKind;
 use lsp_server::Connection;
 use lsp_server::Message;
 use lsp_server::RequestId;
@@ -31,7 +32,7 @@ impl Lsp {
     }
 }
 
-fn collect_folding_ranges(cmake_module: &CmakeModule) -> Vec<FoldingRange> {
+fn collect_folding_ranges(cmake_module: &CmakeScript) -> Vec<FoldingRange> {
     let mut folding = vec![];
 
     let mut function_locs: Vec<SourceLoc> = vec![];
@@ -41,30 +42,30 @@ fn collect_folding_ranges(cmake_module: &CmakeModule) -> Vec<FoldingRange> {
     let mut for_each_locs: Vec<SourceLoc> = vec![];
     let mut if_locs: Vec<SourceLoc> = vec![];
 
-    for node in cmake_module.nodes.iter() {
+    for node in cmake_module.elements() {
         match node {
-            CmakeCommandNode::Command(command) => match command.name.to_lowercase().as_str() {
+            CommandOrToken::Node(command) => match command.name().text().to_lowercase().as_str() {
                 "function" => {
-                    function_locs.push(command.start_loc);
+                    function_locs.push(command.start_loc());
                 }
                 "macro" => {
-                    macro_locs.push(command.start_loc);
+                    macro_locs.push(command.start_loc());
                 }
                 "block" => {
-                    block_locs.push(command.start_loc);
+                    block_locs.push(command.start_loc());
                 }
                 "while" => {
-                    while_locs.push(command.start_loc);
+                    while_locs.push(command.start_loc());
                 }
                 "foreach" => {
-                    for_each_locs.push(command.start_loc);
+                    for_each_locs.push(command.start_loc());
                 }
                 "if" => {
-                    if_locs.push(command.start_loc);
+                    if_locs.push(command.start_loc());
                 }
                 "endfunction" => {
                     if let Some(start_loc) = function_locs.pop() {
-                        let text_range = SourceLoc::range(start_loc.start, command.end_loc.end);
+                        let text_range = SourceLoc::range(start_loc.start, command.end_loc().end);
                         let kind = Some(FoldingRangeKind::Region);
                         let collapsed_text = Some("function".to_string());
                         folding.push(make_folding_range(text_range, kind, collapsed_text));
@@ -72,7 +73,7 @@ fn collect_folding_ranges(cmake_module: &CmakeModule) -> Vec<FoldingRange> {
                 }
                 "endmacro" => {
                     if let Some(start_loc) = macro_locs.pop() {
-                        let text_range = SourceLoc::range(start_loc.start, command.end_loc.end);
+                        let text_range = SourceLoc::range(start_loc.start, command.end_loc().end);
                         let kind = Some(FoldingRangeKind::Region);
                         let collapsed_text = Some("macro".to_string());
                         folding.push(make_folding_range(text_range, kind, collapsed_text));
@@ -80,7 +81,7 @@ fn collect_folding_ranges(cmake_module: &CmakeModule) -> Vec<FoldingRange> {
                 }
                 "endblock" => {
                     if let Some(start_loc) = block_locs.pop() {
-                        let text_range = SourceLoc::range(start_loc.start, command.end_loc.end);
+                        let text_range = SourceLoc::range(start_loc.start, command.end_loc().end);
                         let kind = Some(FoldingRangeKind::Region);
                         let collapsed_text = Some("block".to_string());
                         folding.push(make_folding_range(text_range, kind, collapsed_text));
@@ -88,7 +89,7 @@ fn collect_folding_ranges(cmake_module: &CmakeModule) -> Vec<FoldingRange> {
                 }
                 "endwhile" => {
                     if let Some(start_loc) = while_locs.pop() {
-                        let text_range = SourceLoc::range(start_loc.start, command.end_loc.end);
+                        let text_range = SourceLoc::range(start_loc.start, command.end_loc().end);
                         let kind = Some(FoldingRangeKind::Region);
                         let collapsed_text = Some("while(...)".to_string());
                         folding.push(make_folding_range(text_range, kind, collapsed_text));
@@ -96,7 +97,7 @@ fn collect_folding_ranges(cmake_module: &CmakeModule) -> Vec<FoldingRange> {
                 }
                 "endforeach" => {
                     if let Some(start_loc) = for_each_locs.pop() {
-                        let text_range = SourceLoc::range(start_loc.start, command.end_loc.end);
+                        let text_range = SourceLoc::range(start_loc.start, command.end_loc().end);
                         let kind = Some(FoldingRangeKind::Region);
                         let collapsed_text = Some("foreach(...)".to_string());
                         folding.push(make_folding_range(text_range, kind, collapsed_text));
@@ -104,7 +105,7 @@ fn collect_folding_ranges(cmake_module: &CmakeModule) -> Vec<FoldingRange> {
                 }
                 "endif" => {
                     if let Some(start_loc) = if_locs.pop() {
-                        let text_range = SourceLoc::range(start_loc.start, command.end_loc.end);
+                        let text_range = SourceLoc::range(start_loc.start, command.end_loc().end);
                         let kind = Some(FoldingRangeKind::Region);
                         let collapsed_text = Some("if(...)".to_string());
                         folding.push(make_folding_range(text_range, kind, collapsed_text));
@@ -112,11 +113,11 @@ fn collect_folding_ranges(cmake_module: &CmakeModule) -> Vec<FoldingRange> {
                 }
                 _ => {}
             },
-            CmakeCommandNode::Comment(comment) => {
-                if comment.is_bracket && !comment.loc.is_one_line() {
+            CommandOrToken::Token(token) => {
+                if token.kind() == SyntaxKind::BracketComment && !token.loc().is_one_line() {
                     let kind = Some(FoldingRangeKind::Comment);
                     let collapsed_text = Some("#[[ ...".to_string());
-                    folding.push(make_folding_range(comment.loc, kind, collapsed_text));
+                    folding.push(make_folding_range(token.loc(), kind, collapsed_text));
                 }
             }
         }
@@ -153,10 +154,9 @@ mod tests {
             let tokens_result = lexer::tokenize(input);
             assert!(tokens_result.is_ok());
             let tokens = tokens_result.unwrap();
-            let parser_result = parser::parse(&tokens);
-            assert!(parser_result.is_ok());
-            let cmake_module = parser_result.unwrap();
-            let folding_ranges = collect_folding_ranges(&cmake_module);
+            let (cmake_script, diags) = parser::parse(&tokens);
+            assert!(diags.is_empty());
+            let folding_ranges = collect_folding_ranges(&cmake_script);
             assert_eq!(folding_ranges.len(), 1);
             assert_eq!(folding_ranges[0].kind, Some(FoldingRangeKind::Region));
         }
@@ -169,10 +169,9 @@ mod tests {
             let tokens_result = lexer::tokenize(input);
             assert!(tokens_result.is_ok());
             let tokens = tokens_result.unwrap();
-            let parser_result = parser::parse(&tokens);
-            assert!(parser_result.is_ok());
-            let cmake_module = parser_result.unwrap();
-            let folding_ranges = collect_folding_ranges(&cmake_module);
+            let (cmake_script, diags) = parser::parse(&tokens);
+            assert!(diags.is_empty());
+            let folding_ranges = collect_folding_ranges(&cmake_script);
             assert_eq!(folding_ranges.len(), 1);
             let folding_range = &folding_ranges[0];
             assert_eq!(folding_range.kind, Some(FoldingRangeKind::Region));
@@ -186,10 +185,9 @@ mod tests {
             let tokens_result = lexer::tokenize(input);
             assert!(tokens_result.is_ok());
             let tokens = tokens_result.unwrap();
-            let parser_result = parser::parse(&tokens);
-            assert!(parser_result.is_ok());
-            let cmake_module = parser_result.unwrap();
-            let folding_ranges = collect_folding_ranges(&cmake_module);
+            let (cmake_script, diags) = parser::parse(&tokens);
+            assert!(diags.is_empty());
+            let folding_ranges = collect_folding_ranges(&cmake_script);
             assert_eq!(folding_ranges.len(), 1);
             let folding_range = &folding_ranges[0];
             assert_eq!(folding_range.kind, Some(FoldingRangeKind::Region));
@@ -203,10 +201,9 @@ mod tests {
             let tokens_result = lexer::tokenize(input);
             assert!(tokens_result.is_ok());
             let tokens = tokens_result.unwrap();
-            let parser_result = parser::parse(&tokens);
-            assert!(parser_result.is_ok());
-            let cmake_module = parser_result.unwrap();
-            let folding_ranges = collect_folding_ranges(&cmake_module);
+            let (cmake_script, diags) = parser::parse(&tokens);
+            assert!(diags.is_empty());
+            let folding_ranges = collect_folding_ranges(&cmake_script);
             assert_eq!(folding_ranges.len(), 1);
             let folding_range = &folding_ranges[0];
             assert_eq!(folding_range.kind, Some(FoldingRangeKind::Region));
@@ -220,10 +217,9 @@ mod tests {
             let tokens_result = lexer::tokenize(input);
             assert!(tokens_result.is_ok());
             let tokens = tokens_result.unwrap();
-            let parser_result = parser::parse(&tokens);
-            assert!(parser_result.is_ok());
-            let cmake_module = parser_result.unwrap();
-            let folding_ranges = collect_folding_ranges(&cmake_module);
+            let (cmake_script, diags) = parser::parse(&tokens);
+            assert!(diags.is_empty());
+            let folding_ranges = collect_folding_ranges(&cmake_script);
             assert_eq!(folding_ranges.len(), 1);
             let folding_range = &folding_ranges[0];
             assert_eq!(folding_range.kind, Some(FoldingRangeKind::Region));
@@ -237,10 +233,9 @@ mod tests {
             let tokens_result = lexer::tokenize(input);
             assert!(tokens_result.is_ok());
             let tokens = tokens_result.unwrap();
-            let parser_result = parser::parse(&tokens);
-            assert!(parser_result.is_ok());
-            let cmake_module = parser_result.unwrap();
-            let folding_ranges = collect_folding_ranges(&cmake_module);
+            let (cmake_script, diags) = parser::parse(&tokens);
+            assert!(diags.is_empty());
+            let folding_ranges = collect_folding_ranges(&cmake_script);
             assert_eq!(folding_ranges.len(), 1);
             let folding_range = &folding_ranges[0];
             assert_eq!(folding_range.kind, Some(FoldingRangeKind::Region));
@@ -259,10 +254,9 @@ mod tests {
             let tokens_result = lexer::tokenize(input);
             assert!(tokens_result.is_ok());
             let tokens = tokens_result.unwrap();
-            let parser_result = parser::parse(&tokens);
-            assert!(parser_result.is_ok());
-            let cmake_module = parser_result.unwrap();
-            let folding_ranges = collect_folding_ranges(&cmake_module);
+            let (cmake_script, diags) = parser::parse(&tokens);
+            assert!(diags.is_empty());
+            let folding_ranges = collect_folding_ranges(&cmake_script);
             assert_eq!(folding_ranges.len(), 1);
             assert_eq!(folding_ranges[0].kind, Some(FoldingRangeKind::Comment));
         }

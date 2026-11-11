@@ -32,17 +32,17 @@ fn main() -> std::result::Result<(), Box<dyn Error + Sync + Send>> {
             }
 
             let tokens = tokenize_result.unwrap();
-            let parsr_result = parser::parse(&tokens);
-            if let Err(error) = &parsr_result {
-                eprintln!("{}", error);
-                std::process::exit(-1);
+            let (cmake_file, syntax_diags) = parser::parse(&tokens);
+            for diag in syntax_diags.iter() {
+                eprintln!("{}", diag);
             }
 
-            let cmake_module = parsr_result.unwrap();
-            if let Err(diagnostics) = sema::run_semantic_analysis(&cmake_module) {
-                for diagnostic in diagnostics.iter() {
-                    eprintln!("{}", diagnostic);
-                }
+            let sema_diags = sema::sema(&cmake_file);
+            for diag in sema_diags.iter() {
+                eprintln!("{}", diag);
+            }
+
+            if !syntax_diags.is_empty() || !sema_diags.is_empty() {
                 std::process::exit(-1);
             }
         }
