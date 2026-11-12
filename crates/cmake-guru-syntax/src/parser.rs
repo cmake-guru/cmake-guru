@@ -39,7 +39,7 @@ impl<'a> Parser<'a> {
                 self.push_token(token.to_owned());
             }
             _ => {
-                let message = format!("Expected command name, found `{:?}`", token.kind());
+                let message = format!("Expected command name, found `{}`", token.text());
                 self.report_diag(&message, token.loc());
 
                 self.push_token(token.to_owned());
@@ -98,7 +98,7 @@ impl<'a> Parser<'a> {
                     self.push_token(token.to_owned());
                 }
                 _ => {
-                    let message = format!("unexpected command argument `{:?}`", token);
+                    let message = format!("unexpected command argument `{}`", token.text());
                     self.report_diag(&message, token.loc());
 
                     self.push_token(token.to_owned());
@@ -148,6 +148,31 @@ mod tests {
     use super::*;
 
     #[test]
+    fn test_parse_empty_cmake_script() {
+        let input = "";
+        let lexer_result = tokenize(input);
+        assert!(lexer_result.is_ok());
+        let tokens = lexer_result.unwrap();
+        let (events, diags) = Parser::new(&tokens).parse();
+        assert!(diags.is_empty());
+        assert!(events.is_empty());
+    }
+
+    #[test]
+    fn test_parse_only_non_comment_token() {
+        let input = ";";
+        let lexer_result = tokenize(input);
+        assert!(lexer_result.is_ok());
+        let tokens = lexer_result.unwrap();
+        let (events, diags) = Parser::new(&tokens).parse();
+        assert_eq!(diags.len(), 1);
+        assert!(diags[0].message.eq("Expected command name, found `;`"));
+
+        assert_eq!(events.len(), 1);
+        assert!(matches!(events[0], Event::Token(_)));
+    }
+
+    #[test]
     fn test_parse_single_command() {
         let input = "command()";
         let lexer_result = tokenize(input);
@@ -156,5 +181,55 @@ mod tests {
         let (events, diags) = Parser::new(&tokens).parse();
         assert!(diags.is_empty());
         assert_eq!(events.len(), 4);
+        assert!(matches!(events[0], Event::StartCommand(_)));
+        assert!(matches!(events[1], Event::Token(_)));
+        assert!(matches!(events[2], Event::Token(_)));
+        assert!(matches!(events[3], Event::EndCommand));
+    }
+
+    #[test]
+    fn test_parse_token_then_valid_command() {
+        let input = "token command()";
+        let lexer_result = tokenize(input);
+        assert!(lexer_result.is_ok());
+        let tokens = lexer_result.unwrap();
+        let (events, diags) = Parser::new(&tokens).parse();
+        assert!(diags.len() == 1);
+        assert_eq!(events.len(), 6);
+
+        // token
+        assert!(matches!(events[0], Event::StartCommand(_)));
+        assert!(matches!(events[1], Event::EndCommand));
+
+        // command()
+        assert!(matches!(events[2], Event::StartCommand(_)));
+        assert!(matches!(events[3], Event::Token(_)));
+        assert!(matches!(events[4], Event::Token(_)));
+        assert!(matches!(events[5], Event::EndCommand));
+    }
+
+    #[test]
+    fn test_parse_token_then_valid_command_then_token() {
+        let input = "before command() after";
+        let lexer_result = tokenize(input);
+        assert!(lexer_result.is_ok());
+        let tokens = lexer_result.unwrap();
+        let (events, diags) = Parser::new(&tokens).parse();
+        assert!(diags.len() == 2);
+        assert_eq!(events.len(), 8);
+
+        // before
+        assert!(matches!(events[0], Event::StartCommand(_)));
+        assert!(matches!(events[1], Event::EndCommand));
+
+        // command()
+        assert!(matches!(events[2], Event::StartCommand(_)));
+        assert!(matches!(events[3], Event::Token(_)));
+        assert!(matches!(events[4], Event::Token(_)));
+        assert!(matches!(events[5], Event::EndCommand));
+
+        // after
+        assert!(matches!(events[6], Event::StartCommand(_)));
+        assert!(matches!(events[7], Event::EndCommand));
     }
 }
