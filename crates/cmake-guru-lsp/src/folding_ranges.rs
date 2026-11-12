@@ -65,7 +65,7 @@ fn collect_folding_ranges(cmake_module: &CmakeScript) -> Vec<FoldingRange> {
                 }
                 "endfunction" => {
                     if let Some(start_loc) = function_locs.pop() {
-                        let text_range = SourceLoc::range(start_loc.start, command.end_loc().end);
+                        let text_range = start_loc.cover(command.end_loc());
                         let kind = Some(FoldingRangeKind::Region);
                         let collapsed_text = Some("function".to_string());
                         folding.push(make_folding_range(text_range, kind, collapsed_text));
@@ -73,7 +73,7 @@ fn collect_folding_ranges(cmake_module: &CmakeScript) -> Vec<FoldingRange> {
                 }
                 "endmacro" => {
                     if let Some(start_loc) = macro_locs.pop() {
-                        let text_range = SourceLoc::range(start_loc.start, command.end_loc().end);
+                        let text_range = start_loc.cover(command.end_loc());
                         let kind = Some(FoldingRangeKind::Region);
                         let collapsed_text = Some("macro".to_string());
                         folding.push(make_folding_range(text_range, kind, collapsed_text));
@@ -81,7 +81,7 @@ fn collect_folding_ranges(cmake_module: &CmakeScript) -> Vec<FoldingRange> {
                 }
                 "endblock" => {
                     if let Some(start_loc) = block_locs.pop() {
-                        let text_range = SourceLoc::range(start_loc.start, command.end_loc().end);
+                        let text_range = start_loc.cover(command.end_loc());
                         let kind = Some(FoldingRangeKind::Region);
                         let collapsed_text = Some("block".to_string());
                         folding.push(make_folding_range(text_range, kind, collapsed_text));
@@ -89,7 +89,7 @@ fn collect_folding_ranges(cmake_module: &CmakeScript) -> Vec<FoldingRange> {
                 }
                 "endwhile" => {
                     if let Some(start_loc) = while_locs.pop() {
-                        let text_range = SourceLoc::range(start_loc.start, command.end_loc().end);
+                        let text_range = start_loc.cover(command.end_loc());
                         let kind = Some(FoldingRangeKind::Region);
                         let collapsed_text = Some("while(...)".to_string());
                         folding.push(make_folding_range(text_range, kind, collapsed_text));
@@ -97,7 +97,7 @@ fn collect_folding_ranges(cmake_module: &CmakeScript) -> Vec<FoldingRange> {
                 }
                 "endforeach" => {
                     if let Some(start_loc) = for_each_locs.pop() {
-                        let text_range = SourceLoc::range(start_loc.start, command.end_loc().end);
+                        let text_range = start_loc.cover(command.end_loc());
                         let kind = Some(FoldingRangeKind::Region);
                         let collapsed_text = Some("foreach(...)".to_string());
                         folding.push(make_folding_range(text_range, kind, collapsed_text));
@@ -105,7 +105,7 @@ fn collect_folding_ranges(cmake_module: &CmakeScript) -> Vec<FoldingRange> {
                 }
                 "endif" => {
                     if let Some(start_loc) = if_locs.pop() {
-                        let text_range = SourceLoc::range(start_loc.start, command.end_loc().end);
+                        let text_range = start_loc.cover(command.end_loc());
                         let kind = Some(FoldingRangeKind::Region);
                         let collapsed_text = Some("if(...)".to_string());
                         folding.push(make_folding_range(text_range, kind, collapsed_text));
@@ -131,10 +131,10 @@ fn make_folding_range(
     collapsed_text: Option<String>,
 ) -> FoldingRange {
     FoldingRange {
-        start_line: text_range.start.line,
-        start_character: Some(text_range.start.column),
-        end_line: text_range.end.line,
-        end_character: Some(text_range.end.column),
+        start_line: text_range.start().line(),
+        start_character: Some(text_range.start().column()),
+        end_line: text_range.end().line(),
+        end_character: Some(text_range.end().column()),
         kind,
         collapsed_text,
     }

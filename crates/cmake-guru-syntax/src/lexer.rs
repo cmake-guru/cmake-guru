@@ -150,7 +150,7 @@ impl<'a> Lexer<'a> {
         }
 
         if !terminated {
-            let loc = SourceLoc::position(start_loc.line, start_loc.column);
+            let loc = SourceLoc::from(start_loc);
             return Err(Diagnostic::new("unterminated bracket argument", loc));
         }
 
@@ -260,7 +260,7 @@ impl<'a> Lexer<'a> {
         }
 
         if !terminated {
-            let loc = SourceLoc::position(start_loc.line, start_loc.column);
+            let loc = SourceLoc::from(start_loc);
             return Err(Diagnostic::new("unterminated bracket comment", loc));
         }
 

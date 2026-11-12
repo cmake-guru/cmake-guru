@@ -1,3 +1,4 @@
+use std::cmp;
 use std::fmt;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -29,22 +30,39 @@ impl SyntaxKind {
 
 #[derive(Debug, Clone, Copy)]
 pub struct SourceLoc {
-    pub start: Position,
-    pub end: Position,
+    start: Position,
+    end: Position,
 }
 
 impl SourceLoc {
+    #[inline]
     pub fn range(start: Position, end: Position) -> SourceLoc {
         SourceLoc { start, end }
     }
 
-    pub fn position(line: u32, column: u32) -> Self {
-        let pos = Position::new(line, column);
-        SourceLoc { start: pos, end: pos }
+    pub fn start(&self) -> Position {
+        self.start
+    }
+
+    pub fn end(&self) -> Position {
+        self.end
+    }
+
+    pub fn cover(self, other: SourceLoc) -> SourceLoc {
+        let start = cmp::min(self.start(), other.start());
+        let end = cmp::max(self.end(), other.end());
+        SourceLoc::range(start, end)
     }
 
     pub fn is_one_line(&self) -> bool {
         self.start.line == self.end.line
+    }
+}
+
+impl From<Position> for SourceLoc {
+    #[inline]
+    fn from(value: Position) -> Self {
+        SourceLoc::range(value, value)
     }
 }
 
@@ -60,15 +78,23 @@ impl fmt::Display for SourceLoc {
     }
 }
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Position {
-    pub line: u32,
-    pub column: u32,
+    line: u32,
+    column: u32,
 }
 
 impl Position {
     pub fn new(line: u32, column: u32) -> Position {
         Position { line, column }
+    }
+
+    pub fn line(&self) -> u32 {
+        self.line
+    }
+
+    pub fn column(&self) -> u32 {
+        self.column
     }
 }
 
@@ -78,25 +104,11 @@ impl fmt::Display for Position {
     }
 }
 
-impl PartialEq<Position> for Position {
-    fn eq(&self, other: &Position) -> bool {
-        self.line == other.line && self.column == other.column
-    }
-}
-
 #[derive(Debug, Clone)]
 pub struct Token {
     kind: SyntaxKind,
     text: String,
     loc: SourceLoc,
-}
-
-impl std::ops::Deref for Token {
-    type Target = String;
-
-    fn deref(&self) -> &Self::Target {
-        &self.text
-    }
 }
 
 impl Token {

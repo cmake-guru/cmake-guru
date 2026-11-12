@@ -82,7 +82,7 @@ impl Argument {
             Argument::ParenArg(node_or_tokens) => {
                 let start = node_or_tokens[0].loc();
                 let end = node_or_tokens.last().unwrap().loc();
-                SourceLoc::range(start.start, end.end)
+                SourceLoc::range(start.start(), end.end())
             }
         }
     }
