@@ -4,8 +4,8 @@ use cmake_guru_syntax::diagnostic::Diagnostic;
 
 use crate::scope::ScopeContext;
 
-pub fn sema(module: &CmakeScript) -> Vec<Diagnostic> {
-    Sema::new(module).check_script()
+pub fn sema(script: &CmakeScript) -> Vec<Diagnostic> {
+    Sema::new(script).check_script()
 }
 
 pub(crate) struct Sema<'a> {
@@ -14,7 +14,7 @@ pub(crate) struct Sema<'a> {
 }
 
 impl<'a> Sema<'a> {
-    fn new(script: &'a CmakeScript) -> Self {
+    fn new(script: &'a CmakeScript) -> Sema<'a> {
         Sema { script, scope_context: ScopeContext::new() }
     }
 

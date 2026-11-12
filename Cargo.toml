@@ -11,12 +11,14 @@ members = [
     "crates/cmake-guru-syntax",
     "crates/cmake-guru-sema",
     "crates/cmake-guru-lsp",
+    "crates/cmake-guru-lint",
 ]
 resolver = "3"
 
 [dependencies]
 cmake-guru-syntax = { path = "crates/cmake-guru-syntax" }
 cmake-guru-sema = { path = "crates/cmake-guru-sema" }
+cmake-guru-lint = { path = "crates/cmake-guru-lint" }
 cmake-guru-lsp = { path = "crates/cmake-guru-lsp" }
 
 anyhow = "1.0.104"

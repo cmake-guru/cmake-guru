@@ -1,0 +1,9 @@
+[package]
+name = "cmake-guru-lint"
+authors = ["AmrDeveloper"]
+version = "0.1.0"
+edition = "2024"
+description = "Linter for CMake-Guru"
+
+[dependencies]
+cmake-guru-syntax = { path = "../cmake-guru-syntax" }

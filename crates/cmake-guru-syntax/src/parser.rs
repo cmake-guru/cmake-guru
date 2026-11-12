@@ -20,7 +20,7 @@ struct Parser<'a> {
 }
 
 impl<'a> Parser<'a> {
-    fn new(tokens: &'a [Token]) -> Self {
+    fn new(tokens: &'a [Token]) -> Parser<'a> {
         Self { tokens, pos: 0, events: Vec::default(), diags: Vec::default() }
     }
 

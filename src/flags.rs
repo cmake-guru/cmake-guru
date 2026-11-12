@@ -12,6 +12,10 @@ xflags::xflags! {
             required path: PathBuf
         }
 
+        cmd lint {
+            required path: PathBuf
+        }
+
         optional -h, --version
     }
 }
@@ -43,6 +47,7 @@ impl CmakeGuru {
 pub enum CmakeGuruCmd {
     LspServer(LspServer),
     Check(Check),
+    Lint(Lint),
 }
 
 #[derive(Debug)]
@@ -50,5 +55,10 @@ pub struct LspServer;
 
 #[derive(Debug)]
 pub struct Check {
+    pub path: PathBuf,
+}
+
+#[derive(Debug)]
+pub struct Lint {
     pub path: PathBuf,
 }

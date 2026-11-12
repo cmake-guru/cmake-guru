@@ -19,10 +19,18 @@ name = "cmake-guru"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "cmake-guru-lint",
  "cmake-guru-lsp",
  "cmake-guru-sema",
  "cmake-guru-syntax",
  "xflags",
+]
+
+[[package]]
+name = "cmake-guru-lint"
+version = "0.1.0"
+dependencies = [
+ "cmake-guru-syntax",
 ]
 
 [[package]]
