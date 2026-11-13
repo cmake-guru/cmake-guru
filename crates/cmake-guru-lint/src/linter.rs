@@ -19,7 +19,10 @@ impl<'a> Linter<'a> {
         let mut iter = self.script.commands().peekable();
         while let Some(current) = iter.next() {
             let next = iter.peek();
+            let name_lowercase = current.name().text().to_lowercase();
+
             self.check_commands_on_same_line(current, next, &mut diagnostics);
+            self.check_non_target_directives(current, &name_lowercase, &mut diagnostics);
         }
         diagnostics
     }
