@@ -2,7 +2,9 @@
 name = "cmake-guru-syntax"
 authors = ["AmrDeveloper"]
 version = "0.1.0"
-edition = "2024"
 description = "AST & Parser for CMake-Guru"
+repository = "https://github.com/cmake-guru/cmake-guru/tree/master/crates/cmake-guru-syntax"
+license = "MIT"
+edition = "2024"
 
 [dependencies]

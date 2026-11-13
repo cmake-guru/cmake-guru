@@ -2,9 +2,10 @@
 name = "cmake-guru"
 authors = ["AmrDeveloper"]
 version = "0.1.0"
-edition = "2024"
 repository = "https://github.com/cmake-guru/cmake-guru"
 description = "A CMakelist extendable analyzer"
+license = "MIT"
+edition = "2024"
 
 [workspace]
 members = [

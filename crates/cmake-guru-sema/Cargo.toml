@@ -2,8 +2,10 @@
 name = "cmake-guru-sema"
 authors = ["AmrDeveloper"]
 version = "0.1.0"
-edition = "2024"
 description = "Semantic analysis for CMake-Guru"
+repository = "https://github.com/cmake-guru/cmake-guru/tree/master/crates/cmake-guru-sema"
+license = "MIT"
+edition = "2024"
 
 [dependencies]
 cmake-guru-syntax = { path = "../cmake-guru-syntax" }
