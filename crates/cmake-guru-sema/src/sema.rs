@@ -54,6 +54,9 @@ impl<'a> Sema<'a> {
             "cmake_parse_arguments" => {
                 self.check_cmake_parse_arguments_command(command, diagnostics)
             }
+            "cmake_minimum_required" => {
+                self.check_cmake_minimum_required_command(command, diagnostics)
+            }
 
             // Project commands
             "project" => self.check_project_command(command, diagnostics),
