@@ -23,7 +23,7 @@ pub struct SourceLoc {
 
 impl SourceLoc {
     #[inline]
-    pub fn range(start: Position, end: Position) -> SourceLoc {
+    pub fn new(start: Position, end: Position) -> SourceLoc {
         SourceLoc { start, end }
     }
 
@@ -38,7 +38,7 @@ impl SourceLoc {
     pub fn cover(self, other: SourceLoc) -> SourceLoc {
         let start = cmp::min(self.start(), other.start());
         let end = cmp::max(self.end(), other.end());
-        SourceLoc::range(start, end)
+        SourceLoc::new(start, end)
     }
 
     pub fn is_one_line(&self) -> bool {
@@ -49,7 +49,7 @@ impl SourceLoc {
 impl From<Position> for SourceLoc {
     #[inline]
     fn from(value: Position) -> Self {
-        SourceLoc::range(value, value)
+        SourceLoc::new(value, value)
     }
 }
 

@@ -112,12 +112,12 @@ impl<'a> Lexer<'a> {
 
         if !terminated {
             let end_pos = self.current_position();
-            let loc = SourceLoc::range(start_pos, end_pos);
+            let loc = SourceLoc::new(start_pos, end_pos);
             return Err(Diagnostic::new("unterminated quoted argument", loc));
         }
 
         let end_pos = self.current_position();
-        let loc = SourceLoc::range(start_pos, end_pos);
+        let loc = SourceLoc::new(start_pos, end_pos);
         let text = self.pattern[offset_start + 1..offset_end].to_string();
         Ok(Token::new(SyntaxKind::QuotedArgument, text, loc))
     }
@@ -155,7 +155,7 @@ impl<'a> Lexer<'a> {
         }
 
         let end_loc = self.current_position();
-        let loc = SourceLoc::range(start_loc, end_loc);
+        let loc = SourceLoc::new(start_loc, end_loc);
         let text = self.pattern[offset_start..offset_end].to_string();
         let kind = SyntaxKind::BracketArgument;
         Ok(Token::new(kind, text, loc))
@@ -196,7 +196,7 @@ impl<'a> Lexer<'a> {
         let kind =
             if is_identifier { SyntaxKind::Identifier } else { SyntaxKind::UnqoutedArgument };
         let end_loc = self.current_position();
-        let loc = SourceLoc::range(start_loc, end_loc);
+        let loc = SourceLoc::new(start_loc, end_loc);
         Ok(Token::new(kind, text, loc))
     }
 
@@ -234,7 +234,7 @@ impl<'a> Lexer<'a> {
             }
         }
         let end_loc = self.current_position();
-        let loc = SourceLoc::range(start_loc, end_loc);
+        let loc = SourceLoc::new(start_loc, end_loc);
         let text = self.pattern[start_offset..end_offset].to_string();
         Ok(Token::new(SyntaxKind::LineComment, text, loc))
     }
@@ -265,7 +265,7 @@ impl<'a> Lexer<'a> {
         }
 
         let end_loc = self.current_position();
-        let loc = SourceLoc::range(start_loc, end_loc);
+        let loc = SourceLoc::new(start_loc, end_loc);
         let text = self.pattern[start_offset..end_offset].to_string();
         Ok(Token::new(SyntaxKind::BracketComment, text, loc))
     }
@@ -378,7 +378,7 @@ impl<'a> Lexer<'a> {
     }
 
     fn current_loc(&self) -> SourceLoc {
-        SourceLoc::range(self.current_position(), self.current_position())
+        SourceLoc::new(self.current_position(), self.current_position())
     }
 }
 
@@ -538,7 +538,7 @@ mod tests {
 
             let source_loc = tokens[0].loc();
             let input_len = input.len() as u32;
-            let expected_loc = SourceLoc::range(Position::new(0, 0), Position::new(0, input_len));
+            let expected_loc = SourceLoc::new(Position::new(0, 0), Position::new(0, input_len));
             assert_eq!(source_loc, expected_loc)
         }
     }
