@@ -21,7 +21,11 @@ impl<'a> Linter<'a> {
             let next = iter.peek();
             let name_lowercase = current.name().text().to_lowercase();
 
-            self.check_commands_on_same_line(current, next, &mut diagnostics);
+            if let Some(next_command) = next {
+                self.check_commands_on_same_line(current, next_command, &mut diagnostics);
+                self.check_empty_blocks(current, next_command, &mut diagnostics);
+            }
+
             self.check_non_target_directives(current, &name_lowercase, &mut diagnostics);
         }
         diagnostics

@@ -7,17 +7,15 @@ impl<'a> Linter<'a> {
     pub(crate) fn check_commands_on_same_line(
         &self,
         command: &Command,
-        next: Option<&&Command>,
+        next: &Command,
         diagnostics: &mut Vec<Diagnostic>,
     ) {
-        if let Some(next_command) = next {
-            let first_line = command.start_loc().start().line();
-            let next_line = next_command.end_loc().start().line();
-            if first_line == next_line {
-                let loc = command.start_loc().cover(next_command.end_loc());
-                let message = "Multiple commands on a single line";
-                diagnostics.push(Diagnostic::new(message, loc));
-            }
+        let first_line = command.start_loc().start().line();
+        let next_line = next.end_loc().start().line();
+        if first_line == next_line {
+            let loc = command.start_loc().cover(next.end_loc());
+            let message = "Multiple commands on a single line";
+            diagnostics.push(Diagnostic::new(message, loc));
         }
     }
 }
