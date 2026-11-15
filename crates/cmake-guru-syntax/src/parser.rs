@@ -75,7 +75,8 @@ impl<'a> Parser<'a> {
             match token.kind() {
                 SyntaxKind::Identifier
                 | SyntaxKind::QuotedArgument
-                | SyntaxKind::UnqoutedArgument => {
+                | SyntaxKind::UnqoutedArgument
+                | SyntaxKind::BracketArgument => {
                     self.events.push(Event::SingleArg(token.to_owned()));
                     self.pos += 1;
                 }
