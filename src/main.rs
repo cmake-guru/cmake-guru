@@ -25,22 +25,22 @@ fn main() -> std::result::Result<(), Box<dyn Error + Sync + Send>> {
                 std::process::exit(-1);
             }
 
-            let content = fs::read_to_string(file_path)?;
+            let content = fs::read_to_string(&file_path)?;
             let tokenize_result = lexer::tokenize(&content);
-            if let Err(error) = &tokenize_result {
-                eprintln!("{}", error);
+            if let Err(diag) = &tokenize_result {
+                eprintln!("{}:{}", file_path.file_name().unwrap().display(), diag);
                 std::process::exit(-1);
             }
 
             let tokens = tokenize_result.unwrap();
             let (cmake_file, syntax_diags) = parser::parse(&tokens);
             for diag in syntax_diags.iter() {
-                eprintln!("{}", diag);
+                eprintln!("{}:{}", file_path.file_name().unwrap().display(), diag);
             }
 
             let sema_diags = sema::sema(&cmake_file);
             for diag in sema_diags.iter() {
-                eprintln!("{}", diag);
+                eprintln!("{}:{}", file_path.file_name().unwrap().display(), diag);
             }
 
             if !syntax_diags.is_empty() || !sema_diags.is_empty() {
@@ -54,22 +54,22 @@ fn main() -> std::result::Result<(), Box<dyn Error + Sync + Send>> {
                 std::process::exit(-1);
             }
 
-            let content = fs::read_to_string(file_path)?;
+            let content = fs::read_to_string(&file_path)?;
             let tokenize_result = lexer::tokenize(&content);
-            if let Err(error) = &tokenize_result {
-                eprintln!("{}", error);
+            if let Err(diag) = &tokenize_result {
+                eprintln!("{}:{}", file_path.file_name().unwrap().display(), diag);
                 std::process::exit(-1);
             }
 
             let tokens = tokenize_result.unwrap();
             let (cmake_file, syntax_diags) = parser::parse(&tokens);
             for diag in syntax_diags.iter() {
-                eprintln!("{}", diag);
+                eprintln!("{}:{}", file_path.file_name().unwrap().display(), diag);
             }
 
             let lint_diags = linter::lint(&cmake_file);
             for diag in lint_diags.iter() {
-                eprintln!("{}", diag);
+                eprintln!("{}:{}", file_path.file_name().unwrap().display(), diag);
             }
 
             if !syntax_diags.is_empty() || !lint_diags.is_empty() {
