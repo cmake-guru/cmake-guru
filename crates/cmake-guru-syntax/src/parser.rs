@@ -70,7 +70,7 @@ impl<'a> Parser<'a> {
     }
 
     fn parse_arguments_or_tokens(&mut self) {
-        while !self.is(SyntaxKind::CloseParen) {
+        while !self.is_eof() && !self.is(SyntaxKind::CloseParen) {
             let token = &self.tokens[self.pos];
             match token.kind() {
                 SyntaxKind::Identifier
@@ -84,7 +84,7 @@ impl<'a> Parser<'a> {
                     self.events.push(Event::ParenArgStart);
                     self.push_token(token.to_owned());
 
-                    while !self.is(SyntaxKind::CloseParen) {
+                    while !self.is_eof() && !self.is(SyntaxKind::CloseParen) {
                         self.parse_arguments_or_tokens();
                     }
 
