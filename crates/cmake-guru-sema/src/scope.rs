@@ -74,8 +74,4 @@ impl ScopeContext {
             .find(|&kind| matches!(kind.0, ScopeKind::While | ScopeKind::Foreach))
             .is_some()
     }
-
-    pub(crate) fn is_file_scope(&self) -> bool {
-        self.scopes.is_empty()
-    }
 }

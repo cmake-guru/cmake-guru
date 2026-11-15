@@ -36,14 +36,6 @@ impl<'a> Sema<'a> {
 
             // Check scope close command
             if command_name == scope_kind.close_command_name() {
-                // If the enclosing command is called in global scope.
-                if self.scope_context.is_file_scope() {
-                    let message =
-                        format!("Calling `{}()` in global scope", scope_kind.close_command_name(),);
-                    diagnostics.push(Diagnostic::new(&message, command.name().loc()));
-                    return;
-                }
-
                 if !self.scope_context.has_enclosing_kind(*scope_kind) {
                     let message = format!(
                         "Calling `{}()` command outside direct inclosing {} command",
