@@ -15,19 +15,6 @@ pub enum SyntaxKind {
     BracketComment,
 }
 
-impl SyntaxKind {
-    pub fn is_argument(&self) -> bool {
-        matches!(
-            self,
-            SyntaxKind::Identifier | SyntaxKind::QuotedArgument | SyntaxKind::UnqoutedArgument
-        )
-    }
-
-    pub fn is_comment(&self) -> bool {
-        matches!(self, SyntaxKind::LineComment | SyntaxKind::BracketComment)
-    }
-}
-
 #[derive(Debug, Clone, Copy)]
 pub struct SourceLoc {
     start: Position,
@@ -74,7 +61,11 @@ impl PartialEq<SourceLoc> for SourceLoc {
 
 impl fmt::Display for SourceLoc {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        write!(f, "{}:{}", self.start, self.end)
+        if self.start == self.end {
+            write!(f, "{}", self.start)
+        } else {
+            write!(f, "{}:{}", self.start, self.end)
+        }
     }
 }
 
