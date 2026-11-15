@@ -15,20 +15,15 @@ impl<'a> Sema<'a> {
         let command_name = command_name_lowercase.as_str();
 
         // Check that `else` and `elseif` commands are called in IF ... ENDIF structure
-        if matches!(command_name, "else" | "elseif") {
-            // Check that close command must have 0 argument
-            if let Err(diagnostic) = check_command_args_count(command, 0) {
-                diagnostics.push(diagnostic);
-            }
-
-            if !self.scope_context.has_enclosing_kind(ScopeKind::If) {
-                let message = format!(
-                    "An `{}` command was found outside of a proper IF ENDIF structure",
-                    command_name,
-                );
-                diagnostics.push(Diagnostic::new(&message, command.name().loc()));
-                return;
-            }
+        if matches!(command_name, "else" | "elseif")
+            && !self.scope_context.has_enclosing_kind(ScopeKind::If)
+        {
+            let message = format!(
+                "An `{}` command was found outside of a proper IF ENDIF structure",
+                command_name,
+            );
+            diagnostics.push(Diagnostic::new(&message, command.name().loc()));
+            return;
         }
 
         // Check pairs of open and close scope commands
@@ -41,11 +36,6 @@ impl<'a> Sema<'a> {
 
             // Check scope close command
             if command_name == scope_kind.close_command_name() {
-                // Check that close command must have 0 argument
-                if let Err(diagnostic) = check_command_args_count(command, 0) {
-                    diagnostics.push(diagnostic);
-                }
-
                 // If the enclosing command is called in global scope.
                 if self.scope_context.is_file_scope() {
                     let message =
@@ -87,8 +77,13 @@ impl<'a> Sema<'a> {
         diagnostics: &mut Vec<Diagnostic>,
     ) {
         // Check that break and continue command called with 0 actual arguments (comments ignored)
-        if let Err(diagnostic) = check_command_args_count(command, 0) {
-            diagnostics.push(diagnostic);
+        let argc = command.arguments().count();
+        if argc != 0 {
+            let message = format!(
+                "The `{}` command does not accept any arguments",
+                command.name().text().to_uppercase()
+            );
+            diagnostics.push(Diagnostic::new(&message, command.name().loc()));
         }
 
         // Check that break and continue statements are used inside a loop scope
@@ -98,20 +93,6 @@ impl<'a> Sema<'a> {
             diagnostics.push(diag);
         }
     }
-}
-
-fn check_command_args_count(command: &Command, expectec_count: usize) -> Result<(), Diagnostic> {
-    let actual_count = command.arguments().count();
-    if actual_count != expectec_count {
-        let message = format!(
-            "`{}` command expects `{}` args, but found `{}`",
-            command.name().text(),
-            expectec_count,
-            actual_count
-        );
-        return Err(Diagnostic::new(&message, command.name().loc()));
-    }
-    Ok(())
 }
 
 #[cfg(test)]
@@ -153,30 +134,6 @@ mod tests {
     }
 
     #[test]
-    fn test_invalid_argument_count_for_close_command() {
-        let inputs = vec![
-            "endfunction(1)",
-            "endblock(1)",
-            "endmacro(1)",
-            "endif(1)",
-            "endwhile(1)",
-            "endforeach(1)",
-            "else(1)",
-            "elseif(1)",
-        ];
-        for input in inputs {
-            let tokens_result = lexer::tokenize(input);
-            assert!(tokens_result.is_ok());
-            let tokens = tokens_result.unwrap();
-            let (cmake_script, syntax_diags) = parser::parse(&tokens);
-            assert!(syntax_diags.is_empty());
-            let sema_diags = sema::sema(&cmake_script);
-            let expected_message = "command expects `0` args, but found `1`";
-            assert!(sema_diags[0].message.contains(expected_message));
-        }
-    }
-
-    #[test]
     fn test_invalid_break_and_continue_outside_loop() {
         let inputs = vec!["continue()", "break()"];
         for input in inputs {
@@ -202,7 +159,7 @@ mod tests {
             assert!(syntax_diags.is_empty());
             let sema_diags = sema::sema(&cmake_script);
             assert_eq!(sema_diags.len(), 2);
-            let expected_message = "command expects `0` args, but found `1`";
+            let expected_message = "command does not accept any arguments";
             assert!(sema_diags[0].message.contains(expected_message));
         }
     }
