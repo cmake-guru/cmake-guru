@@ -17,16 +17,20 @@ impl<'a> Linter<'a> {
     fn lint_script(&mut self) -> Vec<Diagnostic> {
         let mut diagnostics = vec![];
         let mut iter = self.script.commands().peekable();
-        while let Some(current) = iter.next() {
+        while let Some(current_command) = iter.next() {
             let next = iter.peek();
-            let name_lowercase = current.name().text().to_lowercase();
+            let name_lowercase = current_command.name().text().to_lowercase();
 
             if let Some(next_command) = next {
-                self.check_commands_on_same_line(current, next_command, &mut diagnostics);
-                self.check_empty_blocks(current, next_command, &mut diagnostics);
+                self.check_commands_on_same_line(current_command, next_command, &mut diagnostics);
+                self.check_empty_blocks(current_command, next_command, &mut diagnostics);
             }
 
-            self.check_non_target_directives(current, &name_lowercase, &mut diagnostics);
+            if name_lowercase.as_str() == "set" {
+                self.check_set_command(current_command, &mut diagnostics)
+            }
+
+            self.check_non_target_directives(current_command, &name_lowercase, &mut diagnostics);
         }
         diagnostics
     }
