@@ -299,12 +299,12 @@ impl<'a> Lexer<'a> {
     fn is_corresponding_bracket_close(&mut self, equsls_count: usize) -> bool {
         let save_point = self.chars.clone();
         if self.chars.next_if(|&(_, ch)| ch == ']').is_some() {
-            let mut actual_zeros_count = 0;
+            let mut actual_equalss_count = 0;
             while self.chars.next_if(|(_, c)| '='.eq(c)).is_some() {
-                actual_zeros_count += 1;
+                actual_equalss_count += 1;
             }
 
-            if actual_zeros_count != equsls_count {
+            if actual_equalss_count != equsls_count {
                 self.chars = save_point;
                 return false;
             }
@@ -340,7 +340,6 @@ impl<'a> Lexer<'a> {
         if let Some(&(_, ch)) = self.chars.peek() {
             if ch == '\\' {
                 self.next_char();
-                self.next_char();
 
                 if let Some(&(_, next)) = self.chars.peek() {
                     // escape_identity  ::= '\' <match '[^A-Za-z0-9;]'>
@@ -348,12 +347,12 @@ impl<'a> Lexer<'a> {
                     // escape_semicolon ::= '\;
                     if !next.is_alphanumeric() || matches!(next, 't' | 'c' | 'n' | ';') {
                         self.next_char();
-                        return (true, 3);
+                        return (true, ch.len_utf8() + next.len_utf8());
                     }
                 }
 
                 // escape_identity  ::= '\' <match '[^A-Za-z0-9;]'>
-                return (true, 2);
+                return (true, ch.len_utf8());
             }
 
             if self.is_unqouted_char(ch) {
@@ -461,6 +460,7 @@ mod tests {
             "Hello😅",
             "😅",
             "Start😅Then😅Then😅End",
+            "\\😅",
         ];
         for input in inputs {
             let lexer_result = tokenize(input);
