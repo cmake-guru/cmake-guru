@@ -23,19 +23,6 @@ impl<'a> Lexer<'a> {
         Lexer { pattern, chars: pattern.char_indices().peekable(), line: 0, column: 0 }
     }
 
-    fn next_char(&mut self) -> Option<(usize, char)> {
-        let next = self.chars.next();
-        if let Some((_, ch)) = next {
-            if ch == '\n' {
-                self.line += 1;
-                self.column = 0;
-            } else {
-                self.column += 1;
-            }
-        }
-        next
-    }
-
     fn tokenize(&mut self) -> Result<Vec<Token>, Diagnostic> {
         let mut tokens: Vec<Token> = vec![];
         while let Some(&(_, c)) = self.chars.peek() {
@@ -81,6 +68,19 @@ impl<'a> Lexer<'a> {
             }
         }
         Ok(tokens)
+    }
+
+    fn next_char(&mut self) -> Option<(usize, char)> {
+        let next = self.chars.next();
+        if let Some((_, ch)) = next {
+            if ch == '\n' {
+                self.line += 1;
+                self.column = 0;
+            } else {
+                self.column += ch.len_utf8() as u32;
+            }
+        }
+        next
     }
 
     fn consume_quoted_argument(&mut self) -> Result<Token, Diagnostic> {
@@ -358,7 +358,7 @@ impl<'a> Lexer<'a> {
 
             if self.is_unqouted_char(ch) {
                 self.next_char();
-                return (true, 1);
+                return (true, ch.len_utf8());
             }
         }
 
@@ -458,6 +458,9 @@ mod tests {
             "Escaped\\/Slash",
             "Escaped\\\\Backslash",
             "This;Divides;Into;Multiple;Arguments",
+            "Hello😅",
+            "😅",
+            "Start😅Then😅Then😅End",
         ];
         for input in inputs {
             let lexer_result = tokenize(input);
