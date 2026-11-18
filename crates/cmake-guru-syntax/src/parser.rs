@@ -52,6 +52,13 @@ impl<'a> Parser<'a> {
         self.events.push(Event::StartCommand(command.to_owned()));
         self.pos += 1;
 
+        // Report and recover when comment is between command name and open paren
+        if self.is(SyntaxKind::LineComment) || self.is(SyntaxKind::BracketComment) {
+            let message = "Comments are not allowed between command name and `(`";
+            self.report_diag(message, command.offset());
+            self.pos += 1;
+        }
+
         if !self.expect(SyntaxKind::OpenParen) {
             self.report_diag("Expects `(` after command name", command.offset());
             self.events.push(Event::EndCommand);
@@ -61,7 +68,7 @@ impl<'a> Parser<'a> {
         self.parse_arguments_or_tokens();
 
         if !self.expect(SyntaxKind::CloseParen) {
-            self.report_diag("Expects `)` at end of command invokcation", command.offset());
+            self.report_diag("Expects `)` at end of command invocation", command.offset());
             self.events.push(Event::EndCommand);
             return;
         }
@@ -109,6 +116,7 @@ impl<'a> Parser<'a> {
         }
     }
 
+    #[inline]
     fn expect(&mut self, kind: SyntaxKind) -> bool {
         if let Some(token) = self.tokens.get(self.pos) {
             if token.kind() == kind {
@@ -120,6 +128,7 @@ impl<'a> Parser<'a> {
         false
     }
 
+    #[inline]
     fn is(&mut self, kind: SyntaxKind) -> bool {
         if let Some(token) = self.tokens.get(self.pos) {
             return token.kind() == kind;
@@ -127,6 +136,7 @@ impl<'a> Parser<'a> {
         false
     }
 
+    #[inline]
     fn push_token(&mut self, token: Token) {
         self.events.push(Event::Token(token));
         self.pos += 1;
@@ -145,10 +155,11 @@ impl<'a> Parser<'a> {
 
 #[cfg(test)]
 mod tests {
+
     use crate::parse_cmake_text;
 
     #[test]
-    fn test_parse_empty_cmake_script() {
+    fn test_empty_cmake_script() {
         let input = "";
         let (cmake_script, diags) = parse_cmake_text(&input);
         assert!(diags.is_empty());
@@ -156,7 +167,7 @@ mod tests {
     }
 
     #[test]
-    fn test_parse_only_non_comment_token() {
+    fn test_only_non_comment_token() {
         let input = ";";
         let (_, diags) = parse_cmake_text(&input);
         assert_eq!(diags.len(), 1);
@@ -164,24 +175,50 @@ mod tests {
     }
 
     #[test]
-    fn test_parse_single_command() {
+    fn test_valid_single_command() {
         let input = "command()";
         let (_, diags) = parse_cmake_text(&input);
         assert!(diags.is_empty());
     }
 
     #[test]
-    fn test_parse_token_then_valid_command() {
+    fn test_command_with_comment_before_open_paren() {
+        let inputs = vec!["command #[[Comment]] ()", "command \n # comment \n ()"];
+        for input in inputs {
+            let (_cmake_script, diags) = parse_cmake_text(&input);
+            assert_eq!(diags.len(), 1);
+            assert_eq!(diags[0].message, "Comments are not allowed between command name and `(`");
+        }
+    }
+
+    #[test]
+    fn test_command_missing_open_paren() {
+        let input = "command";
+        let (_cmake_script, diags) = parse_cmake_text(&input);
+        assert_eq!(diags.len(), 1);
+        assert_eq!(diags[0].message, "Expects `(` after command name")
+    }
+
+    #[test]
+    fn test_command_missing_close_paren() {
+        let input = "command(";
+        let (_cmake_script, diags) = parse_cmake_text(&input);
+        assert_eq!(diags.len(), 1);
+        assert_eq!(diags[0].message, "Expects `)` at end of command invocation")
+    }
+
+    #[test]
+    fn test_token_then_valid_command() {
         let input = "token command()";
-        let (_, diags) = parse_cmake_text(&input);
+        let (_cmake_script, diags) = parse_cmake_text(&input);
         assert_eq!(diags.len(), 1);
         assert!(diags[0].message.contains("Expects `(` after command name"))
     }
 
     #[test]
-    fn test_parse_token_then_valid_command_then_token() {
+    fn test_token_then_valid_command_then_token() {
         let input = "before command() after";
-        let (_, diags) = parse_cmake_text(&input);
+        let (_cmake_script, diags) = parse_cmake_text(&input);
         assert_eq!(diags.len(), 2);
         assert!(diags[0].message.contains("Expects `(` after command name"));
         assert!(diags[1].message.contains("Expects `(` after command name"));
