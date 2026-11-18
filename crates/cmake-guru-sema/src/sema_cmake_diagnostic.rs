@@ -54,6 +54,8 @@ mod tests {
 
     use crate::sema;
     use cmake_guru_syntax::parse_cmake_text;
+    use pretty_assertions::assert_eq;
+    use pretty_assertions::assert_str_eq;
 
     #[test]
     fn test_invalid_cmake_diagnostic_commands_with_no_args() {
@@ -61,14 +63,14 @@ mod tests {
         let actual_argc = vec![0];
         for (index, input) in inputs.iter().enumerate() {
             let (cmake_script, diags) = parse_cmake_text(&input);
-            assert!(diags.is_empty());
+            assert_eq!(diags.len(), 0);
             let sema_diags = sema::sema(&cmake_script);
             assert_eq!(sema_diags.len(), 1);
             let expected_message = format!(
                 "`cmake_diagnostic` expects at least `1` argument, got `{}`",
                 actual_argc[index]
             );
-            assert!(sema_diags[0].message.contains(&expected_message));
+            assert_str_eq!(sema_diags[0].message, expected_message);
         }
     }
 
@@ -77,7 +79,7 @@ mod tests {
         let inputs = vec!["cmake_diagnostic(A)", "cmake_diagnostic(B)", "cmake_diagnostic((POP))"];
         for input in inputs {
             let (cmake_script, diags) = parse_cmake_text(&input);
-            assert!(diags.is_empty());
+            assert_eq!(diags.len(), 0);
             let sema_diags = sema::sema(&cmake_script);
             assert_eq!(sema_diags.len(), 1);
             assert!(sema_diags[0].message.contains("unexpected first argument"));
@@ -89,7 +91,7 @@ mod tests {
         let inputs = vec!["cmake_diagnostic(PUSH 1)", "cmake_diagnostic(POP 1)"];
         for input in inputs {
             let (cmake_script, diags) = parse_cmake_text(&input);
-            assert!(diags.is_empty());
+            assert_eq!(diags.len(), 0);
             let sema_diags = sema::sema(&cmake_script);
             assert_eq!(sema_diags.len(), 1);
             assert!(sema_diags[0].message.contains("expect no addtional arguments other than the"));

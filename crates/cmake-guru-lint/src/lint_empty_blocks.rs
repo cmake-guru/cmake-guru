@@ -35,6 +35,8 @@ mod tests {
     use crate::linter;
     use cmake_guru_syntax::parse_cmake_text;
     use line_index::LineIndex;
+    use pretty_assertions::assert_eq;
+    use pretty_assertions::assert_str_eq;
 
     #[test]
     fn test_lint_empty_blocks() {
@@ -50,11 +52,11 @@ mod tests {
         for (index, input) in inputs.iter().enumerate() {
             let line_index = LineIndex::new(*input);
             let (cmake_script, diags) = parse_cmake_text(&input);
-            assert!(diags.is_empty());
+            assert_eq!(diags.len(), 0);
             let lint_diags = linter::lint(&cmake_script, &line_index);
             assert_eq!(lint_diags.len(), 1);
             let message = format!("`{}` command with empty body", kinds[index]);
-            assert!(lint_diags[0].message.eq(&message));
+            assert_str_eq!(lint_diags[0].message, message);
         }
     }
 }

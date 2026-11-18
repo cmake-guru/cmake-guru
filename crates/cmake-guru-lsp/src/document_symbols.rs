@@ -85,6 +85,7 @@ mod tests {
 
     use super::*;
     use cmake_guru_syntax::parse_cmake_text;
+    use pretty_assertions::assert_eq;
 
     #[test]
     fn test_document_symbols() {
@@ -94,7 +95,7 @@ mod tests {
         for (index, input) in inputs.iter().enumerate() {
             let line_index = LineIndex::new(*input);
             let (cmake_script, diags) = parse_cmake_text(&input);
-            assert!(diags.is_empty());
+            assert_eq!(diags.len(), 0);
             let symbols = collect_document_symbols(&cmake_script, &line_index);
             assert_eq!(symbols.len(), expected_symbols_count[index]);
         }

@@ -42,17 +42,19 @@ mod tests {
 
     use crate::sema;
     use cmake_guru_syntax::parse_cmake_text;
+    use pretty_assertions::assert_eq;
+    use pretty_assertions::assert_str_eq;
 
     #[test]
     fn test_invalid_enable_testing_arguments() {
         let inputs = vec!["cmake_minimum_required()", "cmake_minimum_required(VERSION)"];
         for input in inputs {
             let (cmake_script, diags) = parse_cmake_text(&input);
-            assert!(diags.is_empty());
+            assert_eq!(diags.len(), 0);
             let sema_diags = sema::sema(&cmake_script);
             assert_eq!(sema_diags.len(), 1);
             let message = "`cmake_minimum_required` expects at least `2` argument";
-            assert!(sema_diags[0].message.contains(message));
+            assert_str_eq!(sema_diags[0].message, message);
         }
     }
 
@@ -65,7 +67,7 @@ mod tests {
         ];
         for input in inputs {
             let (cmake_script, diags) = parse_cmake_text(&input);
-            assert!(diags.is_empty());
+            assert_eq!(diags.len(), 0);
             let sema_diags = sema::sema(&cmake_script);
             assert_eq!(sema_diags.len(), 1);
             let message = "exepct `VERSION` as first subcommand";

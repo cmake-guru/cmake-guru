@@ -18,16 +18,18 @@ mod tests {
 
     use crate::sema;
     use cmake_guru_syntax::parse_cmake_text;
+    use pretty_assertions::assert_eq;
+    use pretty_assertions::assert_str_eq;
 
     #[test]
     fn test_invalid_macro_command() {
         let inputs = vec!["macro() endmacro()"];
         for input in inputs {
             let (cmake_script, diags) = parse_cmake_text(&input);
-            assert!(diags.is_empty());
+            assert_eq!(diags.len(), 0);
             let sema_diags = sema::sema(&cmake_script);
             assert_eq!(sema_diags.len(), 1);
-            assert!(sema_diags[0].message.contains("macro is defined without a name"));
+            assert_str_eq!(sema_diags[0].message, "macro is defined without a name");
         }
     }
 }

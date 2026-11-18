@@ -309,13 +309,15 @@ impl<'a> Lexer<'a> {
 mod tests {
 
     use super::*;
+    use pretty_assertions::assert_eq;
+    use pretty_assertions::assert_str_eq;
 
     #[test]
     fn test_empty_input() {
         let input = "";
         let (tokens, diags) = tokenize(input);
-        assert!(diags.is_empty());
-        assert!(tokens.is_empty());
+        assert_eq!(diags.len(), 0);
+        assert_eq!(tokens.len(), 0);
     }
 
     #[test]
@@ -323,7 +325,7 @@ mod tests {
         let inputs = vec!["include", "add_custom_target", "DEFINED", "COMMAND", "add_dependencies"];
         for input in inputs {
             let (tokens, diags) = tokenize(input);
-            assert!(diags.is_empty());
+            assert_eq!(diags.len(), 0);
             assert_eq!(tokens.len(), 1);
             assert_eq!(tokens[0].kind(), SyntaxKind::Identifier);
             assert_eq!(tokens[0].text(), input);
@@ -335,7 +337,7 @@ mod tests {
         let inputs = vec!["\"${options}\"", "\"ld.lld\"", "\"clang\""];
         for input in inputs {
             let (tokens, diags) = tokenize(input);
-            assert!(diags.is_empty());
+            assert_eq!(diags.len(), 0);
             assert_eq!(tokens.len(), 1);
             assert_eq!(tokens[0].kind(), SyntaxKind::QuotedArgument);
         }
@@ -395,7 +397,7 @@ mod tests {
         ];
         for input in inputs {
             let (tokens, diags) = tokenize(input);
-            assert!(diags.is_empty());
+            assert_eq!(diags.len(), 0);
             assert_eq!(tokens.len(), 1);
             assert_eq!(tokens[0].kind(), SyntaxKind::UnqoutedArgument);
             assert_eq!(tokens[0].text(), input);
@@ -415,7 +417,7 @@ mod tests {
         ];
         for input in inputs {
             let (tokens, diags) = tokenize(input);
-            assert!(diags.is_empty());
+            assert_eq!(diags.len(), 0);
             assert_eq!(tokens.len(), 1);
             assert_eq!(tokens[0].kind(), SyntaxKind::BracketArgument);
         }
@@ -433,7 +435,7 @@ mod tests {
         ];
         for input in inputs {
             let (tokens, diags) = tokenize(input);
-            assert!(diags.is_empty());
+            assert_eq!(diags.len(), 0);
             assert_eq!(tokens.len(), 1);
             assert_eq!(tokens[0].kind(), SyntaxKind::LineComment);
         }
@@ -452,7 +454,7 @@ mod tests {
         ];
         for input in inputs {
             let (tokens, diags) = tokenize(input);
-            assert!(diags.is_empty());
+            assert_eq!(diags.len(), 0);
             assert_eq!(tokens.len(), 1);
             assert_eq!(tokens[0].kind(), SyntaxKind::BracketComment);
         }
@@ -464,9 +466,9 @@ mod tests {
         for input in inputs {
             let (tokens, diags) = tokenize(input);
             assert_eq!(diags.len(), 1);
-            assert!(diags[0].message.eq("unterminated quoted argument"));
+            assert_str_eq!(diags[0].message, "unterminated quoted argument");
             assert_eq!(tokens.len(), 1);
-            assert!(tokens[0].text().eq(input));
+            assert_str_eq!(tokens[0].text(), input);
         }
     }
 
@@ -482,9 +484,9 @@ mod tests {
         for input in inputs {
             let (tokens, diags) = tokenize(input);
             assert_eq!(diags.len(), 1);
-            assert!(diags[0].message.eq("unterminated bracket argument"));
+            assert_str_eq!(diags[0].message, "unterminated bracket argument");
             assert_eq!(tokens.len(), 1);
-            assert!(tokens[0].text().eq(input));
+            assert_str_eq!(tokens[0].text(), input);
         }
     }
 
@@ -494,9 +496,9 @@ mod tests {
         for input in inputs {
             let (tokens, diags) = tokenize(input);
             assert_eq!(diags.len(), 1);
-            assert!(diags[0].message.eq("unterminated bracket comment"));
+            assert_str_eq!(diags[0].message, "unterminated bracket comment");
             assert_eq!(tokens.len(), 1);
-            assert!(tokens[0].text().eq(input));
+            assert_str_eq!(tokens[0].text(), input);
         }
     }
 }

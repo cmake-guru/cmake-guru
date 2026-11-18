@@ -50,6 +50,7 @@ mod tests {
     use crate::linter;
     use cmake_guru_syntax::parse_cmake_text;
     use line_index::LineIndex;
+    use pretty_assertions::assert_eq;
 
     #[test]
     fn test_lint_non_target_directives() {
@@ -65,7 +66,7 @@ mod tests {
         for input in inputs {
             let line_index = LineIndex::new(input);
             let (cmake_script, diags) = parse_cmake_text(&input);
-            assert!(diags.is_empty());
+            assert_eq!(diags.len(), 0);
             let lint_diags = linter::lint(&cmake_script, &line_index);
             assert_eq!(lint_diags.len(), 1);
             let message = "Use of non-target directives is not recommended";

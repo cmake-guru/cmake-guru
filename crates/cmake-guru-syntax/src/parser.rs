@@ -157,13 +157,15 @@ impl<'a> Parser<'a> {
 mod tests {
 
     use crate::parse_cmake_text;
+    use pretty_assertions::assert_eq;
+    use pretty_assertions::assert_str_eq;
 
     #[test]
     fn test_empty_cmake_script() {
         let input = "";
         let (cmake_script, diags) = parse_cmake_text(&input);
-        assert!(diags.is_empty());
-        assert!(cmake_script.elements().is_empty());
+        assert_eq!(diags.len(), 0);
+        assert_eq!(cmake_script.elements().len(), 0);
     }
 
     #[test]
@@ -171,14 +173,14 @@ mod tests {
         let input = ";";
         let (_, diags) = parse_cmake_text(&input);
         assert_eq!(diags.len(), 1);
-        assert!(diags[0].message.eq("Expected command name, found `;`"));
+        assert_str_eq!(diags[0].message, "Expected command name, found `;`");
     }
 
     #[test]
     fn test_valid_single_command() {
         let input = "command()";
         let (_, diags) = parse_cmake_text(&input);
-        assert!(diags.is_empty());
+        assert_eq!(diags.len(), 0);
     }
 
     #[test]

@@ -8,4 +8,7 @@ license = "MIT"
 edition = "2024"
 
 [dependencies]
-cmake-guru-syntax = { path = "../cmake-guru-syntax" }
+cmake-guru-syntax.workspace = true
+
+[dev-dependencies]
+pretty_assertions.workspace = true

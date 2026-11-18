@@ -197,6 +197,7 @@ mod tests {
 
     use super::*;
     use cmake_guru_syntax::parse_cmake_text;
+    use pretty_assertions::assert_eq;
 
     #[test]
     fn test_folding_functions() {
@@ -204,7 +205,7 @@ mod tests {
         for input in inputs {
             let line_index = LineIndex::new(input);
             let (cmake_script, diags) = parse_cmake_text(&input);
-            assert!(diags.is_empty());
+            assert_eq!(diags.len(), 0);
             let folding_ranges = collect_folding_ranges(&cmake_script, &line_index);
             assert_eq!(folding_ranges.len(), 1);
             assert_eq!(folding_ranges[0].kind, Some(FoldingRangeKind::Region));
@@ -217,7 +218,7 @@ mod tests {
         for input in inputs {
             let line_index = LineIndex::new(input);
             let (cmake_script, diags) = parse_cmake_text(&input);
-            assert!(diags.is_empty());
+            assert_eq!(diags.len(), 0);
             let folding_ranges = collect_folding_ranges(&cmake_script, &line_index);
             assert_eq!(folding_ranges.len(), 1);
             let folding_range = &folding_ranges[0];
@@ -231,7 +232,7 @@ mod tests {
         for input in inputs {
             let line_index = LineIndex::new(input);
             let (cmake_script, diags) = parse_cmake_text(&input);
-            assert!(diags.is_empty());
+            assert_eq!(diags.len(), 0);
             let folding_ranges = collect_folding_ranges(&cmake_script, &line_index);
             assert_eq!(folding_ranges.len(), 1);
             let folding_range = &folding_ranges[0];
@@ -245,7 +246,7 @@ mod tests {
         for input in inputs {
             let line_index = LineIndex::new(input);
             let (cmake_script, diags) = parse_cmake_text(&input);
-            assert!(diags.is_empty());
+            assert_eq!(diags.len(), 0);
             let folding_ranges = collect_folding_ranges(&cmake_script, &line_index);
             assert_eq!(folding_ranges.len(), 1);
             let folding_range = &folding_ranges[0];
@@ -259,7 +260,7 @@ mod tests {
         for input in inputs {
             let line_index = LineIndex::new(input);
             let (cmake_script, diags) = parse_cmake_text(&input);
-            assert!(diags.is_empty());
+            assert_eq!(diags.len(), 0);
             let folding_ranges = collect_folding_ranges(&cmake_script, &line_index);
             assert_eq!(folding_ranges.len(), 1);
             let folding_range = &folding_ranges[0];
@@ -273,7 +274,7 @@ mod tests {
         for input in inputs {
             let line_index = LineIndex::new(input);
             let (cmake_script, diags) = parse_cmake_text(&input);
-            assert!(diags.is_empty());
+            assert_eq!(diags.len(), 0);
             let folding_ranges = collect_folding_ranges(&cmake_script, &line_index);
             assert_eq!(folding_ranges.len(), 1);
             let folding_range = &folding_ranges[0];
@@ -292,7 +293,7 @@ mod tests {
         for input in inputs {
             let line_index = LineIndex::new(input);
             let (cmake_script, diags) = parse_cmake_text(&input);
-            assert!(diags.is_empty());
+            assert_eq!(diags.len(), 0);
             let folding_ranges = collect_folding_ranges(&cmake_script, &line_index);
             assert_eq!(folding_ranges.len(), 1);
             assert_eq!(folding_ranges[0].kind, Some(FoldingRangeKind::Comment));

@@ -92,13 +92,14 @@ mod tests {
 
     use crate::sema;
     use cmake_guru_syntax::parse_cmake_text;
+    use pretty_assertions::assert_eq;
 
     #[test]
     fn test_invalid_end_command_for_scopes() {
         let inputs = vec!["function(name)", "block()", "if()", "while()", "foreach()"];
         for input in inputs {
             let (cmake_script, diags) = parse_cmake_text(&input);
-            assert!(diags.is_empty());
+            assert_eq!(diags.len(), 0);
             let sema_diags = sema::sema(&cmake_script);
             assert_eq!(sema_diags.len(), 1);
             assert!(sema_diags[0].message.contains("Missing"));
@@ -110,7 +111,7 @@ mod tests {
         let inputs = vec!["else()", "elseif()"];
         for input in inputs {
             let (cmake_script, diags) = parse_cmake_text(&input);
-            assert!(diags.is_empty());
+            assert_eq!(diags.len(), 0);
             let sema_diags = sema::sema(&cmake_script);
             assert_eq!(sema_diags.len(), 1);
             let expected_message = "command was found outside of a proper IF ENDIF structure";
@@ -123,7 +124,7 @@ mod tests {
         let inputs = vec!["continue()", "break()"];
         for input in inputs {
             let (cmake_script, diags) = parse_cmake_text(&input);
-            assert!(diags.is_empty());
+            assert_eq!(diags.len(), 0);
             let sema_diags = sema::sema(&cmake_script);
             assert_eq!(sema_diags.len(), 1);
             assert!(sema_diags[0].message.contains("outside of loop"));
@@ -135,7 +136,7 @@ mod tests {
         let inputs = vec!["continue(1)", "break(1)"];
         for input in inputs {
             let (cmake_script, diags) = parse_cmake_text(&input);
-            assert!(diags.is_empty());
+            assert_eq!(diags.len(), 0);
             let sema_diags = sema::sema(&cmake_script);
             assert_eq!(sema_diags.len(), 2);
             let expected_message = "command does not accept any arguments";

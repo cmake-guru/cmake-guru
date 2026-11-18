@@ -23,6 +23,7 @@ mod tests {
 
     use crate::sema;
     use cmake_guru_syntax::parse_cmake_text;
+    use pretty_assertions::assert_eq;
 
     #[test]
     fn test_invalid_add_custom_rule_command_with_no_args() {
@@ -30,7 +31,7 @@ mod tests {
         let actual_argc = vec![0, 1];
         for (index, input) in inputs.iter().enumerate() {
             let (cmake_script, diags) = parse_cmake_text(&input);
-            assert!(diags.is_empty());
+            assert_eq!(diags.len(), 0);
             let sema_diags = sema::sema(&cmake_script);
             assert_eq!(sema_diags.len(), 1);
             let message = format!(

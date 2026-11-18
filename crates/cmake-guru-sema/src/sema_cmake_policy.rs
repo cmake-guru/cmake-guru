@@ -53,15 +53,17 @@ mod tests {
 
     use crate::sema;
     use cmake_guru_syntax::parse_cmake_text;
+    use pretty_assertions::assert_eq;
+    use pretty_assertions::assert_str_eq;
 
     #[test]
     fn test_invalid_cmake_policy_with_mempty_args() {
         let input = "cmake_policy()";
         let (cmake_script, diags) = parse_cmake_text(&input);
-        assert!(diags.is_empty());
+        assert_eq!(diags.len(), 0);
         let sema_diags = sema::sema(&cmake_script);
         assert_eq!(sema_diags.len(), 1);
-        assert!(sema_diags[0].message.contains("`cmake_poilicy` expects at least `1` argument"));
+        assert_str_eq!(sema_diags[0].message, "`cmake_poilicy` expects at least `1` argument");
     }
 
     #[test]
@@ -69,7 +71,7 @@ mod tests {
         let inputs = vec!["cmake_policy(A)", "cmake_policy(B)", "cmake_policy((POP))"];
         for input in inputs {
             let (cmake_script, diags) = parse_cmake_text(&input);
-            assert!(diags.is_empty());
+            assert_eq!(diags.len(), 0);
             let sema_diags = sema::sema(&cmake_script);
             assert_eq!(sema_diags.len(), 1);
             assert!(sema_diags[0].message.contains("unexpected first argument"));
@@ -81,7 +83,7 @@ mod tests {
         let inputs = vec!["cmake_policy(PUSH 1)", "cmake_policy(POP 1)"];
         for input in inputs {
             let (cmake_script, diags) = parse_cmake_text(&input);
-            assert!(diags.is_empty());
+            assert_eq!(diags.len(), 0);
             let sema_diags = sema::sema(&cmake_script);
             assert_eq!(sema_diags.len(), 1);
             assert!(sema_diags[0].message.contains("expect no addtional arguments other than the"));

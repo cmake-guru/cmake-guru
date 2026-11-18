@@ -37,7 +37,7 @@ mod tests {
         for input in inputs {
             let line_index = LineIndex::new(input);
             let (cmake_script, diags) = parse_cmake_text(&input);
-            assert!(diags.is_empty());
+            assert_eq!(diags.len(), 0);
             let lint_diags = linter::lint(&cmake_script, &line_index);
             assert_eq!(lint_diags.len(), 1);
             let message = "Multiple commands on a single line";
