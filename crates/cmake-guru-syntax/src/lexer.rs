@@ -214,25 +214,17 @@ impl<'a> Lexer<'a> {
     /// bracket_open  ::= '[' '='* '['
     fn is_bracket_open(&mut self) -> Option<usize> {
         let mut lookahead_count = 0;
-        if let Some(ch) = self.cursor.peek()
-            && ch == '['
-        {
+        if self.cursor.is_peek('[') {
             lookahead_count += 1;
             let mut actual_equales_count = 0;
-            while let Some(next) = self.cursor.peek_nth(lookahead_count)
-                && next == '='
-            {
+            while self.cursor.is_peek_nth(lookahead_count, '=') {
                 lookahead_count += 1;
                 actual_equales_count += 1;
             }
 
-            if let Some(ch) = self.cursor.peek_nth(lookahead_count)
-                && ch != '['
-            {
-                return None;
+            if self.cursor.is_peek_nth(lookahead_count, '[') {
+                return Some(actual_equales_count);
             }
-
-            return Some(actual_equales_count);
         }
         None
     }
@@ -240,14 +232,10 @@ impl<'a> Lexer<'a> {
     /// bracket_close ::= ']' '='* ']'
     fn is_corresponding_bracket_close(&mut self, equsls_count: usize) -> bool {
         let mut lookahead_count = 0;
-        if let Some(ch) = self.cursor.peek()
-            && ch == ']'
-        {
+        if self.cursor.is_peek(']') {
             lookahead_count += 1;
             let mut actual_equales_count = 0;
-            while let Some(next) = self.cursor.peek_nth(lookahead_count)
-                && next == '='
-            {
+            while self.cursor.is_peek_nth(lookahead_count, '=') {
                 lookahead_count += 1;
                 actual_equales_count += 1;
             }
@@ -256,15 +244,11 @@ impl<'a> Lexer<'a> {
                 return false;
             }
 
-            if let Some(ch) = self.cursor.peek_nth(lookahead_count)
-                && ch == ']'
-            {
+            if self.cursor.is_peek_nth(lookahead_count, ']') {
                 lookahead_count += 1;
                 self.cursor.advance_by(lookahead_count);
                 return true;
             }
-
-            return false;
         }
         false
     }

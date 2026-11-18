@@ -17,8 +17,13 @@ impl<'a> Cursor<'a> {
     }
 
     #[inline]
-    pub(crate) fn peek_nth(&self, n: usize) -> Option<char> {
-        self.input[self.pos..].chars().nth(n)
+    pub(crate) fn is_peek(&self, ch: char) -> bool {
+        self.input[self.pos..].starts_with(ch)
+    }
+
+    #[inline]
+    pub(crate) fn is_peek_nth(&self, n: usize, ch: char) -> bool {
+        self.input[self.pos..].chars().nth(n) == Some(ch)
     }
 
     #[inline]
