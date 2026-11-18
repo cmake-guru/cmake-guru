@@ -23,8 +23,8 @@ pub struct Token {
 }
 
 impl Token {
-    pub fn new(kind: SyntaxKind, text: impl Into<String>, offset: TextSize) -> Token {
-        Token { kind, text: text.into(), offset }
+    pub fn new(kind: SyntaxKind, text: impl Into<String>, offset: impl Into<TextSize>) -> Token {
+        Token { kind, text: text.into(), offset: offset.into() }
     }
 
     pub fn kind(&self) -> SyntaxKind {

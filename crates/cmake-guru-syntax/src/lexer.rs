@@ -121,7 +121,7 @@ impl<'a> Lexer<'a> {
 
         let end_offset = self.cursor.pos();
         let text = self.cursor.slice(start_offset, end_offset);
-        Token::new(SyntaxKind::BracketArgument, text, self.cursor.text_size())
+        Token::new(SyntaxKind::BracketArgument, text, start_offset)
     }
 
     /// Consume identifier or unquoted argument
@@ -155,7 +155,7 @@ impl<'a> Lexer<'a> {
         let text = self.cursor.slice(start_offset, end_offset);
         let kind =
             if is_identifier { SyntaxKind::Identifier } else { SyntaxKind::UnqoutedArgument };
-        Token::new(kind, text, start_offset.into())
+        Token::new(kind, text, start_offset)
     }
 
     fn consume_bracket_or_unquoted_argument(&mut self) -> Token {
@@ -187,7 +187,7 @@ impl<'a> Lexer<'a> {
         }
         let end_offset = self.cursor.pos();
         let text = self.cursor.slice(start_offset, end_offset);
-        Token::new(SyntaxKind::LineComment, text, self.cursor.text_size())
+        Token::new(SyntaxKind::LineComment, text, start_offset)
     }
 
     /// Bracket Comment:
@@ -208,7 +208,7 @@ impl<'a> Lexer<'a> {
 
         let end_offset = self.cursor.pos();
         let text = self.cursor.slice(start_offset, end_offset);
-        Token::new(SyntaxKind::BracketComment, text, start_offset.into())
+        Token::new(SyntaxKind::BracketComment, text, start_offset)
     }
 
     /// bracket_open  ::= '[' '='* '['
