@@ -307,6 +307,7 @@ impl<'a> Lexer<'a> {
 
 #[cfg(test)]
 mod tests {
+
     use super::*;
 
     #[test]
@@ -459,17 +460,25 @@ mod tests {
 
     #[test]
     fn test_unterminated_quotes() {
-        let input = "\"";
-        let (tokens, diags) = tokenize(input);
-        assert_eq!(diags.len(), 1);
-        assert!(diags[0].message.eq("unterminated quoted argument"));
-        assert_eq!(tokens.len(), 1);
-        assert!(tokens[0].text().eq("\""));
+        let inputs = vec!["\"", "\" Comment start"];
+        for input in inputs {
+            let (tokens, diags) = tokenize(input);
+            assert_eq!(diags.len(), 1);
+            assert!(diags[0].message.eq("unterminated quoted argument"));
+            assert_eq!(tokens.len(), 1);
+            assert!(tokens[0].text().eq(input));
+        }
     }
 
     #[test]
     fn test_unterminated_bracket_argument() {
-        let inputs = vec!["[[ Comment", "[[ Comment ]", "[=[ Comment ]]"];
+        let inputs = vec![
+            "[[ Comment",
+            "[[ Comment ]",
+            "[[ Comment ]=]",
+            "[=[ Comment ]]",
+            "[=[ Comment ]==]",
+        ];
         for input in inputs {
             let (tokens, diags) = tokenize(input);
             assert_eq!(diags.len(), 1);
