@@ -257,14 +257,14 @@ impl<'a> Lexer<'a> {
             }
 
             if let Some(ch) = self.cursor.peek_nth(lookahead_count)
-                && ch != ']'
+                && ch == ']'
             {
-                return false;
+                lookahead_count += 1;
+                self.cursor.advance_by(lookahead_count);
+                return true;
             }
 
-            lookahead_count += 1;
-            self.cursor.advance_by(lookahead_count);
-            return true;
+            return false;
         }
         false
     }
@@ -324,6 +324,14 @@ impl<'a> Lexer<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_empty_input() {
+        let input = "";
+        let (tokens, diags) = tokenize(input);
+        assert!(diags.is_empty());
+        assert!(tokens.is_empty());
+    }
 
     #[test]
     fn test_valid_identifiers() {
@@ -462,6 +470,40 @@ mod tests {
             assert!(diags.is_empty());
             assert_eq!(tokens.len(), 1);
             assert_eq!(tokens[0].kind(), SyntaxKind::BracketComment);
+        }
+    }
+
+    #[test]
+    fn test_unterminated_quotes() {
+        let input = "\"";
+        let (tokens, diags) = tokenize(input);
+        assert_eq!(diags.len(), 1);
+        assert!(diags[0].message.eq("unterminated quoted argument"));
+        assert_eq!(tokens.len(), 1);
+        assert!(tokens[0].text().eq("\""));
+    }
+
+    #[test]
+    fn test_unterminated_bracket_argument() {
+        let inputs = vec!["[[ Comment", "[[ Comment ]", "[=[ Comment ]]"];
+        for input in inputs {
+            let (tokens, diags) = tokenize(input);
+            assert_eq!(diags.len(), 1);
+            assert!(diags[0].message.eq("unterminated bracket argument"));
+            assert_eq!(tokens.len(), 1);
+            assert!(tokens[0].text().eq(input));
+        }
+    }
+
+    #[test]
+    fn test_unterminated_bracket_comment() {
+        let inputs = vec!["#[[ Comment", "#[[ Comment ]", "#[=[ Comment ]]"];
+        for input in inputs {
+            let (tokens, diags) = tokenize(input);
+            assert_eq!(diags.len(), 1);
+            assert!(diags[0].message.eq("unterminated bracket comment"));
+            assert_eq!(tokens.len(), 1);
+            assert!(tokens[0].text().eq(input));
         }
     }
 }
