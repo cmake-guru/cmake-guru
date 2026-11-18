@@ -24,3 +24,4 @@ cmake-guru-lsp = { path = "crates/cmake-guru-lsp" }
 
 anyhow = "1.0.104"
 xflags = "0.3.2"
+line-index = "0.1.2"

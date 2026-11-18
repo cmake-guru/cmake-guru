@@ -4,5 +4,7 @@ pub mod lexer;
 pub mod node;
 pub mod parser;
 pub mod syntax_kind;
+pub mod text_range;
 
-mod event;
+pub(crate) mod cursor;
+pub(crate) mod event;

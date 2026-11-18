@@ -9,7 +9,7 @@ impl<'a> Sema<'a> {
         let argc = command.arguments().count();
         if argc == 0 {
             let message = "`math` expects at least `1` argument, got `0`";
-            diagnostics.push(Diagnostic::new(message, command.name().loc()));
+            diagnostics.push(Diagnostic::new(message, command.name().offset()));
             return;
         }
 
@@ -21,12 +21,12 @@ impl<'a> Sema<'a> {
                             "`math` expects `[EXPR|INCREMENT|DECREMENT]` subcommand, got `{}`",
                             token.text()
                         );
-                        diagnostics.push(Diagnostic::new(&message, token.loc()));
+                        diagnostics.push(Diagnostic::new(&message, token.offset()));
                     }
                 }
                 Argument::ParenArg(_) => {
                     let message = "`math` expects `[EXPR|INCREMENT|DECREMENT]` subcommand";
-                    diagnostics.push(Diagnostic::new(message, command.name().loc()));
+                    diagnostics.push(Diagnostic::new(message, command.name().offset()));
                 }
             }
         }

@@ -13,7 +13,7 @@ impl<'a> Sema<'a> {
         if argc < 2 {
             let message =
                 format!("`add_custom_rule` command expects at least `2` arguments, got `{}`", argc);
-            diagnostics.push(Diagnostic::new(&message, command.name().loc()));
+            diagnostics.push(Diagnostic::new(&message, command.name().offset()));
         }
     }
 }

@@ -12,7 +12,7 @@ impl<'a> Sema<'a> {
         let argc = command.arguments().count();
         if argc != 0 {
             let diag =
-                Diagnostic::new("`enable_testing` requires 0 arguments", command.name().loc());
+                Diagnostic::new("`enable_testing` requires 0 arguments", command.name().offset());
             diagnostics.push(diag);
         }
     }

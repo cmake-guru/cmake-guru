@@ -1,7 +1,7 @@
-use std::cmp;
-use std::fmt;
+use crate::text_range::TextSize;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[repr(u16)]
 pub enum SyntaxKind {
     Identifier,
     UnqoutedArgument,
@@ -15,96 +15,16 @@ pub enum SyntaxKind {
     BracketComment,
 }
 
-#[derive(Debug, Clone, Copy)]
-pub struct SourceLoc {
-    start: Position,
-    end: Position,
-}
-
-impl SourceLoc {
-    #[inline]
-    pub fn new(start: Position, end: Position) -> SourceLoc {
-        SourceLoc { start, end }
-    }
-
-    pub fn start(&self) -> Position {
-        self.start
-    }
-
-    pub fn end(&self) -> Position {
-        self.end
-    }
-
-    pub fn cover(self, other: SourceLoc) -> SourceLoc {
-        let start = cmp::min(self.start(), other.start());
-        let end = cmp::max(self.end(), other.end());
-        SourceLoc::new(start, end)
-    }
-
-    pub fn is_one_line(&self) -> bool {
-        self.start.line == self.end.line
-    }
-}
-
-impl From<Position> for SourceLoc {
-    #[inline]
-    fn from(value: Position) -> Self {
-        SourceLoc::new(value, value)
-    }
-}
-
-impl PartialEq<SourceLoc> for SourceLoc {
-    fn eq(&self, other: &SourceLoc) -> bool {
-        self.start == other.start && self.end == other.end
-    }
-}
-
-impl fmt::Display for SourceLoc {
-    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        if self.start == self.end {
-            write!(f, "{}", self.start)
-        } else {
-            write!(f, "{}:{}", self.start, self.end)
-        }
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub struct Position {
-    line: u32,
-    column: u32,
-}
-
-impl Position {
-    pub fn new(line: u32, column: u32) -> Position {
-        Position { line, column }
-    }
-
-    pub fn line(&self) -> u32 {
-        self.line
-    }
-
-    pub fn column(&self) -> u32 {
-        self.column
-    }
-}
-
-impl fmt::Display for Position {
-    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        write!(f, "{}:{}", self.line, self.column)
-    }
-}
-
 #[derive(Debug, Clone)]
 pub struct Token {
     kind: SyntaxKind,
     text: String,
-    loc: SourceLoc,
+    offset: TextSize,
 }
 
 impl Token {
-    pub fn new(kind: SyntaxKind, text: String, loc: SourceLoc) -> Token {
-        Token { kind, text, loc }
+    pub fn new(kind: SyntaxKind, text: impl Into<String>, offset: TextSize) -> Token {
+        Token { kind, text: text.into(), offset }
     }
 
     pub fn kind(&self) -> SyntaxKind {
@@ -115,7 +35,7 @@ impl Token {
         &self.text
     }
 
-    pub fn loc(&self) -> SourceLoc {
-        self.loc
+    pub fn offset(&self) -> TextSize {
+        self.offset
     }
 }

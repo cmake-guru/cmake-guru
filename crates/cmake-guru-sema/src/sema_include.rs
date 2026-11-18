@@ -13,7 +13,7 @@ impl<'a> Sema<'a> {
         let argc = command.arguments().count();
         if argc > 1 {
             let message = format!("`include_guard` expects `1` argument, got `{}`", argc);
-            diagnostics.push(Diagnostic::new(&message, command.name().loc()));
+            diagnostics.push(Diagnostic::new(&message, command.name().offset()));
             return;
         }
 
@@ -27,12 +27,12 @@ impl<'a> Sema<'a> {
                 Argument::SingleArg(token) => {
                     if !matches!(token.text(), "DIRECTORY" | "GLOBAL") {
                         let message = "`include_guard` expects `DIRECTORY` or `GLOBAL` scope";
-                        diagnostics.push(Diagnostic::new(message, command.name().loc()));
+                        diagnostics.push(Diagnostic::new(message, command.name().offset()));
                     }
                 }
                 Argument::ParenArg(_) => {
                     let message = "unexpected first argument";
-                    diagnostics.push(Diagnostic::new(message, command.name().loc()));
+                    diagnostics.push(Diagnostic::new(message, command.name().offset()));
                 }
             }
         }

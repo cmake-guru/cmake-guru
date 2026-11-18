@@ -13,7 +13,7 @@ impl<'a> Sema<'a> {
         let argc = command.arguments().count();
         if argc == 0 {
             let message = "`cmake_poilicy` expects at least `1` argument";
-            diagnostics.push(Diagnostic::new(message, command.name().loc()));
+            diagnostics.push(Diagnostic::new(message, command.name().offset()));
             return;
         }
 
@@ -23,7 +23,7 @@ impl<'a> Sema<'a> {
                     let subcommand = token.text();
                     if !is_valid_cmake_policy_mode(subcommand) {
                         let message = format!("unexpected first argument `{}`", subcommand);
-                        diagnostics.push(Diagnostic::new(&message, token.loc()));
+                        diagnostics.push(Diagnostic::new(&message, token.offset()));
                     }
 
                     if matches!(subcommand, "PUSH" | "POP") && argc > 1 {
@@ -31,12 +31,12 @@ impl<'a> Sema<'a> {
                             "cmake_poilicy({}) expect no addtional arguments other than the {}",
                             subcommand, subcommand
                         );
-                        diagnostics.push(Diagnostic::new(&message, token.loc()));
+                        diagnostics.push(Diagnostic::new(&message, token.offset()));
                     }
                 }
                 Argument::ParenArg(_) => {
                     let message = "unexpected first argument";
-                    diagnostics.push(Diagnostic::new(message, command.name().loc()));
+                    diagnostics.push(Diagnostic::new(message, command.name().offset()));
                 }
             }
         }

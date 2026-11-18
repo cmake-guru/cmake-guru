@@ -8,7 +8,7 @@ impl<'a> Sema<'a> {
         let argc = command.arguments().count();
         if argc == 0 || argc > 2 {
             let message = "`unset` called with incorrect number of arguments";
-            diagnostics.push(Diagnostic::new(message, command.name().loc()));
+            diagnostics.push(Diagnostic::new(message, command.name().offset()));
         }
     }
 }

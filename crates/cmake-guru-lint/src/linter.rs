@@ -1,17 +1,19 @@
 use cmake_guru_syntax::ast::CmakeScript;
 use cmake_guru_syntax::diagnostic::Diagnostic;
+use line_index::LineIndex;
 
-pub fn lint(script: &CmakeScript) -> Vec<Diagnostic> {
-    Linter::new(script).lint_script()
+pub fn lint(script: &CmakeScript, line_index: &LineIndex) -> Vec<Diagnostic> {
+    Linter::new(script, line_index).lint_script()
 }
 
 pub(crate) struct Linter<'a> {
     pub(crate) script: &'a CmakeScript,
+    pub(crate) line_index: &'a LineIndex,
 }
 
 impl<'a> Linter<'a> {
-    fn new(script: &'a CmakeScript) -> Linter<'a> {
-        Linter { script }
+    fn new(script: &'a CmakeScript, line_index: &'a LineIndex) -> Linter<'a> {
+        Linter { script, line_index }
     }
 
     fn lint_script(&mut self) -> Vec<Diagnostic> {

@@ -13,7 +13,7 @@ impl<'a> Sema<'a> {
         let argc = command.arguments().count();
         if argc == 0 {
             let message = "`string` expects at least `1` argument, got `0`";
-            diagnostics.push(Diagnostic::new(message, command.name().loc()));
+            diagnostics.push(Diagnostic::new(message, command.name().offset()));
             return;
         }
 
@@ -22,12 +22,12 @@ impl<'a> Sema<'a> {
                 Argument::SingleArg(token) => {
                     if !is_valid_string_subcommand(token.text()) {
                         let message = format!("unexpected `string` subcommand `{}`", token.text());
-                        diagnostics.push(Diagnostic::new(&message, token.loc()));
+                        diagnostics.push(Diagnostic::new(&message, token.offset()));
                     }
                 }
                 Argument::ParenArg(_) => {
                     let message = "unexpected `string` subcommand";
-                    diagnostics.push(Diagnostic::new(message, command.name().loc()));
+                    diagnostics.push(Diagnostic::new(message, command.name().offset()));
                 }
             }
         }

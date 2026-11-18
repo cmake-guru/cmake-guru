@@ -9,3 +9,5 @@ edition = "2024"
 
 [dependencies]
 cmake-guru-syntax = { path = "../cmake-guru-syntax" }
+
+line-index = "0.1.2"

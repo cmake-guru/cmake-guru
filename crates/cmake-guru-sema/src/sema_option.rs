@@ -12,7 +12,7 @@ impl<'a> Sema<'a> {
         let argc = command.arguments().count();
         if !(2..=3).contains(&argc) {
             let message = "`option` called with incorrect number of arguments";
-            diagnostics.push(Diagnostic::new(message, command.name().loc()));
+            diagnostics.push(Diagnostic::new(message, command.name().offset()));
         }
     }
 }

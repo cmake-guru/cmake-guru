@@ -8,7 +8,7 @@ impl<'a> Sema<'a> {
         let argc = command.arguments().count();
         if argc < 1 {
             diagnostics
-                .push(Diagnostic::new("macro is defined without a name", command.name().loc()));
+                .push(Diagnostic::new("macro is defined without a name", command.name().offset()));
         }
     }
 }

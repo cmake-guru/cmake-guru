@@ -22,7 +22,7 @@ impl<'a> Sema<'a> {
                 "An `{}` command was found outside of a proper IF ENDIF structure",
                 command_name,
             );
-            diagnostics.push(Diagnostic::new(&message, command.name().loc()));
+            diagnostics.push(Diagnostic::new(&message, command.name().offset()));
             return;
         }
 
@@ -30,7 +30,7 @@ impl<'a> Sema<'a> {
         for scope_kind in ALL_SCOPES_KINDS.iter() {
             // Track scope open command
             if command_name == scope_kind.open_command_name() {
-                self.scope_context.push_scope(*scope_kind, command.name().loc());
+                self.scope_context.push_scope(*scope_kind, command.name().offset());
                 return;
             }
 
@@ -42,7 +42,7 @@ impl<'a> Sema<'a> {
                         scope_kind.close_command_name(),
                         scope_kind.open_command_name()
                     );
-                    diagnostics.push(Diagnostic::new(&message, command.name().loc()));
+                    diagnostics.push(Diagnostic::new(&message, command.name().offset()));
                     return;
                 }
 
@@ -75,13 +75,13 @@ impl<'a> Sema<'a> {
                 "The `{}` command does not accept any arguments",
                 command.name().text().to_uppercase()
             );
-            diagnostics.push(Diagnostic::new(&message, command.name().loc()));
+            diagnostics.push(Diagnostic::new(&message, command.name().offset()));
         }
 
         // Check that break and continue statements are used inside a loop scope
         if !self.scope_context.has_enclosing_loop() {
             let message = format!("`{}` outside of loop", command.name().text());
-            let diag = Diagnostic::new(&message, command.name().loc());
+            let diag = Diagnostic::new(&message, command.name().offset());
             diagnostics.push(diag);
         }
     }

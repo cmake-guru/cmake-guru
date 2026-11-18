@@ -1,13 +1,14 @@
 use std::collections::HashMap;
 use std::error::Error;
 
-use cmake_guru_syntax::ast::CmakeScript;
+use anyhow::Result;
+use line_index::LineIndex;
 use lsp_server::Connection;
 use lsp_server::Message;
 use lsp_types::notification::Exit;
-
-use anyhow::Result;
 use lsp_types::notification::Notification;
+
+use cmake_guru_syntax::ast::CmakeScript;
 
 use crate::capabilities::server_capabilities;
 
@@ -16,7 +17,7 @@ pub fn start_lsp() -> Result<(), Box<dyn Error + Sync + Send>> {
 }
 
 pub(crate) struct Lsp {
-    pub(crate) documents: HashMap<String, CmakeScript>,
+    pub(crate) documents: HashMap<String, (CmakeScript, LineIndex)>,
 }
 
 impl Lsp {

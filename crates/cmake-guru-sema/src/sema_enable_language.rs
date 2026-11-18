@@ -12,7 +12,7 @@ impl<'a> Sema<'a> {
         let argc = command.arguments().count();
         if argc == 0 {
             let message = "`enable_language` called with incorrect number of arguments";
-            diagnostics.push(Diagnostic::new(message, command.name().loc()));
+            diagnostics.push(Diagnostic::new(message, command.name().offset()));
         }
     }
 }

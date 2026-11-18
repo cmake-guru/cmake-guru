@@ -8,3 +8,4 @@ license = "MIT"
 edition = "2024"
 
 [dependencies]
+text-size = "1.1.1"

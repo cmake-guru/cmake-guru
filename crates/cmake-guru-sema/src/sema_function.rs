@@ -11,8 +11,10 @@ impl<'a> Sema<'a> {
     ) {
         let argc = command.arguments().count();
         if argc < 1 {
-            diagnostics
-                .push(Diagnostic::new("Function is defined without a name", command.name().loc()));
+            diagnostics.push(Diagnostic::new(
+                "Function is defined without a name",
+                command.name().offset(),
+            ));
         }
     }
 }

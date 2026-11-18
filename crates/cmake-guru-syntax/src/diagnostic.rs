@@ -1,21 +1,21 @@
 use std::fmt;
 
-use crate::syntax_kind::SourceLoc;
+use crate::text_range::TextRange;
 
 #[derive(Debug)]
 pub struct Diagnostic {
     pub message: String,
-    pub loc: SourceLoc,
+    pub text_range: TextRange,
 }
 
 impl Diagnostic {
-    pub fn new(message: &str, loc: SourceLoc) -> Self {
-        Diagnostic { message: message.to_string(), loc }
+    pub fn new(message: impl Into<String>, text_range: impl Into<TextRange>) -> Self {
+        Diagnostic { message: message.into(), text_range: text_range.into() }
     }
 }
 
 impl fmt::Display for Diagnostic {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
-        write!(f, "{} -> {}", self.loc, self.message)
+        write!(f, "{} -> {}", self.text_range, self.message)
     }
 }

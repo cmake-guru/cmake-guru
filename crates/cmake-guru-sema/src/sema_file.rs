@@ -9,7 +9,7 @@ impl<'a> Sema<'a> {
         let argc = command.arguments().count();
         if argc == 0 {
             let diag =
-                Diagnostic::new("`file` requires at least a sub-command", command.name().loc());
+                Diagnostic::new("`file` requires at least a sub-command", command.name().offset());
             diagnostics.push(diag);
             return;
         }
@@ -19,12 +19,12 @@ impl<'a> Sema<'a> {
                 Argument::SingleArg(token) => {
                     if !is_valid_file_subcommand(token.text()) {
                         let message = format!("unexpected `file` subcommand `{}`", token.text());
-                        diagnostics.push(Diagnostic::new(&message, token.loc()));
+                        diagnostics.push(Diagnostic::new(&message, token.offset()));
                     }
                 }
                 Argument::ParenArg(_) => {
                     let message = "unexpected `file` subcommand";
-                    diagnostics.push(Diagnostic::new(message, command.name().loc()));
+                    diagnostics.push(Diagnostic::new(message, command.name().offset()));
                 }
             }
         }

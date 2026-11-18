@@ -2,9 +2,9 @@ use crate::ast::CmakeScript;
 use crate::diagnostic::Diagnostic;
 use crate::event::Event;
 use crate::event::process_events;
-use crate::syntax_kind::SourceLoc;
 use crate::syntax_kind::SyntaxKind;
 use crate::syntax_kind::Token;
+use crate::text_range::TextRange;
 
 pub fn parse(tokens: &[Token]) -> (CmakeScript, Vec<Diagnostic>) {
     let (events, diags) = Parser::new(tokens).parse();
@@ -40,7 +40,7 @@ impl<'a> Parser<'a> {
             }
             _ => {
                 let message = format!("Expected command name, found `{}`", token.text());
-                self.report_diag(&message, token.loc());
+                self.report_diag(message, token.offset());
 
                 self.push_token(token.to_owned());
             }
@@ -53,7 +53,7 @@ impl<'a> Parser<'a> {
         self.pos += 1;
 
         if !self.expect(SyntaxKind::OpenParen) {
-            self.report_diag("Expects `(` after command name", command.loc());
+            self.report_diag("Expects `(` after command name", command.offset());
             self.events.push(Event::EndCommand);
             return;
         }
@@ -61,7 +61,7 @@ impl<'a> Parser<'a> {
         self.parse_arguments_or_tokens();
 
         if !self.expect(SyntaxKind::CloseParen) {
-            self.report_diag("Expects `)` at end of command invokcation", command.loc());
+            self.report_diag("Expects `)` at end of command invokcation", command.offset());
             self.events.push(Event::EndCommand);
             return;
         }
@@ -90,7 +90,8 @@ impl<'a> Parser<'a> {
 
                     self.events.push(Event::ParenArgEnd);
                     if self.is_eof() {
-                        self.report_diag("unterminated parenthesized argument", token.loc());
+                        let message = "unterminated parenthesized argument";
+                        self.report_diag(message, token.offset());
                         return;
                     }
                     self.pos += 1;
@@ -100,7 +101,7 @@ impl<'a> Parser<'a> {
                 }
                 _ => {
                     let message = format!("unexpected command argument `{}`", token.text());
-                    self.report_diag(&message, token.loc());
+                    self.report_diag(&message, token.offset());
 
                     self.push_token(token.to_owned());
                 }
@@ -132,7 +133,7 @@ impl<'a> Parser<'a> {
     }
 
     #[inline]
-    fn report_diag(&mut self, message: &str, loc: SourceLoc) {
+    fn report_diag(&mut self, message: impl Into<String>, loc: impl Into<TextRange>) {
         self.diags.push(Diagnostic::new(message, loc));
     }
 

@@ -13,7 +13,7 @@ impl<'a> Sema<'a> {
         let argc = command.arguments().count();
         if argc < 2 {
             let message = "`cmake_path` expects at least `2` argument";
-            diagnostics.push(Diagnostic::new(message, command.name().loc()));
+            diagnostics.push(Diagnostic::new(message, command.name().offset()));
             return;
         }
 
@@ -23,12 +23,12 @@ impl<'a> Sema<'a> {
                     if !is_valid_cmake_path_subcommand(token.text()) {
                         let message =
                             format!("unexpected `cmake_path` subcommand `{}`", token.text());
-                        diagnostics.push(Diagnostic::new(&message, token.loc()));
+                        diagnostics.push(Diagnostic::new(&message, token.offset()));
                     }
                 }
                 Argument::ParenArg(_) => {
                     let message = "unexpected `cmake_path` subcommand";
-                    diagnostics.push(Diagnostic::new(message, command.name().loc()));
+                    diagnostics.push(Diagnostic::new(message, command.name().offset()));
                 }
             }
         }

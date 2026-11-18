@@ -19,7 +19,7 @@ impl<'a> Sema<'a> {
         // cmake_parse_arguments(PARSE_ARGN prefix options single multi)
         if argc < 4 {
             let message = "must be called with at least 4 arguments.";
-            diagnostics.push(Diagnostic::new(message, command.name().loc()));
+            diagnostics.push(Diagnostic::new(message, command.name().offset()));
         }
     }
 }

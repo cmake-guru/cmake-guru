@@ -1,5 +1,7 @@
 use crate::node::NodeOrToken;
-use crate::syntax_kind::{SourceLoc, Token};
+use crate::syntax_kind::Token;
+use crate::text_range::TextRange;
+use crate::text_range::TextSize;
 
 #[derive(Debug)]
 pub struct CmakeScript {
@@ -45,15 +47,15 @@ impl Command {
         self.children().iter().filter_map(|e| e.into_node())
     }
 
-    pub fn start_loc(&self) -> SourceLoc {
-        self.name.loc()
+    pub fn start_loc(&self) -> TextSize {
+        self.name.offset()
     }
 
-    pub fn end_loc(&self) -> SourceLoc {
+    pub fn end_loc(&self) -> TextSize {
         if self.children.is_empty() {
             self.start_loc()
         } else {
-            self.children.last().unwrap().loc()
+            self.children.last().unwrap().loc().end().into()
         }
     }
 }
@@ -61,10 +63,10 @@ impl Command {
 pub type ArgumentOrToken = NodeOrToken<Argument, Token>;
 
 impl ArgumentOrToken {
-    pub fn loc(&self) -> SourceLoc {
+    pub fn loc(&self) -> TextRange {
         match self {
             NodeOrToken::Node(arg) => arg.loc(),
-            NodeOrToken::Token(token) => token.loc(),
+            NodeOrToken::Token(token) => token.offset().into(),
         }
     }
 }
@@ -76,13 +78,13 @@ pub enum Argument {
 }
 
 impl Argument {
-    pub fn loc(&self) -> SourceLoc {
+    pub fn loc(&self) -> TextRange {
         match self {
-            Argument::SingleArg(token) => token.loc(),
+            Argument::SingleArg(token) => token.offset().into(),
             Argument::ParenArg(node_or_tokens) => {
                 let start = node_or_tokens[0].loc();
                 let end = node_or_tokens.last().unwrap().loc();
-                SourceLoc::new(start.start(), end.end())
+                TextRange::new(start.start(), end.end())
             }
         }
     }

@@ -1,34 +1,27 @@
-use std::iter::Peekable;
-use std::str::CharIndices;
-
+use crate::cursor::Cursor;
 use crate::diagnostic::Diagnostic;
-use crate::syntax_kind::Position;
-use crate::syntax_kind::SourceLoc;
 use crate::syntax_kind::SyntaxKind;
 use crate::syntax_kind::Token;
 
-pub fn tokenize(pattern: &str) -> Result<Vec<Token>, Diagnostic> {
-    Lexer::new(pattern).tokenize()
+pub fn tokenize(input: &str) -> Result<Vec<Token>, Diagnostic> {
+    Lexer::new(input).tokenize()
 }
 
 struct Lexer<'a> {
-    pattern: &'a str,
-    chars: Peekable<CharIndices<'a>>,
-    line: u32,
-    column: u32,
+    cursor: Cursor<'a>,
 }
 
 impl<'a> Lexer<'a> {
-    fn new(pattern: &'a str) -> Lexer<'a> {
-        Lexer { pattern, chars: pattern.char_indices().peekable(), line: 0, column: 0 }
+    fn new(input: &'a str) -> Lexer<'a> {
+        Lexer { cursor: Cursor::new(input) }
     }
 
     fn tokenize(&mut self) -> Result<Vec<Token>, Diagnostic> {
         let mut tokens: Vec<Token> = vec![];
-        while let Some(&(_, c)) = self.chars.peek() {
+        while let Some(c) = self.cursor.peek() {
             match c {
                 '\n' | '\t' | '\r' | ' ' => {
-                    self.next_char();
+                    self.cursor.next();
                 }
 
                 '[' => {
@@ -36,17 +29,13 @@ impl<'a> Lexer<'a> {
                 }
 
                 '(' => {
-                    let token =
-                        Token::new(SyntaxKind::OpenParen, "(".to_string(), self.current_loc());
-                    tokens.push(token);
-                    self.next_char();
+                    tokens.push(Token::new(SyntaxKind::OpenParen, "(", self.cursor.text_size()));
+                    self.cursor.next();
                 }
 
                 ')' => {
-                    let token =
-                        Token::new(SyntaxKind::CloseParen, ")".to_string(), self.current_loc());
-                    tokens.push(token);
-                    self.next_char();
+                    tokens.push(Token::new(SyntaxKind::CloseParen, ")", self.cursor.text_size()));
+                    self.cursor.next();
                 }
 
                 '"' => {
@@ -63,63 +52,44 @@ impl<'a> Lexer<'a> {
 
                 _ => {
                     let message = &format!("unexpected character `{}`", c);
-                    return Err(Diagnostic::new(message, self.current_loc()));
+                    let loc = self.cursor.text_range();
+                    return Err(Diagnostic::new(message, loc));
                 }
             }
         }
         Ok(tokens)
     }
 
-    fn next_char(&mut self) -> Option<(usize, char)> {
-        let next = self.chars.next();
-        if let Some((_, ch)) = next {
-            if ch == '\n' {
-                self.line += 1;
-                self.column = 0;
-            } else {
-                self.column += ch.len_utf8() as u32;
-            }
-        }
-        next
-    }
-
     fn consume_quoted_argument(&mut self) -> Result<Token, Diagnostic> {
-        let offset_start = self.chars.peek().unwrap().0;
-        let start_pos = self.current_position();
-        let mut offset_end = offset_start;
+        let start_offset = self.cursor.pos();
 
         // Consume "
-        self.chars.next();
+        self.cursor.next();
 
         let mut terminated = false;
-        while let Some(&(position, ch)) = self.chars.peek() {
-            offset_end = position;
-
+        while let Some(ch) = self.cursor.peek() {
             if ch == '"' {
-                self.next_char();
+                self.cursor.next();
                 terminated = true;
                 break;
             }
 
             if ch == '\\' {
-                self.next_char();
-                self.next_char();
+                self.cursor.next();
+                self.cursor.next();
                 continue;
             }
 
-            self.next_char();
+            self.cursor.next();
         }
 
         if !terminated {
-            let end_pos = self.current_position();
-            let loc = SourceLoc::new(start_pos, end_pos);
-            return Err(Diagnostic::new("unterminated quoted argument", loc));
+            return Err(Diagnostic::new("unterminated quoted argument", self.cursor.text_range()));
         }
 
-        let end_pos = self.current_position();
-        let loc = SourceLoc::new(start_pos, end_pos);
-        let text = self.pattern[offset_start + 1..offset_end].to_string();
-        Ok(Token::new(SyntaxKind::QuotedArgument, text, loc))
+        let end_offset = self.cursor.pos();
+        let text = self.cursor.slice(start_offset, end_offset);
+        Ok(Token::new(SyntaxKind::QuotedArgument, text, self.cursor.text_size()))
     }
 
     /// A bracket argument, inspired by Lua long bracket syntax,
@@ -133,32 +103,24 @@ impl<'a> Lexer<'a> {
     /// bracket_close    ::= ']' '='* ']'
     fn consume_bracket_argument(
         &mut self,
-        offset_start: usize,
+        start_offset: usize,
         equsls_count: usize,
     ) -> Result<Token, Diagnostic> {
-        let start_loc = self.current_position();
-        let mut offset_end = offset_start;
         let mut terminated = false;
-        while let Some((position, _)) = self.next_char() {
-            offset_end = position;
+        while self.cursor.next().is_some() {
             if self.is_corresponding_bracket_close(equsls_count) {
-                offset_end += 3 + equsls_count;
-                self.column += 2 + equsls_count as u32;
                 terminated = true;
                 break;
             }
         }
 
         if !terminated {
-            let loc = SourceLoc::from(start_loc);
-            return Err(Diagnostic::new("unterminated bracket argument", loc));
+            return Err(Diagnostic::new("unterminated bracket argument", self.cursor.text_range()));
         }
 
-        let end_loc = self.current_position();
-        let loc = SourceLoc::new(start_loc, end_loc);
-        let text = self.pattern[offset_start..offset_end].to_string();
-        let kind = SyntaxKind::BracketArgument;
-        Ok(Token::new(kind, text, loc))
+        let end_offset = self.cursor.pos();
+        let text = self.cursor.slice(start_offset, end_offset);
+        Ok(Token::new(SyntaxKind::BracketArgument, text, self.cursor.text_size()))
     }
 
     /// Consume identifier or unquoted argument
@@ -170,38 +132,33 @@ impl<'a> Lexer<'a> {
     ///                       escape_sequence
     /// unquoted_legacy   ::= <see note in text>
     fn consume_identifier_or_unquoted_argument(&mut self) -> Result<Token, Diagnostic> {
-        let start_loc = self.current_position();
-        let &(start_offset, ch) = self.chars.peek().unwrap();
-        let mut end_offset = start_offset;
+        let start_offset = self.cursor.pos();
+        let ch = self.cursor.peek().unwrap();
         let mut is_identifier = self.is_identifier_char(ch);
-
-        while self.chars.peek().is_some() {
+        while self.cursor.peek().is_some() {
             if self.consume_identifier_element() {
                 is_identifier &= true;
-                end_offset += 1;
                 continue;
             }
 
-            let (is_unquoted_element, len) = self.consume_unquoted_argument_element();
+            let is_unquoted_element = self.consume_unquoted_argument_element();
             if is_unquoted_element {
                 is_identifier = false;
-                end_offset += len;
                 continue;
             }
 
             break;
         }
 
-        let text = self.pattern[start_offset..end_offset].to_string();
+        let end_offset = self.cursor.pos();
+        let text = self.cursor.slice(start_offset, end_offset);
         let kind =
             if is_identifier { SyntaxKind::Identifier } else { SyntaxKind::UnqoutedArgument };
-        let end_loc = self.current_position();
-        let loc = SourceLoc::new(start_loc, end_loc);
-        Ok(Token::new(kind, text, loc))
+        Ok(Token::new(kind, text, start_offset.into()))
     }
 
     fn consume_bracket_or_unquoted_argument(&mut self) -> Result<Token, Diagnostic> {
-        let start_pos = self.chars.peek().unwrap().0;
+        let start_pos = self.cursor.pos();
         if let Some(count) = self.is_bracket_open() {
             return self.consume_bracket_argument(start_pos, count);
         }
@@ -210,120 +167,115 @@ impl<'a> Lexer<'a> {
 
     fn consume_line_or_bracket_comment(&mut self) -> Result<Token, Diagnostic> {
         // Consume `#`
-        let start_loc = self.current_position();
-        let start_offset = self.chars.peek().unwrap().0;
-        self.next_char();
+        let start_offset = self.cursor.pos();
+        self.cursor.next();
         if let Some(count) = self.is_bracket_open() {
-            return self.consume_bracket_comment(start_loc, start_offset, count);
+            return self.consume_bracket_comment(start_offset, count);
         }
-        self.consume_line_comment(start_loc, start_offset)
+        self.consume_line_comment(start_offset)
     }
 
     /// Line comment:
     ///   A `#` not immediately followed by a bracket_open forms a line comment that runs until the end of the line
-    fn consume_line_comment(
-        &mut self,
-        start_loc: Position,
-        start_offset: usize,
-    ) -> Result<Token, Diagnostic> {
-        let mut end_offset = start_offset;
-        while let Some((position, ch)) = self.next_char() {
-            end_offset = position;
+    fn consume_line_comment(&mut self, start_offset: usize) -> Result<Token, Diagnostic> {
+        while let Some(ch) = self.cursor.peek() {
             if ch == '\n' {
                 break;
             }
+            self.cursor.next();
         }
-        let end_loc = self.current_position();
-        let loc = SourceLoc::new(start_loc, end_loc);
-        let text = self.pattern[start_offset..end_offset].to_string();
-        Ok(Token::new(SyntaxKind::LineComment, text, loc))
+        let end_offset = self.cursor.pos();
+        let text = self.cursor.slice(start_offset, end_offset);
+        Ok(Token::new(SyntaxKind::LineComment, text, self.cursor.text_size()))
     }
 
     /// Bracket Comment:
     ///   A `#` immediately followed by a bracket_open forms a bracket comment consisting of the entire bracket enclosure
     fn consume_bracket_comment(
         &mut self,
-        start_loc: Position,
         start_offset: usize,
         equsls_count: usize,
     ) -> Result<Token, Diagnostic> {
-        let mut end_offset = start_offset;
         let mut terminated = false;
-        while let Some((position, _)) = self.next_char() {
-            end_offset = position;
+        while self.cursor.next().is_some() {
             if self.is_corresponding_bracket_close(equsls_count) {
-                end_offset += 3 + equsls_count;
-                self.column += 2 + equsls_count as u32;
                 terminated = true;
                 break;
             }
         }
 
         if !terminated {
-            let loc = SourceLoc::from(start_loc);
-            return Err(Diagnostic::new("unterminated bracket comment", loc));
+            return Err(Diagnostic::new("unterminated bracket comment", self.cursor.text_range()));
         }
 
-        let end_loc = self.current_position();
-        let loc = SourceLoc::new(start_loc, end_loc);
-        let text = self.pattern[start_offset..end_offset].to_string();
-        Ok(Token::new(SyntaxKind::BracketComment, text, loc))
+        let end_offset = self.cursor.pos();
+        let text = self.cursor.slice(start_offset, end_offset);
+        Ok(Token::new(SyntaxKind::BracketComment, text, start_offset.into()))
     }
 
     /// bracket_open  ::= '[' '='* '['
     fn is_bracket_open(&mut self) -> Option<usize> {
-        let mut count = 0;
-        let save_point = self.chars.clone();
-        if self.chars.next_if(|&(_, ch)| ch == '[').is_some() {
-            // Iterate over 0 or more `=`
-            while self.chars.next_if(|(_, c)| '='.eq(c)).is_some() {
-                count += 1;
+        let mut lookahead_count = 0;
+        if let Some(ch) = self.cursor.peek()
+            && ch == '['
+        {
+            lookahead_count += 1;
+            let mut actual_equales_count = 0;
+            while let Some(next) = self.cursor.peek_nth(lookahead_count)
+                && next == '='
+            {
+                lookahead_count += 1;
+                actual_equales_count += 1;
             }
 
-            // If there is no `[` after the zero or more equals, it's not bracket comment
-            if let Some(&(_, ch)) = self.chars.peek()
+            if let Some(ch) = self.cursor.peek_nth(lookahead_count)
                 && ch != '['
             {
-                self.chars = save_point;
                 return None;
             }
 
-            self.chars = save_point;
-            return Some(count);
+            return Some(actual_equales_count);
         }
-
         None
     }
 
     /// bracket_close ::= ']' '='* ']'
     fn is_corresponding_bracket_close(&mut self, equsls_count: usize) -> bool {
-        let save_point = self.chars.clone();
-        if self.chars.next_if(|&(_, ch)| ch == ']').is_some() {
-            let mut actual_equalss_count = 0;
-            while self.chars.next_if(|(_, c)| '='.eq(c)).is_some() {
-                actual_equalss_count += 1;
+        let mut lookahead_count = 0;
+        if let Some(ch) = self.cursor.peek()
+            && ch == ']'
+        {
+            lookahead_count += 1;
+            let mut actual_equales_count = 0;
+            while let Some(next) = self.cursor.peek_nth(lookahead_count)
+                && next == '='
+            {
+                lookahead_count += 1;
+                actual_equales_count += 1;
             }
 
-            if actual_equalss_count != equsls_count {
-                self.chars = save_point;
+            if actual_equales_count != equsls_count {
                 return false;
             }
 
-            if self.chars.next_if(|&(_, ch)| ch == ']').is_none() {
-                self.chars = save_point;
+            if let Some(ch) = self.cursor.peek_nth(lookahead_count)
+                && ch != ']'
+            {
                 return false;
             }
 
+            lookahead_count += 1;
+            self.cursor.advance_by(lookahead_count);
             return true;
         }
         false
     }
 
     fn consume_identifier_element(&mut self) -> bool {
-        if let Some(&(_, ch)) = self.chars.peek()
+        if let Some(ch) = self.cursor.peek()
             && self.is_identifier_char(ch)
         {
-            self.next_char();
+            self.cursor.next();
             return true;
         }
         false
@@ -336,32 +288,30 @@ impl<'a> Lexer<'a> {
     ///     escape_identity  ::= '\' <match '[^A-Za-z0-9;]'>
     ///     escape_encoded   ::= '\t' | '\r' | '\n'
     ///     escape_semicolon ::= '\;
-    fn consume_unquoted_argument_element(&mut self) -> (bool, usize) {
-        if let Some(&(_, ch)) = self.chars.peek() {
+    fn consume_unquoted_argument_element(&mut self) -> bool {
+        if let Some(ch) = self.cursor.peek() {
             if ch == '\\' {
-                self.next_char();
-
-                if let Some(&(_, next)) = self.chars.peek() {
+                self.cursor.next();
+                if let Some(next) = self.cursor.peek() {
                     // escape_identity  ::= '\' <match '[^A-Za-z0-9;]'>
                     // escape_encoded   ::= '\t' | '\r' | '\n'
                     // escape_semicolon ::= '\;
                     if !next.is_alphanumeric() || matches!(next, 't' | 'c' | 'n' | ';') {
-                        self.next_char();
-                        return (true, ch.len_utf8() + next.len_utf8());
+                        self.cursor.next();
+                        return true;
                     }
                 }
-
                 // escape_identity  ::= '\' <match '[^A-Za-z0-9;]'>
-                return (true, ch.len_utf8());
+                return true;
             }
 
             if self.is_unqouted_char(ch) {
-                self.next_char();
-                return (true, ch.len_utf8());
+                self.cursor.next();
+                return true;
             }
         }
 
-        (false, 0)
+        false
     }
 
     fn is_identifier_char(&self, c: char) -> bool {
@@ -370,14 +320,6 @@ impl<'a> Lexer<'a> {
 
     fn is_unqouted_char(&self, c: char) -> bool {
         !matches!(c, ' ' | '(' | ')' | '#' | '"' | '\t' | '\r' | '\n')
-    }
-
-    fn current_position(&self) -> Position {
-        Position::new(self.line, self.column)
-    }
-
-    fn current_loc(&self) -> SourceLoc {
-        SourceLoc::new(self.current_position(), self.current_position())
     }
 }
 
@@ -499,6 +441,8 @@ mod tests {
             "# [[ Line Comment",
             "# [=[ Line Comment",
             "# ${variables_in_line_comment}",
+            "#",
+            "# ",
         ];
         for input in inputs {
             let lexer_result = tokenize(input);
@@ -526,23 +470,6 @@ mod tests {
             let tokens = lexer_result.unwrap();
             assert_eq!(tokens.len(), 1);
             assert_eq!(tokens[0].kind(), SyntaxKind::BracketComment);
-        }
-    }
-
-    #[test]
-    fn test_valid_source_loc_range() {
-        let inputs = vec!["include", "#[[Cmake guru]]", "[[Cmake guru]]", "${options}"];
-        for input in inputs {
-            let lexer_result = tokenize(input);
-            assert!(lexer_result.is_ok());
-            let tokens = lexer_result.unwrap();
-            assert_eq!(tokens.len(), 1);
-            assert_eq!(tokens[0].text(), input);
-
-            let source_loc = tokens[0].loc();
-            let input_len = input.len() as u32;
-            let expected_loc = SourceLoc::new(Position::new(0, 0), Position::new(0, input_len));
-            assert_eq!(source_loc, expected_loc)
         }
     }
 }
