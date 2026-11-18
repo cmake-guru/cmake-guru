@@ -3,29 +3,26 @@ use crate::diagnostic::Diagnostic;
 use crate::syntax_kind::SyntaxKind;
 use crate::syntax_kind::Token;
 
-pub fn tokenize(input: &str) -> Result<Vec<Token>, Diagnostic> {
+pub fn tokenize(input: &str) -> (Vec<Token>, Vec<Diagnostic>) {
     Lexer::new(input).tokenize()
 }
 
 struct Lexer<'a> {
     cursor: Cursor<'a>,
+    diags: Vec<Diagnostic>,
 }
 
 impl<'a> Lexer<'a> {
     fn new(input: &'a str) -> Lexer<'a> {
-        Lexer { cursor: Cursor::new(input) }
+        Lexer { cursor: Cursor::new(input), diags: Vec::default() }
     }
 
-    fn tokenize(&mut self) -> Result<Vec<Token>, Diagnostic> {
+    fn tokenize(mut self) -> (Vec<Token>, Vec<Diagnostic>) {
         let mut tokens: Vec<Token> = vec![];
         while let Some(c) = self.cursor.peek() {
             match c {
-                '\n' | '\t' | '\r' | ' ' => {
-                    self.cursor.next();
-                }
-
                 '[' => {
-                    tokens.push(self.consume_bracket_or_unquoted_argument()?);
+                    tokens.push(self.consume_bracket_or_unquoted_argument());
                 }
 
                 '(' => {
@@ -39,28 +36,34 @@ impl<'a> Lexer<'a> {
                 }
 
                 '"' => {
-                    tokens.push(self.consume_quoted_argument()?);
+                    tokens.push(self.consume_quoted_argument());
                 }
 
                 '#' => {
-                    tokens.push(self.consume_line_or_bracket_comment()?);
+                    tokens.push(self.consume_line_or_bracket_comment());
                 }
 
                 c if self.is_identifier_char(c) || self.is_unqouted_char(c) => {
-                    tokens.push(self.consume_identifier_or_unquoted_argument()?);
+                    tokens.push(self.consume_identifier_or_unquoted_argument());
+                }
+
+                '\n' | '\t' | '\r' | ' ' => {
+                    self.cursor.next();
                 }
 
                 _ => {
                     let message = &format!("unexpected character `{}`", c);
                     let loc = self.cursor.text_range();
-                    return Err(Diagnostic::new(message, loc));
+                    self.diags.push(Diagnostic::new(message, loc));
+                    self.cursor.next();
                 }
             }
         }
-        Ok(tokens)
+
+        (tokens, self.diags)
     }
 
-    fn consume_quoted_argument(&mut self) -> Result<Token, Diagnostic> {
+    fn consume_quoted_argument(&mut self) -> Token {
         let start_offset = self.cursor.pos();
 
         // Consume "
@@ -84,12 +87,13 @@ impl<'a> Lexer<'a> {
         }
 
         if !terminated {
-            return Err(Diagnostic::new("unterminated quoted argument", self.cursor.text_range()));
+            self.diags
+                .push(Diagnostic::new("unterminated quoted argument", self.cursor.text_range()));
         }
 
         let end_offset = self.cursor.pos();
         let text = self.cursor.slice(start_offset, end_offset);
-        Ok(Token::new(SyntaxKind::QuotedArgument, text, self.cursor.text_size()))
+        Token::new(SyntaxKind::QuotedArgument, text, self.cursor.text_size())
     }
 
     /// A bracket argument, inspired by Lua long bracket syntax,
@@ -101,11 +105,7 @@ impl<'a> Lexer<'a> {
     /// bracket_content  ::= <any text not containing a bracket_close with
     ///                      the same number of '=' as the bracket_open>
     /// bracket_close    ::= ']' '='* ']'
-    fn consume_bracket_argument(
-        &mut self,
-        start_offset: usize,
-        equsls_count: usize,
-    ) -> Result<Token, Diagnostic> {
+    fn consume_bracket_argument(&mut self, start_offset: usize, equsls_count: usize) -> Token {
         let mut terminated = false;
         while self.cursor.next().is_some() {
             if self.is_corresponding_bracket_close(equsls_count) {
@@ -115,12 +115,13 @@ impl<'a> Lexer<'a> {
         }
 
         if !terminated {
-            return Err(Diagnostic::new("unterminated bracket argument", self.cursor.text_range()));
+            self.diags
+                .push(Diagnostic::new("unterminated bracket argument", self.cursor.text_range()));
         }
 
         let end_offset = self.cursor.pos();
         let text = self.cursor.slice(start_offset, end_offset);
-        Ok(Token::new(SyntaxKind::BracketArgument, text, self.cursor.text_size()))
+        Token::new(SyntaxKind::BracketArgument, text, self.cursor.text_size())
     }
 
     /// Consume identifier or unquoted argument
@@ -131,7 +132,7 @@ impl<'a> Lexer<'a> {
     /// unquoted_element  ::= <any character except whitespace or one of '()#"\'> |
     ///                       escape_sequence
     /// unquoted_legacy   ::= <see note in text>
-    fn consume_identifier_or_unquoted_argument(&mut self) -> Result<Token, Diagnostic> {
+    fn consume_identifier_or_unquoted_argument(&mut self) -> Token {
         let start_offset = self.cursor.pos();
         let ch = self.cursor.peek().unwrap();
         let mut is_identifier = self.is_identifier_char(ch);
@@ -154,10 +155,10 @@ impl<'a> Lexer<'a> {
         let text = self.cursor.slice(start_offset, end_offset);
         let kind =
             if is_identifier { SyntaxKind::Identifier } else { SyntaxKind::UnqoutedArgument };
-        Ok(Token::new(kind, text, start_offset.into()))
+        Token::new(kind, text, start_offset.into())
     }
 
-    fn consume_bracket_or_unquoted_argument(&mut self) -> Result<Token, Diagnostic> {
+    fn consume_bracket_or_unquoted_argument(&mut self) -> Token {
         let start_pos = self.cursor.pos();
         if let Some(count) = self.is_bracket_open() {
             return self.consume_bracket_argument(start_pos, count);
@@ -165,7 +166,7 @@ impl<'a> Lexer<'a> {
         self.consume_identifier_or_unquoted_argument()
     }
 
-    fn consume_line_or_bracket_comment(&mut self) -> Result<Token, Diagnostic> {
+    fn consume_line_or_bracket_comment(&mut self) -> Token {
         // Consume `#`
         let start_offset = self.cursor.pos();
         self.cursor.next();
@@ -177,7 +178,7 @@ impl<'a> Lexer<'a> {
 
     /// Line comment:
     ///   A `#` not immediately followed by a bracket_open forms a line comment that runs until the end of the line
-    fn consume_line_comment(&mut self, start_offset: usize) -> Result<Token, Diagnostic> {
+    fn consume_line_comment(&mut self, start_offset: usize) -> Token {
         while let Some(ch) = self.cursor.peek() {
             if ch == '\n' {
                 break;
@@ -186,16 +187,12 @@ impl<'a> Lexer<'a> {
         }
         let end_offset = self.cursor.pos();
         let text = self.cursor.slice(start_offset, end_offset);
-        Ok(Token::new(SyntaxKind::LineComment, text, self.cursor.text_size()))
+        Token::new(SyntaxKind::LineComment, text, self.cursor.text_size())
     }
 
     /// Bracket Comment:
     ///   A `#` immediately followed by a bracket_open forms a bracket comment consisting of the entire bracket enclosure
-    fn consume_bracket_comment(
-        &mut self,
-        start_offset: usize,
-        equsls_count: usize,
-    ) -> Result<Token, Diagnostic> {
+    fn consume_bracket_comment(&mut self, start_offset: usize, equsls_count: usize) -> Token {
         let mut terminated = false;
         while self.cursor.next().is_some() {
             if self.is_corresponding_bracket_close(equsls_count) {
@@ -205,12 +202,13 @@ impl<'a> Lexer<'a> {
         }
 
         if !terminated {
-            return Err(Diagnostic::new("unterminated bracket comment", self.cursor.text_range()));
+            self.diags
+                .push(Diagnostic::new("unterminated bracket comment", self.cursor.text_range()));
         }
 
         let end_offset = self.cursor.pos();
         let text = self.cursor.slice(start_offset, end_offset);
-        Ok(Token::new(SyntaxKind::BracketComment, text, start_offset.into()))
+        Token::new(SyntaxKind::BracketComment, text, start_offset.into())
     }
 
     /// bracket_open  ::= '[' '='* '['
@@ -331,9 +329,8 @@ mod tests {
     fn test_valid_identifiers() {
         let inputs = vec!["include", "add_custom_target", "DEFINED", "COMMAND", "add_dependencies"];
         for input in inputs {
-            let lexer_result = tokenize(input);
-            assert!(lexer_result.is_ok());
-            let tokens = lexer_result.unwrap();
+            let (tokens, diags) = tokenize(input);
+            assert!(diags.is_empty());
             assert_eq!(tokens.len(), 1);
             assert_eq!(tokens[0].kind(), SyntaxKind::Identifier);
             assert_eq!(tokens[0].text(), input);
@@ -344,9 +341,8 @@ mod tests {
     fn test_valid_quoted_argument() {
         let inputs = vec!["\"${options}\"", "\"ld.lld\"", "\"clang\""];
         for input in inputs {
-            let lexer_result = tokenize(input);
-            assert!(lexer_result.is_ok());
-            let tokens = lexer_result.unwrap();
+            let (tokens, diags) = tokenize(input);
+            assert!(diags.is_empty());
             assert_eq!(tokens.len(), 1);
             assert_eq!(tokens[0].kind(), SyntaxKind::QuotedArgument);
         }
@@ -405,9 +401,8 @@ mod tests {
             "\\😅",
         ];
         for input in inputs {
-            let lexer_result = tokenize(input);
-            assert!(lexer_result.is_ok());
-            let tokens = lexer_result.unwrap();
+            let (tokens, diags) = tokenize(input);
+            assert!(diags.is_empty());
             assert_eq!(tokens.len(), 1);
             assert_eq!(tokens[0].kind(), SyntaxKind::UnqoutedArgument);
             assert_eq!(tokens[0].text(), input);
@@ -426,9 +421,8 @@ mod tests {
             "[===[Cmake \n\n\n guru ]==] ]===]",
         ];
         for input in inputs {
-            let lexer_result = tokenize(input);
-            assert!(lexer_result.is_ok());
-            let tokens = lexer_result.unwrap();
+            let (tokens, diags) = tokenize(input);
+            assert!(diags.is_empty());
             assert_eq!(tokens.len(), 1);
             assert_eq!(tokens[0].kind(), SyntaxKind::BracketArgument);
         }
@@ -445,9 +439,8 @@ mod tests {
             "# ",
         ];
         for input in inputs {
-            let lexer_result = tokenize(input);
-            assert!(lexer_result.is_ok());
-            let tokens = lexer_result.unwrap();
+            let (tokens, diags) = tokenize(input);
+            assert!(diags.is_empty());
             assert_eq!(tokens.len(), 1);
             assert_eq!(tokens[0].kind(), SyntaxKind::LineComment);
         }
@@ -465,9 +458,8 @@ mod tests {
             "#[===[Cmake \n\n\n guru ]==] ]===]",
         ];
         for input in inputs {
-            let lexer_result = tokenize(input);
-            assert!(lexer_result.is_ok());
-            let tokens = lexer_result.unwrap();
+            let (tokens, diags) = tokenize(input);
+            assert!(diags.is_empty());
             assert_eq!(tokens.len(), 1);
             assert_eq!(tokens[0].kind(), SyntaxKind::BracketComment);
         }

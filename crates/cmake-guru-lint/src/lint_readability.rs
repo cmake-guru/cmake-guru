@@ -24,8 +24,7 @@ impl<'a> Linter<'a> {
 #[cfg(test)]
 mod tests {
     use crate::linter;
-    use cmake_guru_syntax::lexer;
-    use cmake_guru_syntax::parser;
+    use cmake_guru_syntax::parse_cmake_text;
     use line_index::LineIndex;
 
     #[test]
@@ -37,11 +36,8 @@ mod tests {
         ];
         for input in inputs {
             let line_index = LineIndex::new(input);
-            let tokens_result = lexer::tokenize(input);
-            assert!(tokens_result.is_ok());
-            let tokens = tokens_result.unwrap();
-            let (cmake_script, syntax_diags) = parser::parse(&tokens);
-            assert!(syntax_diags.is_empty());
+            let (cmake_script, diags) = parse_cmake_text(&input);
+            assert!(diags.is_empty());
             let lint_diags = linter::lint(&cmake_script, &line_index);
             assert_eq!(lint_diags.len(), 1);
             let message = "Multiple commands on a single line";

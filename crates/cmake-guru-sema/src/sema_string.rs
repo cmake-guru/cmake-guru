@@ -76,18 +76,15 @@ fn is_valid_string_subcommand(subcommand: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
+
     use crate::sema;
-    use cmake_guru_syntax::lexer;
-    use cmake_guru_syntax::parser;
+    use cmake_guru_syntax::parse_cmake_text;
 
     #[test]
     fn test_invalid_empty_string_commands() {
         let input = "string()";
-        let tokens_result = lexer::tokenize(input);
-        assert!(tokens_result.is_ok());
-        let tokens = tokens_result.unwrap();
-        let (cmake_script, syntax_diags) = parser::parse(&tokens);
-        assert!(syntax_diags.is_empty());
+        let (cmake_script, diags) = parse_cmake_text(&input);
+        assert!(diags.is_empty());
         let sema_diags = sema::sema(&cmake_script);
         assert_eq!(sema_diags.len(), 1);
         assert!(sema_diags[0].message.contains("`string` expects at least `1` argument, got `0`"));
@@ -97,11 +94,8 @@ mod tests {
     fn test_invalid_string_invalid_subcommands() {
         let inputs = vec!["string(())", "string((REGEX))", "string(output)"];
         for input in inputs {
-            let tokens_result = lexer::tokenize(input);
-            assert!(tokens_result.is_ok());
-            let tokens = tokens_result.unwrap();
-            let (cmake_script, syntax_diags) = parser::parse(&tokens);
-            assert!(syntax_diags.is_empty());
+            let (cmake_script, diags) = parse_cmake_text(&input);
+            assert!(diags.is_empty());
             let sema_diags = sema::sema(&cmake_script);
             assert_eq!(sema_diags.len(), 1);
             assert!(sema_diags[0].message.contains("unexpected `string` subcommand"));

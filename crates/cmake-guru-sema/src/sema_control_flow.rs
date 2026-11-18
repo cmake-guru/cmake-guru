@@ -91,18 +91,14 @@ impl<'a> Sema<'a> {
 mod tests {
 
     use crate::sema;
-    use cmake_guru_syntax::lexer;
-    use cmake_guru_syntax::parser;
+    use cmake_guru_syntax::parse_cmake_text;
 
     #[test]
     fn test_invalid_end_command_for_scopes() {
         let inputs = vec!["function(name)", "block()", "if()", "while()", "foreach()"];
         for input in inputs {
-            let tokens_result = lexer::tokenize(input);
-            assert!(tokens_result.is_ok());
-            let tokens = tokens_result.unwrap();
-            let (cmake_script, syntax_diags) = parser::parse(&tokens);
-            assert!(syntax_diags.is_empty());
+            let (cmake_script, diags) = parse_cmake_text(&input);
+            assert!(diags.is_empty());
             let sema_diags = sema::sema(&cmake_script);
             assert_eq!(sema_diags.len(), 1);
             assert!(sema_diags[0].message.contains("Missing"));
@@ -113,11 +109,8 @@ mod tests {
     fn test_invalid_else_elseif_outside_if_endif_scopes() {
         let inputs = vec!["else()", "elseif()"];
         for input in inputs {
-            let tokens_result = lexer::tokenize(input);
-            assert!(tokens_result.is_ok());
-            let tokens = tokens_result.unwrap();
-            let (cmake_script, syntax_diags) = parser::parse(&tokens);
-            assert!(syntax_diags.is_empty());
+            let (cmake_script, diags) = parse_cmake_text(&input);
+            assert!(diags.is_empty());
             let sema_diags = sema::sema(&cmake_script);
             assert_eq!(sema_diags.len(), 1);
             let expected_message = "command was found outside of a proper IF ENDIF structure";
@@ -129,11 +122,8 @@ mod tests {
     fn test_invalid_break_and_continue_outside_loop() {
         let inputs = vec!["continue()", "break()"];
         for input in inputs {
-            let tokens_result = lexer::tokenize(input);
-            assert!(tokens_result.is_ok());
-            let tokens = tokens_result.unwrap();
-            let (cmake_script, syntax_diags) = parser::parse(&tokens);
-            assert!(syntax_diags.is_empty());
+            let (cmake_script, diags) = parse_cmake_text(&input);
+            assert!(diags.is_empty());
             let sema_diags = sema::sema(&cmake_script);
             assert_eq!(sema_diags.len(), 1);
             assert!(sema_diags[0].message.contains("outside of loop"));
@@ -144,11 +134,8 @@ mod tests {
     fn test_invalid_break_and_continue_arguments() {
         let inputs = vec!["continue(1)", "break(1)"];
         for input in inputs {
-            let tokens_result = lexer::tokenize(input);
-            assert!(tokens_result.is_ok());
-            let tokens = tokens_result.unwrap();
-            let (cmake_script, syntax_diags) = parser::parse(&tokens);
-            assert!(syntax_diags.is_empty());
+            let (cmake_script, diags) = parse_cmake_text(&input);
+            assert!(diags.is_empty());
             let sema_diags = sema::sema(&cmake_script);
             assert_eq!(sema_diags.len(), 2);
             let expected_message = "command does not accept any arguments";

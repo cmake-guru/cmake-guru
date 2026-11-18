@@ -15,19 +15,16 @@ impl<'a> Sema<'a> {
 
 #[cfg(test)]
 mod tests {
+
     use crate::sema;
-    use cmake_guru_syntax::lexer;
-    use cmake_guru_syntax::parser;
+    use cmake_guru_syntax::parse_cmake_text;
 
     #[test]
     fn test_invalid_unset_command_args_count() {
         let inputs = vec!["unset()", "unset(a, b, c)"];
         for input in inputs {
-            let tokens_result = lexer::tokenize(input);
-            assert!(tokens_result.is_ok());
-            let tokens = tokens_result.unwrap();
-            let (cmake_script, syntax_diags) = parser::parse(&tokens);
-            assert!(syntax_diags.is_empty());
+            let (cmake_script, diags) = parse_cmake_text(&input);
+            assert!(diags.is_empty());
             let sema_diags = sema::sema(&cmake_script);
             assert_eq!(sema_diags.len(), 1);
             let message = "`unset` called with incorrect number of arguments";

@@ -51,20 +51,17 @@ fn is_valid_diagnostic_mode(mode: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
+
     use crate::sema;
-    use cmake_guru_syntax::lexer;
-    use cmake_guru_syntax::parser;
+    use cmake_guru_syntax::parse_cmake_text;
 
     #[test]
     fn test_invalid_cmake_diagnostic_commands_with_no_args() {
         let inputs = vec!["cmake_diagnostic()"];
         let actual_argc = vec![0];
         for (index, input) in inputs.iter().enumerate() {
-            let tokens_result = lexer::tokenize(input);
-            assert!(tokens_result.is_ok());
-            let tokens = tokens_result.unwrap();
-            let (cmake_script, syntax_diags) = parser::parse(&tokens);
-            assert!(syntax_diags.is_empty());
+            let (cmake_script, diags) = parse_cmake_text(&input);
+            assert!(diags.is_empty());
             let sema_diags = sema::sema(&cmake_script);
             assert_eq!(sema_diags.len(), 1);
             let expected_message = format!(
@@ -79,11 +76,8 @@ mod tests {
     fn test_invalid_cmake_diagnostic_invalid_first_argument() {
         let inputs = vec!["cmake_diagnostic(A)", "cmake_diagnostic(B)", "cmake_diagnostic((POP))"];
         for input in inputs {
-            let tokens_result = lexer::tokenize(input);
-            assert!(tokens_result.is_ok());
-            let tokens = tokens_result.unwrap();
-            let (cmake_script, syntax_diags) = parser::parse(&tokens);
-            assert!(syntax_diags.is_empty());
+            let (cmake_script, diags) = parse_cmake_text(&input);
+            assert!(diags.is_empty());
             let sema_diags = sema::sema(&cmake_script);
             assert_eq!(sema_diags.len(), 1);
             assert!(sema_diags[0].message.contains("unexpected first argument"));
@@ -94,11 +88,8 @@ mod tests {
     fn test_invalid_cmake_diagnostic_invalid_extra_arguments_after_push_pop() {
         let inputs = vec!["cmake_diagnostic(PUSH 1)", "cmake_diagnostic(POP 1)"];
         for input in inputs {
-            let tokens_result = lexer::tokenize(input);
-            assert!(tokens_result.is_ok());
-            let tokens = tokens_result.unwrap();
-            let (cmake_script, syntax_diags) = parser::parse(&tokens);
-            assert!(syntax_diags.is_empty());
+            let (cmake_script, diags) = parse_cmake_text(&input);
+            assert!(diags.is_empty());
             let sema_diags = sema::sema(&cmake_script);
             assert_eq!(sema_diags.len(), 1);
             assert!(sema_diags[0].message.contains("expect no addtional arguments other than the"));

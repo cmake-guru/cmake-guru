@@ -50,18 +50,15 @@ fn is_valid_cmake_policy_mode(mode: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
+
     use crate::sema;
-    use cmake_guru_syntax::lexer;
-    use cmake_guru_syntax::parser;
+    use cmake_guru_syntax::parse_cmake_text;
 
     #[test]
     fn test_invalid_cmake_policy_with_mempty_args() {
         let input = "cmake_policy()";
-        let tokens_result = lexer::tokenize(input);
-        assert!(tokens_result.is_ok());
-        let tokens = tokens_result.unwrap();
-        let (cmake_script, syntax_diags) = parser::parse(&tokens);
-        assert!(syntax_diags.is_empty());
+        let (cmake_script, diags) = parse_cmake_text(&input);
+        assert!(diags.is_empty());
         let sema_diags = sema::sema(&cmake_script);
         assert_eq!(sema_diags.len(), 1);
         assert!(sema_diags[0].message.contains("`cmake_poilicy` expects at least `1` argument"));
@@ -71,11 +68,8 @@ mod tests {
     fn test_invalid_cmake_policy_invalid_first_argument() {
         let inputs = vec!["cmake_policy(A)", "cmake_policy(B)", "cmake_policy((POP))"];
         for input in inputs {
-            let tokens_result = lexer::tokenize(input);
-            assert!(tokens_result.is_ok());
-            let tokens = tokens_result.unwrap();
-            let (cmake_script, syntax_diags) = parser::parse(&tokens);
-            assert!(syntax_diags.is_empty());
+            let (cmake_script, diags) = parse_cmake_text(&input);
+            assert!(diags.is_empty());
             let sema_diags = sema::sema(&cmake_script);
             assert_eq!(sema_diags.len(), 1);
             assert!(sema_diags[0].message.contains("unexpected first argument"));
@@ -86,11 +80,8 @@ mod tests {
     fn test_invalid_cmake_policy_invalid_extra_arguments_after_push_pop() {
         let inputs = vec!["cmake_policy(PUSH 1)", "cmake_policy(POP 1)"];
         for input in inputs {
-            let tokens_result = lexer::tokenize(input);
-            assert!(tokens_result.is_ok());
-            let tokens = tokens_result.unwrap();
-            let (cmake_script, syntax_diags) = parser::parse(&tokens);
-            assert!(syntax_diags.is_empty());
+            let (cmake_script, diags) = parse_cmake_text(&input);
+            assert!(diags.is_empty());
             let sema_diags = sema::sema(&cmake_script);
             assert_eq!(sema_diags.len(), 1);
             assert!(sema_diags[0].message.contains("expect no addtional arguments other than the"));

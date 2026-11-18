@@ -82,10 +82,9 @@ fn make_document_symbol(
 
 #[cfg(test)]
 mod tests {
-    use cmake_guru_syntax::lexer;
-    use cmake_guru_syntax::parser;
 
     use super::*;
+    use cmake_guru_syntax::parse_cmake_text;
 
     #[test]
     fn test_document_symbols() {
@@ -94,10 +93,7 @@ mod tests {
         let expected_symbols_count = vec![1, 0, 1, 2];
         for (index, input) in inputs.iter().enumerate() {
             let line_index = LineIndex::new(*input);
-            let tokens_result = lexer::tokenize(input);
-            assert!(tokens_result.is_ok());
-            let tokens = tokens_result.unwrap();
-            let (cmake_script, diags) = parser::parse(&tokens);
+            let (cmake_script, diags) = parse_cmake_text(&input);
             assert!(diags.is_empty());
             let symbols = collect_document_symbols(&cmake_script, &line_index);
             assert_eq!(symbols.len(), expected_symbols_count[index]);

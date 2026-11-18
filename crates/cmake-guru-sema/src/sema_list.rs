@@ -56,9 +56,9 @@ fn is_valid_list_subcommand(subcommand: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
+
     use crate::sema;
-    use cmake_guru_syntax::lexer;
-    use cmake_guru_syntax::parser;
+    use cmake_guru_syntax::parse_cmake_text;
 
     #[test]
     fn test_invalid_list_command_with_no_args() {
@@ -66,11 +66,8 @@ mod tests {
 
         let actual_argc = vec![0];
         for (index, input) in inputs.iter().enumerate() {
-            let tokens_result = lexer::tokenize(input);
-            assert!(tokens_result.is_ok());
-            let tokens = tokens_result.unwrap();
-            let (cmake_script, syntax_diags) = parser::parse(&tokens);
-            assert!(syntax_diags.is_empty());
+            let (cmake_script, diags) = parse_cmake_text(&input);
+            assert!(diags.is_empty());
             let sema_diags = sema::sema(&cmake_script);
             assert_eq!(sema_diags.len(), 1);
             let expected_message =
@@ -83,11 +80,8 @@ mod tests {
     fn test_invalid_list_command_with_invalid_subcommand() {
         let inputs = vec!["list((LENGTH), a, c)", "list(true, a, c)", "list(sort, a, c)"];
         for input in inputs {
-            let tokens_result = lexer::tokenize(input);
-            assert!(tokens_result.is_ok());
-            let tokens = tokens_result.unwrap();
-            let (cmake_script, syntax_diags) = parser::parse(&tokens);
-            assert!(syntax_diags.is_empty());
+            let (cmake_script, diags) = parse_cmake_text(&input);
+            assert!(diags.is_empty());
             let sema_diags = sema::sema(&cmake_script);
             assert_eq!(sema_diags.len(), 1);
             assert!(sema_diags[0].message.contains("unexpected subcommand for `list` command"));

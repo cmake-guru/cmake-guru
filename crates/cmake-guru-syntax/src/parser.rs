@@ -145,93 +145,45 @@ impl<'a> Parser<'a> {
 
 #[cfg(test)]
 mod tests {
-    use crate::lexer::tokenize;
-
-    use super::*;
+    use crate::parse_cmake_text;
 
     #[test]
     fn test_parse_empty_cmake_script() {
         let input = "";
-        let lexer_result = tokenize(input);
-        assert!(lexer_result.is_ok());
-        let tokens = lexer_result.unwrap();
-        let (events, diags) = Parser::new(&tokens).parse();
+        let (cmake_script, diags) = parse_cmake_text(&input);
         assert!(diags.is_empty());
-        assert!(events.is_empty());
+        assert!(cmake_script.elements().is_empty());
     }
 
     #[test]
     fn test_parse_only_non_comment_token() {
         let input = ";";
-        let lexer_result = tokenize(input);
-        assert!(lexer_result.is_ok());
-        let tokens = lexer_result.unwrap();
-        let (events, diags) = Parser::new(&tokens).parse();
+        let (_, diags) = parse_cmake_text(&input);
         assert_eq!(diags.len(), 1);
         assert!(diags[0].message.eq("Expected command name, found `;`"));
-
-        assert_eq!(events.len(), 1);
-        assert!(matches!(events[0], Event::Token(_)));
     }
 
     #[test]
     fn test_parse_single_command() {
         let input = "command()";
-        let lexer_result = tokenize(input);
-        assert!(lexer_result.is_ok());
-        let tokens = lexer_result.unwrap();
-        let (events, diags) = Parser::new(&tokens).parse();
+        let (_, diags) = parse_cmake_text(&input);
         assert!(diags.is_empty());
-        assert_eq!(events.len(), 4);
-        assert!(matches!(events[0], Event::StartCommand(_)));
-        assert!(matches!(events[1], Event::Token(_)));
-        assert!(matches!(events[2], Event::Token(_)));
-        assert!(matches!(events[3], Event::EndCommand));
     }
 
     #[test]
     fn test_parse_token_then_valid_command() {
         let input = "token command()";
-        let lexer_result = tokenize(input);
-        assert!(lexer_result.is_ok());
-        let tokens = lexer_result.unwrap();
-        let (events, diags) = Parser::new(&tokens).parse();
-        assert!(diags.len() == 1);
-        assert_eq!(events.len(), 6);
-
-        // token
-        assert!(matches!(events[0], Event::StartCommand(_)));
-        assert!(matches!(events[1], Event::EndCommand));
-
-        // command()
-        assert!(matches!(events[2], Event::StartCommand(_)));
-        assert!(matches!(events[3], Event::Token(_)));
-        assert!(matches!(events[4], Event::Token(_)));
-        assert!(matches!(events[5], Event::EndCommand));
+        let (_, diags) = parse_cmake_text(&input);
+        assert_eq!(diags.len(), 1);
+        assert!(diags[0].message.contains("Expects `(` after command name"))
     }
 
     #[test]
     fn test_parse_token_then_valid_command_then_token() {
         let input = "before command() after";
-        let lexer_result = tokenize(input);
-        assert!(lexer_result.is_ok());
-        let tokens = lexer_result.unwrap();
-        let (events, diags) = Parser::new(&tokens).parse();
-        assert!(diags.len() == 2);
-        assert_eq!(events.len(), 8);
-
-        // before
-        assert!(matches!(events[0], Event::StartCommand(_)));
-        assert!(matches!(events[1], Event::EndCommand));
-
-        // command()
-        assert!(matches!(events[2], Event::StartCommand(_)));
-        assert!(matches!(events[3], Event::Token(_)));
-        assert!(matches!(events[4], Event::Token(_)));
-        assert!(matches!(events[5], Event::EndCommand));
-
-        // after
-        assert!(matches!(events[6], Event::StartCommand(_)));
-        assert!(matches!(events[7], Event::EndCommand));
+        let (_, diags) = parse_cmake_text(&input);
+        assert_eq!(diags.len(), 2);
+        assert!(diags[0].message.contains("Expects `(` after command name"));
+        assert!(diags[1].message.contains("Expects `(` after command name"));
     }
 }

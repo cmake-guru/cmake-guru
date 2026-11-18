@@ -194,20 +194,16 @@ fn make_folding_range(
 
 #[cfg(test)]
 mod tests {
-    use cmake_guru_syntax::lexer;
-    use cmake_guru_syntax::parser;
 
     use super::*;
+    use cmake_guru_syntax::parse_cmake_text;
 
     #[test]
     fn test_folding_functions() {
         let inputs = vec!["function(hello)\n\nendfunction()"];
         for input in inputs {
             let line_index = LineIndex::new(input);
-            let tokens_result = lexer::tokenize(input);
-            assert!(tokens_result.is_ok());
-            let tokens = tokens_result.unwrap();
-            let (cmake_script, diags) = parser::parse(&tokens);
+            let (cmake_script, diags) = parse_cmake_text(&input);
             assert!(diags.is_empty());
             let folding_ranges = collect_folding_ranges(&cmake_script, &line_index);
             assert_eq!(folding_ranges.len(), 1);
@@ -220,10 +216,7 @@ mod tests {
         let inputs = vec!["macro(hello)\n\nendmacro()"];
         for input in inputs {
             let line_index = LineIndex::new(input);
-            let tokens_result = lexer::tokenize(input);
-            assert!(tokens_result.is_ok());
-            let tokens = tokens_result.unwrap();
-            let (cmake_script, diags) = parser::parse(&tokens);
+            let (cmake_script, diags) = parse_cmake_text(&input);
             assert!(diags.is_empty());
             let folding_ranges = collect_folding_ranges(&cmake_script, &line_index);
             assert_eq!(folding_ranges.len(), 1);
@@ -237,10 +230,7 @@ mod tests {
         let inputs = vec!["block(hello)\n\nendblock()"];
         for input in inputs {
             let line_index = LineIndex::new(input);
-            let tokens_result = lexer::tokenize(input);
-            assert!(tokens_result.is_ok());
-            let tokens = tokens_result.unwrap();
-            let (cmake_script, diags) = parser::parse(&tokens);
+            let (cmake_script, diags) = parse_cmake_text(&input);
             assert!(diags.is_empty());
             let folding_ranges = collect_folding_ranges(&cmake_script, &line_index);
             assert_eq!(folding_ranges.len(), 1);
@@ -254,10 +244,7 @@ mod tests {
         let inputs = vec!["while(hello)\n\nendwhile()"];
         for input in inputs {
             let line_index = LineIndex::new(input);
-            let tokens_result = lexer::tokenize(input);
-            assert!(tokens_result.is_ok());
-            let tokens = tokens_result.unwrap();
-            let (cmake_script, diags) = parser::parse(&tokens);
+            let (cmake_script, diags) = parse_cmake_text(&input);
             assert!(diags.is_empty());
             let folding_ranges = collect_folding_ranges(&cmake_script, &line_index);
             assert_eq!(folding_ranges.len(), 1);
@@ -271,10 +258,7 @@ mod tests {
         let inputs = vec!["foreach(hello)\n\nendforeach()"];
         for input in inputs {
             let line_index = LineIndex::new(input);
-            let tokens_result = lexer::tokenize(input);
-            assert!(tokens_result.is_ok());
-            let tokens = tokens_result.unwrap();
-            let (cmake_script, diags) = parser::parse(&tokens);
+            let (cmake_script, diags) = parse_cmake_text(&input);
             assert!(diags.is_empty());
             let folding_ranges = collect_folding_ranges(&cmake_script, &line_index);
             assert_eq!(folding_ranges.len(), 1);
@@ -288,10 +272,7 @@ mod tests {
         let inputs = vec!["if(hello)\n\nendif()"];
         for input in inputs {
             let line_index = LineIndex::new(input);
-            let tokens_result = lexer::tokenize(input);
-            assert!(tokens_result.is_ok());
-            let tokens = tokens_result.unwrap();
-            let (cmake_script, diags) = parser::parse(&tokens);
+            let (cmake_script, diags) = parse_cmake_text(&input);
             assert!(diags.is_empty());
             let folding_ranges = collect_folding_ranges(&cmake_script, &line_index);
             assert_eq!(folding_ranges.len(), 1);
@@ -310,10 +291,7 @@ mod tests {
 
         for input in inputs {
             let line_index = LineIndex::new(input);
-            let tokens_result = lexer::tokenize(input);
-            assert!(tokens_result.is_ok());
-            let tokens = tokens_result.unwrap();
-            let (cmake_script, diags) = parser::parse(&tokens);
+            let (cmake_script, diags) = parse_cmake_text(&input);
             assert!(diags.is_empty());
             let folding_ranges = collect_folding_ranges(&cmake_script, &line_index);
             assert_eq!(folding_ranges.len(), 1);

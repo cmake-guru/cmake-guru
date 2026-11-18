@@ -1,9 +1,6 @@
 use crate::lsp::Lsp;
 
-use cmake_guru_sema::sema;
-use cmake_guru_syntax::lexer;
-use cmake_guru_syntax::parser;
-
+use anyhow::Result;
 use line_index::LineIndex;
 use lsp_server::Connection;
 use lsp_server::Message;
@@ -15,7 +12,8 @@ use lsp_types::PublishDiagnosticsParams;
 use lsp_types::notification::Notification;
 use lsp_types::notification::PublishDiagnostics;
 
-use anyhow::Result;
+use cmake_guru_sema::sema;
+use cmake_guru_syntax::parse_cmake_text;
 
 impl Lsp {
     pub(crate) fn handle_document_did_open(
@@ -73,21 +71,9 @@ impl Lsp {
         content: &str,
     ) -> Vec<lsp_types::Diagnostic> {
         let line_index = LineIndex::new(content);
-        let tokenizer_result = lexer::tokenize(content);
-        if let Err(diagnostic) = tokenizer_result {
-            let start_line_col = line_index.line_col(diagnostic.text_range.start());
-            let end_line_col = line_index.line_col(diagnostic.text_range.end());
-            let range = lsp_types::Range::new(
-                Position::new(start_line_col.line, start_line_col.col),
-                Position::new(end_line_col.line, end_line_col.col),
-            );
-            return vec![lsp_types::Diagnostic::new_simple(range, diagnostic.message)];
-        }
-
-        let tokens = tokenizer_result.unwrap();
-        let (cmake_script, mut diags) = parser::parse(&tokens);
-        let mut sema_diags = sema::sema(&cmake_script);
-        diags.append(&mut sema_diags);
+        let (cmake_script, mut diags) = parse_cmake_text(content);
+        let sema_diags = sema::sema(&cmake_script);
+        diags.extend(sema_diags);
 
         let mut lsp_diagnostics = vec![];
         for diag in diags {
@@ -101,7 +87,6 @@ impl Lsp {
         }
 
         self.documents.insert(path.to_owned(), (cmake_script, line_index));
-
         lsp_diagnostics
     }
 }
