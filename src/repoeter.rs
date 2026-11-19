@@ -23,7 +23,7 @@ pub(crate) fn report_diagnostics(
             .with_message(&diagnostic.message)
             .with_label(
                 Label::new((source_file_path, range_start..range_end))
-                    .with_message("^")
+                    .with_message("unexpected")
                     .with_color(Color::Red),
             )
             .finish()
