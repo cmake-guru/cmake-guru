@@ -30,6 +30,7 @@ anyhow = "1.0.104"
 line-index = "0.1.2"
 text-size = "1.1.1"
 xflags = "0.3.2"
+ariadne = "0.6.0"
 
 pretty_assertions = "1.4.1"
 
@@ -42,3 +43,4 @@ cmake-guru-lsp.workspace = true
 anyhow.workspace = true
 line-index.workspace = true
 xflags.workspace = true
+ariadne.workspace = true
