@@ -35,11 +35,13 @@ fn main() -> std::result::Result<(), Box<dyn Error + Sync + Send>> {
                 let line_index = LineIndex::new(&content);
                 for diag in diags.iter() {
                     let line_col = line_index.line_col(diag.text_range.start());
+                    let line_number = line_col.line + 1;
+                    let column_number = line_col.col + 1;
                     eprintln!(
                         "{}:{}:{} -> {}",
                         file_path.file_name().unwrap().display(),
-                        line_col.line,
-                        line_col.col,
+                        line_number,
+                        column_number,
                         diag.message
                     );
                 }
@@ -63,11 +65,13 @@ fn main() -> std::result::Result<(), Box<dyn Error + Sync + Send>> {
                 let line_index = LineIndex::new(&content);
                 for diag in diags.iter() {
                     let line_col = line_index.line_col(diag.text_range.start());
+                    let line_number = line_col.line + 1;
+                    let column_number = line_col.col + 1;
                     eprintln!(
                         "{}:{}:{} -> {}",
                         file_path.file_name().unwrap().display(),
-                        line_col.line,
-                        line_col.col,
+                        line_number,
+                        column_number,
                         diag.message
                     );
                 }
