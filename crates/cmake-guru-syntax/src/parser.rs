@@ -157,6 +157,7 @@ impl<'a> Parser<'a> {
 mod tests {
 
     use crate::parse_cmake_text;
+    use crate::text_range::TextSize;
     use pretty_assertions::assert_eq;
     use pretty_assertions::assert_str_eq;
 
@@ -174,6 +175,16 @@ mod tests {
         let (_, diags) = parse_cmake_text(&input);
         assert_eq!(diags.len(), 1);
         assert_str_eq!(diags[0].message, "Expected command name, found `;`");
+    }
+
+    #[test]
+    fn test_quoted_argument() {
+        let input = "\"QuotedArgument\"";
+        let (_, diags) = parse_cmake_text(&input);
+        assert_eq!(diags.len(), 1);
+        assert_eq!(diags[0].text_range.start(), TextSize::from(0).into());
+        assert_eq!(diags[0].text_range.end(), TextSize::from(0).into());
+        assert_str_eq!(diags[0].message, "Expected command name, found `\"QuotedArgument\"`");
     }
 
     #[test]

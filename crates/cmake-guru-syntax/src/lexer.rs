@@ -93,7 +93,7 @@ impl<'a> Lexer<'a> {
 
         let end_offset = self.cursor.pos();
         let text = self.cursor.slice(start_offset, end_offset);
-        Token::new(SyntaxKind::QuotedArgument, text, self.cursor.text_size())
+        Token::new(SyntaxKind::QuotedArgument, text, start_offset)
     }
 
     /// A bracket argument, inspired by Lua long bracket syntax,
