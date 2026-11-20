@@ -1,116 +1,131 @@
-use crate::ast::CmakeScript;
+use rowan::GreenNode;
+
 use crate::diagnostic::Diagnostic;
-use crate::event::Event;
-use crate::event::process_events;
 use crate::syntax_kind::SyntaxKind;
 use crate::syntax_kind::Token;
-use crate::text_range::TextRange;
+use crate::syntax_node::SyntaxTreeBuilder;
 
-pub fn parse(tokens: &[Token]) -> (CmakeScript, Vec<Diagnostic>) {
-    let (events, diags) = Parser::new(tokens).parse();
-    let cmake_file = process_events(&events);
-    (cmake_file, diags)
+pub fn parse(tokens: &[Token]) -> (GreenNode, Vec<Diagnostic>) {
+    let (events, diags) = Parser::new(tokens).parse_source_file();
+    (events, diags)
 }
 
 struct Parser<'a> {
     tokens: &'a [Token],
     pos: usize,
-    events: Vec<Event>,
-    diags: Vec<Diagnostic>,
+    builder: SyntaxTreeBuilder,
 }
 
 impl<'a> Parser<'a> {
     fn new(tokens: &'a [Token]) -> Parser<'a> {
-        Self { tokens, pos: 0, events: Vec::default(), diags: Vec::default() }
+        Parser { tokens, pos: 0, builder: SyntaxTreeBuilder::default() }
     }
 
-    fn parse(mut self) -> (Vec<Event>, Vec<Diagnostic>) {
+    fn parse_source_file(mut self) -> (GreenNode, Vec<Diagnostic>) {
+        self.builder.start_node(SyntaxKind::SCRIPT);
         while !self.is_eof() {
-            self.parse_node_or_token();
+            self.parse_command_or_token()
         }
-        (self.events, self.diags)
+        self.builder.finish_node();
+        self.builder.finish()
     }
 
-    fn parse_node_or_token(&mut self) {
+    fn parse_command_or_token(&mut self) {
         let token = &self.tokens[self.pos];
         match token.kind() {
-            SyntaxKind::Identifier => self.parse_command_invokcation(),
-            SyntaxKind::LineComment | SyntaxKind::BracketComment => {
-                self.push_token(token.to_owned());
+            SyntaxKind::IDENT => self.parse_command_invocation(),
+            SyntaxKind::LINE_COMMENT | SyntaxKind::BRACKET_COMMENT => {
+                self.builder.token(token);
+                self.pos += 1;
             }
             _ => {
-                let message = format!("Expected command name, found `{}`", token.text());
-                self.report_diag(message, token.offset());
-
-                self.push_token(token.to_owned());
+                let error = format!("Expected command name, found `{}`", token.text());
+                self.builder.error(error, token.offset());
+                self.builder.token(token);
+                self.pos += 1;
             }
         }
     }
 
-    fn parse_command_invokcation(&mut self) {
+    fn parse_command_invocation(&mut self) {
+        self.builder.start_node(SyntaxKind::COMMAND);
+
         let command = &self.tokens[self.pos];
-        self.events.push(Event::StartCommand(command.to_owned()));
+        self.builder.token(command);
         self.pos += 1;
 
         // Report and recover when comment is between command name and open paren
-        if self.is(SyntaxKind::LineComment) || self.is(SyntaxKind::BracketComment) {
-            let message = "Comments are not allowed between command name and `(`";
-            self.report_diag(message, command.offset());
+        if self.is(SyntaxKind::LINE_COMMENT) || self.is(SyntaxKind::BRACKET_COMMENT) {
+            let error = "Comments are not allowed between command name and `(`";
+            self.builder.error(error, self.tokens[self.pos].offset());
             self.pos += 1;
         }
 
-        if !self.expect(SyntaxKind::OpenParen) {
-            self.report_diag("Expects `(` after command name", command.offset());
-            self.events.push(Event::EndCommand);
+        if !self.expect(SyntaxKind::L_PAREN) {
+            self.builder.error("Expects `(` after command name", command.offset());
+            self.builder.finish_node();
             return;
         }
 
         self.parse_arguments_or_tokens();
 
-        if !self.expect(SyntaxKind::CloseParen) {
-            self.report_diag("Expects `)` at end of command invocation", command.offset());
-            self.events.push(Event::EndCommand);
+        if !self.expect(SyntaxKind::R_PAREN) {
+            self.builder.error("Expects `)` at end of command invocation", command.offset());
+            self.builder.finish_node();
             return;
         }
 
-        self.events.push(Event::EndCommand);
+        self.builder.finish_node();
     }
 
     fn parse_arguments_or_tokens(&mut self) {
-        while !self.is_eof() && !self.is(SyntaxKind::CloseParen) {
+        while !self.is_eof() && !self.is(SyntaxKind::R_PAREN) {
             let token = &self.tokens[self.pos];
             match token.kind() {
-                SyntaxKind::Identifier
-                | SyntaxKind::QuotedArgument
-                | SyntaxKind::UnqoutedArgument
-                | SyntaxKind::BracketArgument => {
-                    self.events.push(Event::SingleArg(token.to_owned()));
+                SyntaxKind::IDENT
+                | SyntaxKind::QUOTED_ARGUMENT
+                | SyntaxKind::UNQUOTED_ARGUMENT
+                | SyntaxKind::BRACKET_ARGUMENT => {
+                    self.builder.start_node(SyntaxKind::ARGUMENT);
+                    self.builder.token(token);
+                    self.builder.finish_node();
                     self.pos += 1;
                 }
-                SyntaxKind::OpenParen => {
-                    self.events.push(Event::ParenArgStart);
-                    self.push_token(token.to_owned());
+                SyntaxKind::L_PAREN => {
+                    self.builder.start_node(SyntaxKind::ARGUMENT);
 
-                    while !self.is_eof() && !self.is(SyntaxKind::CloseParen) {
+                    // (
+                    self.builder.token(token);
+                    self.pos += 1;
+
+                    while !self.is_eof() && !self.is(SyntaxKind::R_PAREN) {
                         self.parse_arguments_or_tokens();
                     }
 
-                    self.events.push(Event::ParenArgEnd);
                     if self.is_eof() {
                         let message = "unterminated parenthesized argument";
-                        self.report_diag(message, token.offset());
+                        self.builder.error(message, token.offset());
+                        self.builder.finish_node();
                         return;
                     }
+
+                    // )
+                    let left_paren = &self.tokens[self.pos];
+                    self.builder.token(left_paren);
                     self.pos += 1;
+
+                    self.builder.finish_node();
                 }
-                SyntaxKind::LineComment | SyntaxKind::BracketComment => {
-                    self.push_token(token.to_owned());
+                SyntaxKind::LINE_COMMENT | SyntaxKind::BRACKET_COMMENT => {
+                    self.builder.token(token);
+                    self.pos += 1;
                 }
                 _ => {
                     let message = format!("unexpected command argument `{}`", token.text());
-                    self.report_diag(&message, token.offset());
+                    self.builder.error(message, token.offset());
 
-                    self.push_token(token.to_owned());
+                    self.builder.token(token);
+                    self.pos += 1;
                 }
             }
         }
@@ -120,7 +135,8 @@ impl<'a> Parser<'a> {
     fn expect(&mut self, kind: SyntaxKind) -> bool {
         if let Some(token) = self.tokens.get(self.pos) {
             if token.kind() == kind {
-                self.push_token(token.to_owned());
+                self.builder.token(token);
+                self.pos += 1;
                 return true;
             }
             return false;
@@ -134,17 +150,6 @@ impl<'a> Parser<'a> {
             return token.kind() == kind;
         }
         false
-    }
-
-    #[inline]
-    fn push_token(&mut self, token: Token) {
-        self.events.push(Event::Token(token));
-        self.pos += 1;
-    }
-
-    #[inline]
-    fn report_diag(&mut self, message: impl Into<String>, loc: impl Into<TextRange>) {
-        self.diags.push(Diagnostic::new(message, loc));
     }
 
     #[inline]
@@ -166,7 +171,7 @@ mod tests {
         let input = "";
         let (cmake_script, diags) = parse_cmake_text(&input);
         assert_eq!(diags.len(), 0);
-        assert_eq!(cmake_script.elements().len(), 0);
+        assert_eq!(cmake_script.syntax().children_with_tokens().count(), 0);
     }
 
     #[test]

@@ -1,6 +1,6 @@
-use cmake_guru_syntax::ast::CmakeScript;
-use cmake_guru_syntax::ast::Command;
 use cmake_guru_syntax::diagnostic::Diagnostic;
+use cmake_guru_syntax::syntax_tree::CmakeCommand;
+use cmake_guru_syntax::syntax_tree::CmakeScript;
 
 use crate::scope::ScopeContext;
 
@@ -21,14 +21,14 @@ impl<'a> Sema<'a> {
     fn check_script(&mut self) -> Vec<Diagnostic> {
         let mut diagnostics = vec![];
         for command in self.script.commands() {
-            self.check_command(command, &mut diagnostics);
+            self.check_command(&command, &mut diagnostics);
         }
         self.check_closed_blocks(&mut diagnostics);
         diagnostics
     }
 
-    fn check_command(&mut self, command: &Command, diagnostics: &mut Vec<Diagnostic>) {
-        let command_name_lowercase = &command.name().text().to_lowercase();
+    fn check_command(&mut self, command: &CmakeCommand, diagnostics: &mut Vec<Diagnostic>) {
+        let command_name_lowercase = &command.name_str().to_lowercase();
         let command_name = command_name_lowercase.as_str();
 
         self.check_unexpected_control_flow_command(command, diagnostics);

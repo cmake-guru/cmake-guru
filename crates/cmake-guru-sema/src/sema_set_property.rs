@@ -1,35 +1,26 @@
 use crate::sema::Sema;
 
-use cmake_guru_syntax::ast::Argument;
-use cmake_guru_syntax::ast::Command;
 use cmake_guru_syntax::diagnostic::Diagnostic;
+use cmake_guru_syntax::syntax_tree::CmakeCommand;
 
 impl<'a> Sema<'a> {
     pub(crate) fn check_set_property_command(
         &self,
-        command: &Command,
+        command: &CmakeCommand,
         diagnostics: &mut Vec<Diagnostic>,
     ) {
-        let argc = command.arguments().count();
+        let argc = command.args_count();
         if argc < 2 {
             let message = format!("`set_property` expects at least `2` arguments, got `{}`", argc);
-            diagnostics.push(Diagnostic::new(&message, command.name().offset()));
+            diagnostics.push(Diagnostic::new(&message, command.text_range()));
             return;
         }
 
-        if let Some(argument) = command.arguments().next() {
-            match argument {
-                Argument::SingleArg(token) => {
-                    if !is_valid_set_property_subcommand(token.text()) {
-                        let message = format!("invalid scope `{}`", token.text());
-                        diagnostics.push(Diagnostic::new(&message, command.name().offset()));
-                    }
-                }
-                Argument::ParenArg(_) => {
-                    let message = "invalid scope";
-                    diagnostics.push(Diagnostic::new(message, command.name().offset()));
-                }
-            }
+        if let Some(argument) = command.first_arg()
+            && !is_valid_set_property_subcommand(&argument.text())
+        {
+            let message = format!("invalid scope `{}`", argument.text());
+            diagnostics.push(Diagnostic::new(&message, argument.text_range()));
         }
     }
 }

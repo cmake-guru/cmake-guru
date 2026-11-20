@@ -1,14 +1,18 @@
 use crate::sema::Sema;
 
-use cmake_guru_syntax::ast::Command;
 use cmake_guru_syntax::diagnostic::Diagnostic;
+use cmake_guru_syntax::syntax_tree::CmakeCommand;
 
 impl<'a> Sema<'a> {
-    pub(crate) fn check_set_command(&self, command: &Command, diagnostics: &mut Vec<Diagnostic>) {
-        let argc = command.arguments().count();
+    pub(crate) fn check_set_command(
+        &self,
+        command: &CmakeCommand,
+        diagnostics: &mut Vec<Diagnostic>,
+    ) {
+        let argc = command.args_count();
         if argc == 0 {
             let message = "`set` called with incorrect number of arguments";
-            diagnostics.push(Diagnostic::new(message, command.name().offset()));
+            diagnostics.push(Diagnostic::new(message, command.text_range()));
         }
     }
 }

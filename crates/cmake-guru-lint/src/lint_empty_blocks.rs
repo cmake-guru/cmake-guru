@@ -1,5 +1,5 @@
-use cmake_guru_syntax::ast::Command;
 use cmake_guru_syntax::diagnostic::Diagnostic;
+use cmake_guru_syntax::syntax_tree::CmakeCommand;
 use cmake_guru_syntax::text_range::TextRange;
 
 use crate::linter::Linter;
@@ -7,8 +7,8 @@ use crate::linter::Linter;
 impl<'a> Linter<'a> {
     pub(crate) fn check_empty_blocks(
         &self,
-        command: &Command,
-        next: &Command,
+        command: &CmakeCommand,
+        next: &CmakeCommand,
         diagnostics: &mut Vec<Diagnostic>,
     ) {
         let current_name = command.name().text().to_lowercase();
@@ -24,7 +24,7 @@ impl<'a> Linter<'a> {
         };
 
         if let Some(error_message) = message {
-            let loc = TextRange::new(command.start_loc(), next.end_loc());
+            let loc = TextRange::new(command.text_range().start(), next.text_range().end());
             diagnostics.push(Diagnostic::new(error_message, loc));
         }
     }

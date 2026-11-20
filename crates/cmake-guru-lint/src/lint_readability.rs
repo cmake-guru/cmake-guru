@@ -1,5 +1,5 @@
-use cmake_guru_syntax::ast::Command;
 use cmake_guru_syntax::diagnostic::Diagnostic;
+use cmake_guru_syntax::syntax_tree::CmakeCommand;
 use cmake_guru_syntax::text_range::TextRange;
 
 use crate::linter::Linter;
@@ -7,14 +7,14 @@ use crate::linter::Linter;
 impl<'a> Linter<'a> {
     pub(crate) fn check_commands_on_same_line(
         &self,
-        command: &Command,
-        next: &Command,
+        command: &CmakeCommand,
+        next: &CmakeCommand,
         diagnostics: &mut Vec<Diagnostic>,
     ) {
-        let start_line_col = self.line_index.line_col(command.start_loc().into());
-        let end_line_col = self.line_index.line_col(next.start_loc().into());
+        let start_line_col = self.line_index.line_col(command.text_range().start());
+        let end_line_col = self.line_index.line_col(next.text_range().end());
         if start_line_col.line == end_line_col.line {
-            let loc = TextRange::new(command.start_loc(), next.end_loc());
+            let loc = TextRange::new(command.text_range().start(), next.text_range().end());
             let message = "Multiple commands on a single line";
             diagnostics.push(Diagnostic::new(message, loc));
         }

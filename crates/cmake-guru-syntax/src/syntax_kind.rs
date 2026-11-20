@@ -1,18 +1,60 @@
 use crate::text_range::TextSize;
 
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, Copy, Ord, PartialOrd, Eq, PartialEq, Hash)]
+#[allow(non_camel_case_types)]
 #[repr(u16)]
 pub enum SyntaxKind {
-    Identifier,
-    UnqoutedArgument,
-    QuotedArgument,
-    BracketArgument,
+    SCRIPT,
+    COMMAND,
+    ARGUMENT,
 
-    OpenParen,  // (
-    CloseParen, // )
+    IDENT,
+    QUOTED_ARGUMENT,
+    UNQUOTED_ARGUMENT,
+    BRACKET_ARGUMENT,
 
-    LineComment,
-    BracketComment,
+    L_PAREN, // (
+    R_PAREN, // )
+
+    LINE_COMMENT,
+    BRACKET_COMMENT,
+
+    #[doc(hidden)]
+    __LAST,
+}
+
+impl SyntaxKind {
+    pub fn is_argument(&self) -> bool {
+        matches!(
+            self,
+            SyntaxKind::ARGUMENT
+                | SyntaxKind::IDENT
+                | SyntaxKind::QUOTED_ARGUMENT
+                | SyntaxKind::UNQUOTED_ARGUMENT
+                | SyntaxKind::BRACKET_ARGUMENT
+        )
+    }
+}
+
+impl From<SyntaxKind> for rowan::SyntaxKind {
+    fn from(kind: SyntaxKind) -> Self {
+        Self(kind as u16)
+    }
+}
+
+impl From<u16> for SyntaxKind {
+    #[inline]
+    fn from(d: u16) -> SyntaxKind {
+        assert!(d <= (SyntaxKind::__LAST as u16));
+        unsafe { std::mem::transmute::<u16, SyntaxKind>(d) }
+    }
+}
+
+impl From<SyntaxKind> for u16 {
+    #[inline]
+    fn from(k: SyntaxKind) -> u16 {
+        k as u16
+    }
 }
 
 #[derive(Debug, Clone)]

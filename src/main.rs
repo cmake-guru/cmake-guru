@@ -4,11 +4,11 @@ mod repoeter;
 use std::error::Error;
 use std::fs;
 
+use cmake_guru_sema::sema;
 use line_index::LineIndex;
 
 use cmake_guru_lint::linter;
 use cmake_guru_lsp::lsp;
-use cmake_guru_sema::sema;
 use cmake_guru_syntax::parse_cmake_text;
 
 fn main() -> std::result::Result<(), Box<dyn Error + Sync + Send>> {
@@ -26,6 +26,7 @@ fn main() -> std::result::Result<(), Box<dyn Error + Sync + Send>> {
 
             let file_path = file_path_buf.to_str().unwrap();
             let content = fs::read_to_string(file_path)?;
+
             let (cmake_script, mut diags) = parse_cmake_text(&content);
             let sema_diags = sema::sema(&cmake_script);
             diags.extend(sema_diags);

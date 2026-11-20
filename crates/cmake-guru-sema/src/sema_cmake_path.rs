@@ -1,36 +1,26 @@
 use crate::sema::Sema;
 
-use cmake_guru_syntax::ast::Argument;
-use cmake_guru_syntax::ast::Command;
 use cmake_guru_syntax::diagnostic::Diagnostic;
+use cmake_guru_syntax::syntax_tree::CmakeCommand;
 
 impl<'a> Sema<'a> {
     pub(crate) fn check_cmake_path_command(
         &self,
-        command: &Command,
+        command: &CmakeCommand,
         diagnostics: &mut Vec<Diagnostic>,
     ) {
-        let argc = command.arguments().count();
+        let argc = command.args_count();
         if argc < 2 {
             let message = "`cmake_path` expects at least `2` argument";
-            diagnostics.push(Diagnostic::new(message, command.name().offset()));
+            diagnostics.push(Diagnostic::new(message, command.text_range()));
             return;
         }
 
-        if let Some(argument) = command.arguments().next() {
-            match argument {
-                Argument::SingleArg(token) => {
-                    if !is_valid_cmake_path_subcommand(token.text()) {
-                        let message =
-                            format!("unexpected `cmake_path` subcommand `{}`", token.text());
-                        diagnostics.push(Diagnostic::new(&message, token.offset()));
-                    }
-                }
-                Argument::ParenArg(_) => {
-                    let message = "unexpected `cmake_path` subcommand";
-                    diagnostics.push(Diagnostic::new(message, command.name().offset()));
-                }
-            }
+        if let Some(argument) = command.first_arg()
+            && !is_valid_cmake_path_subcommand(&argument.text())
+        {
+            let message = format!("unexpected `cmake_path` subcommand `{}`", argument.text());
+            diagnostics.push(Diagnostic::new(&message, argument.text_range()));
         }
     }
 }

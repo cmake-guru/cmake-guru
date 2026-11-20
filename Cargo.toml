@@ -22,13 +22,14 @@ cmake-guru-sema = { path = "crates/cmake-guru-sema" }
 cmake-guru-lint = { path = "crates/cmake-guru-lint" }
 cmake-guru-lsp = { path = "crates/cmake-guru-lsp" }
 
+rowan = "0.17.0"
+line-index = "0.1.2"
+
 lsp-server = "0.10.0"
 lsp-types = "0.97"
 serde_json = "1"
 
 anyhow = "1.0.104"
-line-index = "0.1.2"
-text-size = "1.1.1"
 xflags = "0.3.2"
 ariadne = "0.6.0"
 

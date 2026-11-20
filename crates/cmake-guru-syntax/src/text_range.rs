@@ -2,22 +2,22 @@ use std::fmt;
 use std::ops::Deref;
 
 #[derive(Debug, Clone, Copy)]
-pub struct TextSize(text_size::TextSize);
+pub struct TextSize(rowan::TextSize);
 
-impl From<text_size::TextSize> for TextSize {
-    fn from(value: text_size::TextSize) -> Self {
+impl From<rowan::TextSize> for TextSize {
+    fn from(value: rowan::TextSize) -> Self {
         TextSize(value)
     }
 }
 
-impl From<TextSize> for text_size::TextSize {
-    fn from(value: TextSize) -> text_size::TextSize {
+impl From<TextSize> for rowan::TextSize {
+    fn from(value: TextSize) -> rowan::TextSize {
         value.0
     }
 }
 
 impl Deref for TextSize {
-    type Target = text_size::TextSize;
+    type Target = rowan::TextSize;
     fn deref(&self) -> &Self::Target {
         &self.0
     }
@@ -32,24 +32,21 @@ impl fmt::Display for TextSize {
 
 impl From<usize> for TextSize {
     fn from(value: usize) -> Self {
-        TextSize(text_size::TextSize::new(value as u32))
+        TextSize(rowan::TextSize::new(value as u32))
     }
 }
 
 #[derive(Debug, Copy, Clone)]
-pub struct TextRange(text_size::TextRange);
+pub struct TextRange(rowan::TextRange);
 
 impl TextRange {
-    pub fn new(
-        start: impl Into<text_size::TextSize>,
-        end: impl Into<text_size::TextSize>,
-    ) -> TextRange {
-        TextRange(text_size::TextRange::new(start.into(), end.into()))
+    pub fn new(start: impl Into<rowan::TextSize>, end: impl Into<rowan::TextSize>) -> TextRange {
+        TextRange(rowan::TextRange::new(start.into(), end.into()))
     }
 }
 
 impl Deref for TextRange {
-    type Target = text_size::TextRange;
+    type Target = rowan::TextRange;
     fn deref(&self) -> &Self::Target {
         &self.0
     }
@@ -57,7 +54,19 @@ impl Deref for TextRange {
 
 impl From<TextSize> for TextRange {
     fn from(value: TextSize) -> Self {
-        TextRange(text_size::TextRange::new(value.0, value.0))
+        TextRange(rowan::TextRange::new(value.0, value.0))
+    }
+}
+
+impl From<rowan::TextRange> for TextRange {
+    fn from(value: rowan::TextRange) -> Self {
+        TextRange(value)
+    }
+}
+
+impl From<TextRange> for rowan::TextRange {
+    fn from(value: TextRange) -> rowan::TextRange {
+        value.0
     }
 }
 

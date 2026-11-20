@@ -1,4 +1,4 @@
-use cmake_guru_syntax::text_range::TextSize;
+use cmake_guru_syntax::TextRange;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) enum ScopeKind {
@@ -44,7 +44,7 @@ impl ScopeKind {
 }
 
 pub(crate) struct ScopeContext {
-    scopes: Vec<(ScopeKind, TextSize)>,
+    scopes: Vec<(ScopeKind, TextRange)>,
 }
 
 impl ScopeContext {
@@ -52,11 +52,11 @@ impl ScopeContext {
         ScopeContext { scopes: Vec::default() }
     }
 
-    pub(crate) fn scopes(&self) -> &Vec<(ScopeKind, TextSize)> {
+    pub(crate) fn scopes(&self) -> &Vec<(ScopeKind, TextRange)> {
         &self.scopes
     }
 
-    pub(crate) fn push_scope(&mut self, kind: ScopeKind, loc: TextSize) {
+    pub(crate) fn push_scope(&mut self, kind: ScopeKind, loc: TextRange) {
         self.scopes.push((kind, loc));
     }
 

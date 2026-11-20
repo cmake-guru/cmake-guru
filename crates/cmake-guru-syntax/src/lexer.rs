@@ -26,12 +26,12 @@ impl<'a> Lexer<'a> {
                 }
 
                 '(' => {
-                    tokens.push(Token::new(SyntaxKind::OpenParen, "(", self.cursor.text_size()));
+                    tokens.push(Token::new(SyntaxKind::L_PAREN, "(", self.cursor.text_size()));
                     self.cursor.next();
                 }
 
                 ')' => {
-                    tokens.push(Token::new(SyntaxKind::CloseParen, ")", self.cursor.text_size()));
+                    tokens.push(Token::new(SyntaxKind::R_PAREN, ")", self.cursor.text_size()));
                     self.cursor.next();
                 }
 
@@ -93,7 +93,7 @@ impl<'a> Lexer<'a> {
 
         let end_offset = self.cursor.pos();
         let text = self.cursor.slice(start_offset, end_offset);
-        Token::new(SyntaxKind::QuotedArgument, text, start_offset)
+        Token::new(SyntaxKind::QUOTED_ARGUMENT, text, start_offset)
     }
 
     /// A bracket argument, inspired by Lua long bracket syntax,
@@ -121,7 +121,7 @@ impl<'a> Lexer<'a> {
 
         let end_offset = self.cursor.pos();
         let text = self.cursor.slice(start_offset, end_offset);
-        Token::new(SyntaxKind::BracketArgument, text, start_offset)
+        Token::new(SyntaxKind::BRACKET_ARGUMENT, text, start_offset)
     }
 
     /// Consume identifier or unquoted argument
@@ -153,8 +153,7 @@ impl<'a> Lexer<'a> {
 
         let end_offset = self.cursor.pos();
         let text = self.cursor.slice(start_offset, end_offset);
-        let kind =
-            if is_identifier { SyntaxKind::Identifier } else { SyntaxKind::UnqoutedArgument };
+        let kind = if is_identifier { SyntaxKind::IDENT } else { SyntaxKind::UNQUOTED_ARGUMENT };
         Token::new(kind, text, start_offset)
     }
 
@@ -187,7 +186,7 @@ impl<'a> Lexer<'a> {
         }
         let end_offset = self.cursor.pos();
         let text = self.cursor.slice(start_offset, end_offset);
-        Token::new(SyntaxKind::LineComment, text, start_offset)
+        Token::new(SyntaxKind::LINE_COMMENT, text, start_offset)
     }
 
     /// Bracket Comment:
@@ -208,7 +207,7 @@ impl<'a> Lexer<'a> {
 
         let end_offset = self.cursor.pos();
         let text = self.cursor.slice(start_offset, end_offset);
-        Token::new(SyntaxKind::BracketComment, text, start_offset)
+        Token::new(SyntaxKind::BRACKET_COMMENT, text, start_offset)
     }
 
     /// bracket_open  ::= '[' '='* '['
@@ -327,7 +326,7 @@ mod tests {
             let (tokens, diags) = tokenize(input);
             assert_eq!(diags.len(), 0);
             assert_eq!(tokens.len(), 1);
-            assert_eq!(tokens[0].kind(), SyntaxKind::Identifier);
+            assert_eq!(tokens[0].kind(), SyntaxKind::IDENT);
             assert_eq!(tokens[0].text(), input);
         }
     }
@@ -339,7 +338,7 @@ mod tests {
             let (tokens, diags) = tokenize(input);
             assert_eq!(diags.len(), 0);
             assert_eq!(tokens.len(), 1);
-            assert_eq!(tokens[0].kind(), SyntaxKind::QuotedArgument);
+            assert_eq!(tokens[0].kind(), SyntaxKind::QUOTED_ARGUMENT);
         }
     }
 
@@ -399,7 +398,7 @@ mod tests {
             let (tokens, diags) = tokenize(input);
             assert_eq!(diags.len(), 0);
             assert_eq!(tokens.len(), 1);
-            assert_eq!(tokens[0].kind(), SyntaxKind::UnqoutedArgument);
+            assert_eq!(tokens[0].kind(), SyntaxKind::UNQUOTED_ARGUMENT);
             assert_eq!(tokens[0].text(), input);
         }
     }
@@ -419,7 +418,7 @@ mod tests {
             let (tokens, diags) = tokenize(input);
             assert_eq!(diags.len(), 0);
             assert_eq!(tokens.len(), 1);
-            assert_eq!(tokens[0].kind(), SyntaxKind::BracketArgument);
+            assert_eq!(tokens[0].kind(), SyntaxKind::BRACKET_ARGUMENT);
         }
     }
 
@@ -437,7 +436,7 @@ mod tests {
             let (tokens, diags) = tokenize(input);
             assert_eq!(diags.len(), 0);
             assert_eq!(tokens.len(), 1);
-            assert_eq!(tokens[0].kind(), SyntaxKind::LineComment);
+            assert_eq!(tokens[0].kind(), SyntaxKind::LINE_COMMENT);
         }
     }
 
@@ -456,7 +455,7 @@ mod tests {
             let (tokens, diags) = tokenize(input);
             assert_eq!(diags.len(), 0);
             assert_eq!(tokens.len(), 1);
-            assert_eq!(tokens[0].kind(), SyntaxKind::BracketComment);
+            assert_eq!(tokens[0].kind(), SyntaxKind::BRACKET_COMMENT);
         }
     }
 

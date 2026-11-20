@@ -1,18 +1,18 @@
 use crate::sema::Sema;
 
-use cmake_guru_syntax::ast::Command;
 use cmake_guru_syntax::diagnostic::Diagnostic;
+use cmake_guru_syntax::syntax_tree::CmakeCommand;
 
 impl<'a> Sema<'a> {
     pub(crate) fn check_enable_testing_command(
         &self,
-        command: &Command,
+        command: &CmakeCommand,
         diagnostics: &mut Vec<Diagnostic>,
     ) {
-        let argc = command.arguments().count();
+        let argc = command.args_count();
         if argc != 0 {
             let diag =
-                Diagnostic::new("`enable_testing` requires 0 arguments", command.name().offset());
+                Diagnostic::new("`enable_testing` requires 0 arguments", command.text_range());
             diagnostics.push(diag);
         }
     }

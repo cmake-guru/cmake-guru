@@ -2,13 +2,13 @@ use crate::scope::ALL_SCOPES_KINDS;
 use crate::scope::ScopeKind;
 use crate::sema::Sema;
 
-use cmake_guru_syntax::ast::Command;
 use cmake_guru_syntax::diagnostic::Diagnostic;
+use cmake_guru_syntax::syntax_tree::CmakeCommand;
 
 impl<'a> Sema<'a> {
     pub(crate) fn check_unexpected_control_flow_command(
         &mut self,
-        command: &Command,
+        command: &CmakeCommand,
         diagnostics: &mut Vec<Diagnostic>,
     ) {
         let command_name_lowercase = &command.name().text().to_lowercase();
@@ -22,7 +22,7 @@ impl<'a> Sema<'a> {
                 "An `{}` command was found outside of a proper IF ENDIF structure",
                 command_name,
             );
-            diagnostics.push(Diagnostic::new(&message, command.name().offset()));
+            diagnostics.push(Diagnostic::new(&message, command.text_range()));
             return;
         }
 
@@ -30,7 +30,7 @@ impl<'a> Sema<'a> {
         for scope_kind in ALL_SCOPES_KINDS.iter() {
             // Track scope open command
             if command_name == scope_kind.open_command_name() {
-                self.scope_context.push_scope(*scope_kind, command.name().offset());
+                self.scope_context.push_scope(*scope_kind, command.text_range());
                 return;
             }
 
@@ -42,7 +42,7 @@ impl<'a> Sema<'a> {
                         scope_kind.close_command_name(),
                         scope_kind.open_command_name()
                     );
-                    diagnostics.push(Diagnostic::new(&message, command.name().offset()));
+                    diagnostics.push(Diagnostic::new(&message, command.text_range()));
                     return;
                 }
 
@@ -65,23 +65,23 @@ impl<'a> Sema<'a> {
 
     pub(crate) fn check_break_or_continue_command(
         &self,
-        command: &Command,
+        command: &CmakeCommand,
         diagnostics: &mut Vec<Diagnostic>,
     ) {
         // Check that break and continue command called with 0 actual arguments (comments ignored)
-        let argc = command.arguments().count();
+        let argc = command.args_count();
         if argc != 0 {
             let message = format!(
                 "The `{}` command does not accept any arguments",
                 command.name().text().to_uppercase()
             );
-            diagnostics.push(Diagnostic::new(&message, command.name().offset()));
+            diagnostics.push(Diagnostic::new(&message, command.text_range()));
         }
 
         // Check that break and continue statements are used inside a loop scope
         if !self.scope_context.has_enclosing_loop() {
-            let message = format!("`{}` outside of loop", command.name().text());
-            let diag = Diagnostic::new(&message, command.name().offset());
+            let message = format!("`{}` outside of loop", command.name_str());
+            let diag = Diagnostic::new(&message, command.text_range());
             diagnostics.push(diag);
         }
     }

@@ -1,5 +1,5 @@
-use cmake_guru_syntax::ast::Command;
 use cmake_guru_syntax::diagnostic::Diagnostic;
+use cmake_guru_syntax::syntax_tree::CmakeCommand;
 
 use crate::linter::Linter;
 
@@ -7,38 +7,38 @@ impl<'a> Linter<'a> {
     #[inline]
     pub(crate) fn check_non_target_directives(
         &self,
-        command: &Command,
+        command: &CmakeCommand,
         name_lowercase: &str,
         diagnostics: &mut Vec<Diagnostic>,
     ) {
         match name_lowercase {
             "add_compile_definitions" => {
                 let message = "Use of non-target directives is not recommended, Consider target_compile_definitions instead.";
-                diagnostics.push(Diagnostic::new(message, command.start_loc()));
+                diagnostics.push(Diagnostic::new(message, command.text_range()));
             }
             "add_compile_options" => {
                 let message = "Use of non-target directives is not recommended, Consider target_compile_options instead.";
-                diagnostics.push(Diagnostic::new(message, command.start_loc()));
+                diagnostics.push(Diagnostic::new(message, command.text_range()));
             }
             "add_definitions" => {
                 let message = "Use of non-target directives is not recommended, Consider target_compile_definitions, target_compile_options, or target_include_directories instead.";
-                diagnostics.push(Diagnostic::new(message, command.start_loc()));
+                diagnostics.push(Diagnostic::new(message, command.text_range()));
             }
             "add_link_options" => {
                 let message = "Use of non-target directives is not recommended, Consider target_link_options instead.";
-                diagnostics.push(Diagnostic::new(message, command.start_loc()));
+                diagnostics.push(Diagnostic::new(message, command.text_range()));
             }
             "include_directories" => {
                 let message = "Use of non-target directives is not recommended, Consider target_include_directories instead.";
-                diagnostics.push(Diagnostic::new(message, command.start_loc()));
+                diagnostics.push(Diagnostic::new(message, command.text_range()));
             }
             "link_directories" => {
                 let message = "Use of non-target directives is not recommended, Consider target_link_directories instead.";
-                diagnostics.push(Diagnostic::new(message, command.start_loc()));
+                diagnostics.push(Diagnostic::new(message, command.text_range()));
             }
             "link_libraries" => {
                 let message = "Use of non-target directives is not recommended, Consider target_link_libraries instead.";
-                diagnostics.push(Diagnostic::new(message, command.start_loc()));
+                diagnostics.push(Diagnostic::new(message, command.text_range()));
             }
             _ => {}
         }

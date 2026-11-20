@@ -1,19 +1,18 @@
 use crate::sema::Sema;
 
-use cmake_guru_syntax::ast::Argument;
-use cmake_guru_syntax::ast::Command;
 use cmake_guru_syntax::diagnostic::Diagnostic;
+use cmake_guru_syntax::syntax_tree::CmakeCommand;
 
 impl<'a> Sema<'a> {
     pub(crate) fn check_include_guard_command(
         &self,
-        command: &Command,
+        command: &CmakeCommand,
         diagnostics: &mut Vec<Diagnostic>,
     ) {
-        let argc = command.arguments().count();
+        let argc = command.args_count();
         if argc > 1 {
             let message = format!("`include_guard` expects `1` argument, got `{}`", argc);
-            diagnostics.push(Diagnostic::new(&message, command.name().offset()));
+            diagnostics.push(Diagnostic::new(&message, command.text_range()));
             return;
         }
 
@@ -22,19 +21,12 @@ impl<'a> Sema<'a> {
             return;
         }
 
-        if let Some(argument) = command.arguments().next() {
-            match argument {
-                Argument::SingleArg(token) => {
-                    if !matches!(token.text(), "DIRECTORY" | "GLOBAL") {
-                        let message = "`include_guard` expects `DIRECTORY` or `GLOBAL` scope";
-                        diagnostics.push(Diagnostic::new(message, command.name().offset()));
-                    }
-                }
-                Argument::ParenArg(_) => {
-                    let message = "unexpected first argument";
-                    diagnostics.push(Diagnostic::new(message, command.name().offset()));
-                }
-            }
+        if let Some(argument) = command.first_arg()
+            && let Some(name) = argument.name_str()
+            && !matches!(name.as_str(), "DIRECTORY" | "GLOBAL")
+        {
+            let message = "`include_guard` expects `DIRECTORY` or `GLOBAL` scope";
+            diagnostics.push(Diagnostic::new(message, command.text_range()));
         }
     }
 }

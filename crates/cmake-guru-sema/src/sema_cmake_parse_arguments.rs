@@ -1,15 +1,15 @@
 use crate::sema::Sema;
 
-use cmake_guru_syntax::ast::Command;
 use cmake_guru_syntax::diagnostic::Diagnostic;
+use cmake_guru_syntax::syntax_tree::CmakeCommand;
 
 impl<'a> Sema<'a> {
     pub(crate) fn check_cmake_parse_arguments_command(
         &self,
-        command: &Command,
+        command: &CmakeCommand,
         diagnostics: &mut Vec<Diagnostic>,
     ) {
-        let argc = command.arguments().count();
+        let argc = command.args_count();
         // cmake_parse_arguments(prefix options single multi <ARGN>)
         //                         1       2      3      4
         // or
@@ -19,7 +19,7 @@ impl<'a> Sema<'a> {
         // cmake_parse_arguments(PARSE_ARGN prefix options single multi)
         if argc < 4 {
             let message = "must be called with at least 4 arguments.";
-            diagnostics.push(Diagnostic::new(message, command.name().offset()));
+            diagnostics.push(Diagnostic::new(message, command.text_range()));
         }
     }
 }

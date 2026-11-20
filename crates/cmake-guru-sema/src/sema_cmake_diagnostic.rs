@@ -1,43 +1,41 @@
 use crate::sema::Sema;
 
-use cmake_guru_syntax::ast::Argument;
-use cmake_guru_syntax::ast::Command;
 use cmake_guru_syntax::diagnostic::Diagnostic;
+use cmake_guru_syntax::syntax_tree::CmakeCommand;
 
 impl<'a> Sema<'a> {
     pub(crate) fn check_cmake_diagnostic_command(
         &self,
-        command: &Command,
+        command: &CmakeCommand,
         diagnostics: &mut Vec<Diagnostic>,
     ) {
-        let argc = command.arguments().count();
+        let argc = command.args_count();
         if argc == 0 {
             let message =
                 format!("`cmake_diagnostic` expects at least `1` argument, got `{}`", argc);
-            diagnostics.push(Diagnostic::new(&message, command.name().offset()));
+            diagnostics.push(Diagnostic::new(&message, command.text_range()));
             return;
         }
 
-        if let Some(argument) = command.arguments().next() {
-            match argument {
-                Argument::SingleArg(token) => {
-                    let subcommand = token.text();
-                    if !is_valid_diagnostic_mode(subcommand) {
-                        let message = format!("unexpected first argument `{}`", subcommand);
-                        diagnostics.push(Diagnostic::new(&message, token.offset()));
-                    }
+        if let Some(argument) = command.first_arg() {
+            if argument.is_paren_arg() {
+                let message = "unexpected first argument";
+                diagnostics.push(Diagnostic::new(message, argument.text_range()));
+                return;
+            }
 
-                    if matches!(subcommand, "PUSH" | "POP") && argc > 1 {
-                        let message = format!(
-                            "cmake_diagnostic({}) expect no addtional arguments other than the {}",
-                            subcommand, subcommand
-                        );
-                        diagnostics.push(Diagnostic::new(&message, token.offset()));
-                    }
+            if let Some(subcommand) = argument.name_str() {
+                if !is_valid_diagnostic_mode(&subcommand) {
+                    let message = format!("unexpected first argument `{}`", subcommand);
+                    diagnostics.push(Diagnostic::new(&message, argument.text_range()));
                 }
-                Argument::ParenArg(_) => {
-                    let message = "unexpected first argument";
-                    diagnostics.push(Diagnostic::new(message, command.name().offset()));
+
+                if matches!(subcommand.as_str(), "PUSH" | "POP") && argc > 1 {
+                    let message = format!(
+                        "cmake_diagnostic({}) expect no addtional arguments other than the {}",
+                        subcommand, subcommand
+                    );
+                    diagnostics.push(Diagnostic::new(&message, argument.text_range()));
                 }
             }
         }

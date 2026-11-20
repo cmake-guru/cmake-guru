@@ -1,7 +1,9 @@
 use crate::lsp::Lsp;
 
+use cmake_guru_syntax::syntax_tree::CmakeScript;
 use line_index::LineCol;
 use line_index::LineIndex;
+use line_index::TextRange;
 use lsp_server::Connection;
 use lsp_server::Message;
 use lsp_server::RequestId;
@@ -10,10 +12,7 @@ use lsp_types::FoldingRange;
 use lsp_types::FoldingRangeKind;
 use lsp_types::FoldingRangeParams;
 
-use cmake_guru_syntax::ast::CmakeScript;
-use cmake_guru_syntax::ast::CommandOrToken;
 use cmake_guru_syntax::syntax_kind::SyntaxKind;
-use cmake_guru_syntax::text_range::TextSize;
 
 use anyhow::Result;
 
@@ -35,144 +34,105 @@ impl Lsp {
     }
 }
 
-fn collect_folding_ranges(cmake_module: &CmakeScript, line_index: &LineIndex) -> Vec<FoldingRange> {
+fn collect_folding_ranges(cmake_script: &CmakeScript, line_index: &LineIndex) -> Vec<FoldingRange> {
     let mut folding = vec![];
 
-    let mut function_locs: Vec<TextSize> = vec![];
-    let mut macro_locs: Vec<TextSize> = vec![];
-    let mut block_locs: Vec<TextSize> = vec![];
-    let mut while_locs: Vec<TextSize> = vec![];
-    let mut for_each_locs: Vec<TextSize> = vec![];
-    let mut if_locs: Vec<TextSize> = vec![];
+    let mut function_locs: Vec<TextRange> = vec![];
+    let mut macro_locs: Vec<TextRange> = vec![];
+    let mut block_locs: Vec<TextRange> = vec![];
+    let mut while_locs: Vec<TextRange> = vec![];
+    let mut for_each_locs: Vec<TextRange> = vec![];
+    let mut if_locs: Vec<TextRange> = vec![];
 
-    for node in cmake_module.elements() {
-        match node {
-            CommandOrToken::Node(command) => match command.name().text().to_lowercase().as_str() {
-                "function" => {
-                    function_locs.push(command.start_loc());
-                }
-                "macro" => {
-                    macro_locs.push(command.start_loc());
-                }
-                "block" => {
-                    block_locs.push(command.start_loc());
-                }
-                "while" => {
-                    while_locs.push(command.start_loc());
-                }
-                "foreach" => {
-                    for_each_locs.push(command.start_loc());
-                }
-                "if" => {
-                    if_locs.push(command.start_loc());
-                }
-                "endfunction" => {
-                    if let Some(start_loc) = function_locs.pop() {
-                        let start_line_col = line_index.line_col(start_loc.into());
-                        let end_line_col = line_index.line_col(command.end_loc().into());
-                        let kind = Some(FoldingRangeKind::Region);
-                        let collapsed_text = Some("function".to_string());
-                        folding.push(make_folding_range(
-                            start_line_col,
-                            end_line_col,
-                            kind,
-                            collapsed_text,
-                        ));
-                    }
-                }
-                "endmacro" => {
-                    if let Some(start_loc) = macro_locs.pop() {
-                        let start_line_col = line_index.line_col(start_loc.into());
-                        let end_line_col = line_index.line_col(command.end_loc().into());
-                        let kind = Some(FoldingRangeKind::Region);
-                        let collapsed_text = Some("macro".to_string());
-                        folding.push(make_folding_range(
-                            start_line_col,
-                            end_line_col,
-                            kind,
-                            collapsed_text,
-                        ));
-                    }
-                }
-                "endblock" => {
-                    if let Some(start_loc) = block_locs.pop() {
-                        let start_line_col = line_index.line_col(start_loc.into());
-                        let end_line_col = line_index.line_col(command.end_loc().into());
-                        let kind = Some(FoldingRangeKind::Region);
-                        let collapsed_text = Some("block".to_string());
-                        folding.push(make_folding_range(
-                            start_line_col,
-                            end_line_col,
-                            kind,
-                            collapsed_text,
-                        ));
-                    }
-                }
-                "endwhile" => {
-                    if let Some(start_loc) = while_locs.pop() {
-                        let start_line_col = line_index.line_col(start_loc.into());
-                        let end_line_col = line_index.line_col(command.end_loc().into());
-                        let kind = Some(FoldingRangeKind::Region);
-                        let collapsed_text = Some("while(...)".to_string());
-                        folding.push(make_folding_range(
-                            start_line_col,
-                            end_line_col,
-                            kind,
-                            collapsed_text,
-                        ));
-                    }
-                }
-                "endforeach" => {
-                    if let Some(start_loc) = for_each_locs.pop() {
-                        let start_line_col = line_index.line_col(start_loc.into());
-                        let end_line_col = line_index.line_col(command.end_loc().into());
-                        let kind = Some(FoldingRangeKind::Region);
-                        let collapsed_text = Some("foreach(...)".to_string());
-                        folding.push(make_folding_range(
-                            start_line_col,
-                            end_line_col,
-                            kind,
-                            collapsed_text,
-                        ));
-                    }
-                }
-                "endif" => {
-                    if let Some(start_loc) = if_locs.pop() {
-                        let start_line_col = line_index.line_col(start_loc.into());
-                        let end_line_col = line_index.line_col(command.end_loc().into());
-                        let kind = Some(FoldingRangeKind::Region);
-                        let collapsed_text = Some("if(...)".to_string());
-                        folding.push(make_folding_range(
-                            start_line_col,
-                            end_line_col,
-                            kind,
-                            collapsed_text,
-                        ));
-                    }
-                }
-                _ => {}
-            },
-            CommandOrToken::Token(token) => {
-                if token.kind() == SyntaxKind::BracketComment
-                    && let Some(offset_end) =
-                        token.offset().checked_add(TextSize::from(token.text().len()).into())
-                {
-                    let start_line_col = line_index.line_col(token.offset().into());
-                    let end_line_col = line_index.line_col(offset_end);
-                    if start_line_col.line != end_line_col.line {
-                        let kind = Some(FoldingRangeKind::Comment);
-                        let collapsed_text = Some("#[[ ...".to_string());
-                        folding.push(make_folding_range(
-                            start_line_col,
-                            end_line_col,
-                            kind,
-                            collapsed_text,
-                        ));
-                    }
+    for command in cmake_script.commands() {
+        let command_name = command.name_str();
+        match command_name.as_str() {
+            "function" => function_locs.push(command.text_range()),
+            "macro" => macro_locs.push(command.text_range()),
+            "block" => block_locs.push(command.text_range()),
+            "while" => while_locs.push(command.text_range()),
+            "foreach" => for_each_locs.push(command.text_range()),
+            "if" => if_locs.push(command.text_range()),
+
+            "endfunction" => {
+                if let Some(start_loc) = function_locs.pop() {
+                    let start_line_col = line_index.line_col(start_loc.start());
+                    let end_line_col = line_index.line_col(command.text_range().end());
+                    let kind = Some(FoldingRangeKind::Region);
+                    let collapsed_text = Some("function (...)".to_string());
+                    let folding_range =
+                        make_folding_range(start_line_col, end_line_col, kind, collapsed_text);
+                    folding.push(folding_range);
                 }
             }
+            "endmacro" => {
+                if let Some(start_loc) = macro_locs.pop() {
+                    let start_line_col = line_index.line_col(start_loc.start());
+                    let end_line_col = line_index.line_col(command.text_range().end());
+                    let kind = Some(FoldingRangeKind::Region);
+                    let collapsed_text = Some("macro (...)".to_string());
+                    let folding_range =
+                        make_folding_range(start_line_col, end_line_col, kind, collapsed_text);
+                    folding.push(folding_range);
+                }
+            }
+            "endblock" => {
+                if let Some(start_loc) = block_locs.pop() {
+                    let start_line_col = line_index.line_col(start_loc.start());
+                    let end_line_col = line_index.line_col(command.text_range().end());
+                    let kind = Some(FoldingRangeKind::Region);
+                    let collapsed_text = Some("block (...)".to_string());
+                    let folding_range =
+                        make_folding_range(start_line_col, end_line_col, kind, collapsed_text);
+                    folding.push(folding_range);
+                }
+            }
+            "endwhile" => {
+                if let Some(start_loc) = while_locs.pop() {
+                    let start_line_col = line_index.line_col(start_loc.start());
+                    let end_line_col = line_index.line_col(command.text_range().end());
+                    let kind = Some(FoldingRangeKind::Region);
+                    let collapsed_text = Some("while (...)".to_string());
+                    let folding_range =
+                        make_folding_range(start_line_col, end_line_col, kind, collapsed_text);
+                    folding.push(folding_range);
+                }
+            }
+            "endforeach" => {
+                if let Some(start_loc) = for_each_locs.pop() {
+                    let start_line_col = line_index.line_col(start_loc.start());
+                    let end_line_col = line_index.line_col(command.text_range().end());
+                    let kind = Some(FoldingRangeKind::Region);
+                    let collapsed_text = Some("foreach (...)".to_string());
+                    let folding_range =
+                        make_folding_range(start_line_col, end_line_col, kind, collapsed_text);
+                    folding.push(folding_range);
+                }
+            }
+
+            "endif" => {
+                if let Some(start_loc) = if_locs.pop() {
+                    let start_line_col = line_index.line_col(start_loc.start());
+                    let end_line_col = line_index.line_col(command.text_range().end());
+                    let kind = Some(FoldingRangeKind::Region);
+                    let collapsed_text = Some("if(...) (...)".to_string());
+                    let folding_range =
+                        make_folding_range(start_line_col, end_line_col, kind, collapsed_text);
+                    folding.push(folding_range);
+                }
+            }
+            _ => {}
         }
     }
+
+    for bracket_comment in cmake_script.tokens_with_same_kind(&SyntaxKind::BRACKET_COMMENT) {
+        let start_line_col = line_index.line_col(bracket_comment.text_range().start());
+        let end_line_col = line_index.line_col(bracket_comment.text_range().end());
+        let kind = Some(FoldingRangeKind::Comment);
+        let collapsed_text = Some("#[[ ...".to_string());
+        folding.push(make_folding_range(start_line_col, end_line_col, kind, collapsed_text));
+    }
+
     folding
 }
 

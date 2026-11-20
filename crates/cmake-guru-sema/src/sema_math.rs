@@ -1,34 +1,29 @@
 use crate::sema::Sema;
 
-use cmake_guru_syntax::ast::Argument;
-use cmake_guru_syntax::ast::Command;
 use cmake_guru_syntax::diagnostic::Diagnostic;
+use cmake_guru_syntax::syntax_tree::CmakeCommand;
 
 impl<'a> Sema<'a> {
-    pub(crate) fn check_math_command(&self, command: &Command, diagnostics: &mut Vec<Diagnostic>) {
-        let argc = command.arguments().count();
+    pub(crate) fn check_math_command(
+        &self,
+        command: &CmakeCommand,
+        diagnostics: &mut Vec<Diagnostic>,
+    ) {
+        let argc = command.args_count();
         if argc == 0 {
             let message = "`math` expects at least `1` argument, got `0`";
-            diagnostics.push(Diagnostic::new(message, command.name().offset()));
+            diagnostics.push(Diagnostic::new(message, command.text_range()));
             return;
         }
 
-        if let Some(argument) = command.arguments().next() {
-            match argument {
-                Argument::SingleArg(token) => {
-                    if !is_valid_math_subcommand(token.text()) {
-                        let message = format!(
-                            "`math` expects `[EXPR|INCREMENT|DECREMENT]` subcommand, got `{}`",
-                            token.text()
-                        );
-                        diagnostics.push(Diagnostic::new(&message, token.offset()));
-                    }
-                }
-                Argument::ParenArg(_) => {
-                    let message = "`math` expects `[EXPR|INCREMENT|DECREMENT]` subcommand";
-                    diagnostics.push(Diagnostic::new(message, command.name().offset()));
-                }
-            }
+        if let Some(argument) = command.first_arg()
+            && !is_valid_math_subcommand(&argument.text())
+        {
+            let message = format!(
+                "`math` expects `[EXPR|INCREMENT|DECREMENT]` subcommand, got `{}`",
+                argument.text()
+            );
+            diagnostics.push(Diagnostic::new(&message, argument.text_range()));
         }
     }
 }

@@ -1,15 +1,20 @@
-use cmake_guru_syntax::ast::Command;
 use cmake_guru_syntax::diagnostic::Diagnostic;
+use cmake_guru_syntax::syntax_tree::CmakeCommand;
 
 use crate::linter::Linter;
 
 impl<'a> Linter<'a> {
     #[inline]
-    pub(crate) fn check_set_command(&self, command: &Command, diagnostics: &mut Vec<Diagnostic>) {
-        let argc = command.arguments().count();
+    pub(crate) fn check_set_command(
+        &self,
+        command: &CmakeCommand,
+        diagnostics: &mut Vec<Diagnostic>,
+    ) {
+        let argc = command.args_count();
         if argc == 1 {
             let message = "use `unset` to reset variable";
-            diagnostics.push(Diagnostic::new(message, command.start_loc()));
+            let loc = command.text_range();
+            diagnostics.push(Diagnostic::new(message, loc));
         }
     }
 }

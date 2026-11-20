@@ -1,21 +1,21 @@
 use crate::sema::Sema;
 
-use cmake_guru_syntax::ast::Command;
 use cmake_guru_syntax::diagnostic::Diagnostic;
+use cmake_guru_syntax::syntax_tree::CmakeCommand;
 
 impl<'a> Sema<'a> {
     pub(crate) fn check_include_regular_expression_command(
         &self,
-        command: &Command,
+        command: &CmakeCommand,
         diagnostics: &mut Vec<Diagnostic>,
     ) {
-        let argc = command.arguments().count();
+        let argc = command.args_count();
         if argc == 0 || argc > 2 {
             let message = format!(
                 "`include_regular_expression` expects one or two arguments, got `{}`",
                 argc
             );
-            diagnostics.push(Diagnostic::new(&message, command.name().offset()));
+            diagnostics.push(Diagnostic::new(&message, command.text_range()));
         }
     }
 }

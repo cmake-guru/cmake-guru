@@ -2,13 +2,12 @@ use std::collections::HashMap;
 use std::error::Error;
 
 use anyhow::Result;
+use cmake_guru_syntax::syntax_tree::CmakeScript;
 use line_index::LineIndex;
 use lsp_server::Connection;
 use lsp_server::Message;
 use lsp_types::notification::Exit;
 use lsp_types::notification::Notification;
-
-use cmake_guru_syntax::ast::CmakeScript;
 
 use crate::capabilities::server_capabilities;
 

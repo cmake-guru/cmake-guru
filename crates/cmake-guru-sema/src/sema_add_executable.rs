@@ -1,36 +1,33 @@
 use crate::sema::Sema;
 
-use cmake_guru_syntax::ast::Argument;
-use cmake_guru_syntax::ast::Command;
 use cmake_guru_syntax::diagnostic::Diagnostic;
+use cmake_guru_syntax::syntax_tree::CmakeCommand;
 
 impl<'a> Sema<'a> {
     pub(crate) fn check_add_executable_command(
         &self,
-        command: &Command,
+        command: &CmakeCommand,
         diagnostics: &mut Vec<Diagnostic>,
     ) {
-        let argc = command.arguments().count();
+        let argc = command.args_count();
         if argc == 0 {
             let message = "`add_executable` is called with incorrect number of arguments";
-            diagnostics.push(Diagnostic::new(message, command.name().offset()));
+            diagnostics.push(Diagnostic::new(message, command.text_range()));
             return;
         }
 
-        if let Some(argument) = command.arguments().next() {
-            match argument {
-                Argument::SingleArg(token) => {
-                    let name = token.text();
-                    if is_reserved_target_name(name) {
-                        let message =
-                            format!("target `{}` is reserved, please choose another name", name);
-                        diagnostics.push(Diagnostic::new(&message, token.offset()));
-                    }
-                }
-                Argument::ParenArg(_) => {
-                    let message = "unexpected first argument";
-                    diagnostics.push(Diagnostic::new(message, command.name().offset()));
-                }
+        if let Some(argument) = command.first_arg() {
+            if argument.is_paren_arg() {
+                let message = "unexpected first argument";
+                diagnostics.push(Diagnostic::new(message, argument.text_range()));
+                return;
+            }
+
+            if let Some(name) = argument.name_str()
+                && is_reserved_target_name(&name)
+            {
+                let message = format!("target `{}` is reserved, please choose another name", name);
+                diagnostics.push(Diagnostic::new(&message, argument.text_range()));
             }
         }
     }
