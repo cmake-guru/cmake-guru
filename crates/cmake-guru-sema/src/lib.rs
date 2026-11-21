@@ -12,6 +12,7 @@ mod sema_control_flow;
 mod sema_deprecated;
 mod sema_enable_language;
 mod sema_enable_testing;
+mod sema_export;
 mod sema_file;
 mod sema_function;
 mod sema_include;
