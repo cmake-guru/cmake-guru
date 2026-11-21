@@ -4,10 +4,12 @@ use crate::text_range::TextSize;
 #[allow(non_camel_case_types)]
 #[repr(u16)]
 pub enum SyntaxKind {
+    // Node
     SCRIPT,
     COMMAND,
     ARGUMENT,
 
+    // Tokens
     IDENT,
     QUOTED_ARGUMENT,
     UNQUOTED_ARGUMENT,
@@ -18,6 +20,9 @@ pub enum SyntaxKind {
 
     LINE_COMMENT,
     BRACKET_COMMENT,
+
+    NEW_LINE,
+    WHITESPACE,
 
     #[doc(hidden)]
     __LAST,
@@ -33,6 +38,14 @@ impl SyntaxKind {
                 | SyntaxKind::UNQUOTED_ARGUMENT
                 | SyntaxKind::BRACKET_ARGUMENT
         )
+    }
+
+    pub fn is_comment(&self) -> bool {
+        matches!(self, SyntaxKind::LINE_COMMENT | SyntaxKind::BRACKET_COMMENT)
+    }
+
+    pub fn is_line_or_whitespace(&self) -> bool {
+        matches!(self, SyntaxKind::NEW_LINE | SyntaxKind::WHITESPACE)
     }
 }
 

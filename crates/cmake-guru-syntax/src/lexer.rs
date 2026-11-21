@@ -47,7 +47,28 @@ impl<'a> Lexer<'a> {
                     tokens.push(self.consume_identifier_or_unquoted_argument());
                 }
 
-                '\n' | '\t' | '\r' | ' ' => {
+                ' ' | '\t' => {
+                    let token =
+                        Token::new(SyntaxKind::WHITESPACE, c.to_string(), self.cursor.text_size());
+                    tokens.push(token);
+                    self.cursor.next();
+                }
+
+                '\r' => {
+                    self.cursor.next();
+                    let text_size = self.cursor.text_size();
+                    let (trivia_kind, text) = if self.cursor.is_peek('\n') {
+                        self.cursor.next();
+                        (SyntaxKind::NEW_LINE, "\r\n")
+                    } else {
+                        (SyntaxKind::WHITESPACE, "\r")
+                    };
+                    tokens.push(Token::new(trivia_kind, text, text_size));
+                }
+
+                '\n' => {
+                    let token = Token::new(SyntaxKind::NEW_LINE, "\n", self.cursor.text_size());
+                    tokens.push(token);
                     self.cursor.next();
                 }
 
