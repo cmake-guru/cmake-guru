@@ -11,6 +11,10 @@ impl<'a> Linter<'a> {
         name_lowercase: &str,
         diagnostics: &mut Vec<Diagnostic>,
     ) {
+        if !self.config.lint_non_target_directive() {
+            return;
+        }
+
         match name_lowercase {
             "add_compile_definitions" => {
                 let message = "Use of non-target directives is not recommended, Consider target_compile_definitions instead.";
@@ -47,6 +51,7 @@ impl<'a> Linter<'a> {
 
 #[cfg(test)]
 mod tests {
+    use crate::lint_config::LintConfig;
     use crate::linter;
     use cmake_guru_syntax::parse_cmake_text;
     use line_index::LineIndex;
@@ -63,11 +68,15 @@ mod tests {
             "link_directories()",
             "link_libraries()",
         ];
+
+        let mut config = LintConfig::default();
+        config.enable_lint_non_target_directive(true);
+
         for input in inputs {
             let line_index = LineIndex::new(input);
             let (cmake_script, diags) = parse_cmake_text(&input);
             assert_eq!(diags.len(), 0);
-            let lint_diags = linter::lint(&cmake_script, &line_index);
+            let lint_diags = linter::lint(&config, &cmake_script, &line_index);
             assert_eq!(lint_diags.len(), 1);
             let message = "Use of non-target directives is not recommended";
             assert!(lint_diags[0].message.contains(message));

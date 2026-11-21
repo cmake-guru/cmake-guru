@@ -149,7 +149,7 @@ impl<'a> Parser<'a> {
         let skipped =
             self.tokens[self.pos..].iter().take_while(|token| token.kind().is_line_or_whitespace());
         for token in skipped {
-            self.builder.token(&token);
+            self.builder.token(token);
             self.pos += 1;
         }
     }

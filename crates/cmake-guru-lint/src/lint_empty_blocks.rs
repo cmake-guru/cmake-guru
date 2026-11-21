@@ -11,6 +11,10 @@ impl<'a> Linter<'a> {
         next: &CmakeCommand,
         diagnostics: &mut Vec<Diagnostic>,
     ) {
+        if !self.config.lint_empty_blocks() {
+            return;
+        }
+
         let current_name = command.name().text().to_lowercase();
         let next_name = next.name().text().to_lowercase();
         let message = match (current_name.as_str(), next_name.as_str()) {
@@ -32,6 +36,7 @@ impl<'a> Linter<'a> {
 
 #[cfg(test)]
 mod tests {
+    use crate::lint_config::LintConfig;
     use crate::linter;
     use cmake_guru_syntax::parse_cmake_text;
     use line_index::LineIndex;
@@ -49,11 +54,15 @@ mod tests {
             "if()\nendif()",
         ];
         let kinds = vec!["FUNCTION", "MACRO", "MACRO", "BLOCK", "WHILE", "IF"];
+
+        let mut config = LintConfig::default();
+        config.enable_lint_empty_blocks(true);
+
         for (index, input) in inputs.iter().enumerate() {
             let line_index = LineIndex::new(*input);
             let (cmake_script, diags) = parse_cmake_text(&input);
             assert_eq!(diags.len(), 0);
-            let lint_diags = linter::lint(&cmake_script, &line_index);
+            let lint_diags = linter::lint(&config, &cmake_script, &line_index);
             assert_eq!(lint_diags.len(), 1);
             let message = format!("`{}` command with empty body", kinds[index]);
             assert_str_eq!(lint_diags[0].message, message);
