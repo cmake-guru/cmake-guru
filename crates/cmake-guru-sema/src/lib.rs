@@ -3,6 +3,7 @@ pub mod sema;
 
 mod sema_add_custom_rule;
 mod sema_add_executable;
+mod sema_add_subdirectory;
 mod sema_cmake_diagnostic;
 mod sema_cmake_minimum_required;
 mod sema_cmake_parse_arguments;
