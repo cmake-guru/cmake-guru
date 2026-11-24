@@ -1,17 +1,17 @@
 use std::collections::HashMap;
 use std::error::Error;
 
-use anyhow::Result;
-use cmake_guru_syntax::syntax_tree::CmakeScript;
 use line_index::LineIndex;
 use lsp_server::Connection;
 use lsp_server::Message;
 use lsp_types::notification::Exit;
 use lsp_types::notification::Notification;
 
+use cmake_guru_syntax::syntax_tree::CmakeScript;
+
 use crate::capabilities::server_capabilities;
 
-pub fn start_lsp() -> Result<(), Box<dyn Error + Sync + Send>> {
+pub fn start_lsp() -> anyhow::Result<()> {
     Lsp::new().run()
 }
 
@@ -24,7 +24,7 @@ impl Lsp {
         Lsp { documents: HashMap::default() }
     }
 
-    pub fn run(&mut self) -> Result<(), Box<dyn Error + Sync + Send>> {
+    pub fn run(&mut self) -> anyhow::Result<()> {
         let (connection, io_threads) = Connection::stdio();
         let (initialize_id, _) = match connection.initialize_start() {
             Ok(it) => it,
@@ -55,8 +55,13 @@ impl Lsp {
             return Err(e.into());
         }
 
-        self.main_event_loop(&connection)?;
-        io_threads.join()?;
+        match (self.main_event_loop(&connection), io_threads.join()) {
+            (Err(loop_e), Err(join_e)) => anyhow::bail!("{loop_e}\n{join_e}"),
+            (Ok(_), Err(join_e)) => anyhow::bail!("{join_e}"),
+            (Err(loop_e), Ok(_)) => anyhow::bail!("{loop_e}"),
+            (Ok(_), Ok(_)) => {}
+        }
+
         Ok(())
     }
 
