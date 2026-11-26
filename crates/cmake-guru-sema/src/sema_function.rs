@@ -32,7 +32,7 @@ impl<'a> Sema<'a> {
         }
 
         let function_name = command.first_arg().unwrap().name_str().unwrap().to_lowercase();
-        self.scope_context.add_signature(function_name, argc - 1);
+        self.scope_context.add_signature(function_name, argc - 1, /*is_function=*/ true);
     }
 }
 

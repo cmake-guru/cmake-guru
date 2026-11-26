@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use crate::sema::Sema;
 
 use cmake_guru_syntax::diagnostic::Diagnostic;
@@ -5,7 +7,7 @@ use cmake_guru_syntax::syntax_tree::CmakeCommand;
 
 impl<'a> Sema<'a> {
     pub(crate) fn check_macro_command(
-        &self,
+        &mut self,
         command: &CmakeCommand,
         diagnostics: &mut Vec<Diagnostic>,
     ) {
@@ -13,7 +15,24 @@ impl<'a> Sema<'a> {
         if argc < 1 {
             diagnostics
                 .push(Diagnostic::new("macro is defined without a name", command.text_range()));
+            return;
         }
+
+        let mut visisted_params: HashSet<String> = HashSet::new();
+        for arg in command.args().skip(1) {
+            if let Some(arg_name) = arg.name_str()
+                && !visisted_params.insert(arg_name.clone())
+            {
+                let message = format!(
+                    "parameter `{}` is bound more than once in this parameter list",
+                    arg_name
+                );
+                diagnostics.push(Diagnostic::new(message, arg.text_range()));
+            }
+        }
+
+        let function_name = command.first_arg().unwrap().name_str().unwrap().to_lowercase();
+        self.scope_context.add_signature(function_name, argc - 1, /*is_function=*/ false);
     }
 }
 
@@ -34,6 +53,21 @@ mod tests {
             let sema_diags = sema::sema(&cmake_script);
             assert_eq!(sema_diags.len(), 1);
             assert_str_eq!(sema_diags[0].message, "macro is defined without a name");
+        }
+    }
+
+    #[test]
+    fn test_multi_parameters_with_same_name() {
+        let inputs = vec!["macro(foo a a) endmacro()", "macro(foo a a b) endmacro()"];
+        for input in inputs {
+            let (cmake_script, diags) = parse_cmake_text(&input);
+            assert_eq!(diags.len(), 0);
+            let sema_diags = sema::sema(&cmake_script);
+            assert_eq!(sema_diags.len(), 1);
+            assert_str_eq!(
+                sema_diags[0].message,
+                "parameter `a` is bound more than once in this parameter list"
+            );
         }
     }
 }

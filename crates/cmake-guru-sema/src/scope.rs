@@ -47,7 +47,7 @@ impl ScopeKind {
 
 pub(crate) struct ScopeContext {
     scopes: Vec<(ScopeKind, TextRange)>,
-    signatures: HashMap<String, usize>,
+    signatures: HashMap<String, (usize, bool)>,
 }
 
 impl ScopeContext {
@@ -67,11 +67,11 @@ impl ScopeContext {
         self.scopes.pop();
     }
 
-    pub(crate) fn add_signature(&mut self, name: String, args_count: usize) {
-        self.signatures.insert(name, args_count);
+    pub(crate) fn add_signature(&mut self, name: String, args_count: usize, is_function: bool) {
+        self.signatures.insert(name, (args_count, is_function));
     }
 
-    pub(crate) fn get_signature(&self, name: &str) -> Option<&usize> {
+    pub(crate) fn get_signature(&self, name: &str) -> Option<&(usize, bool)> {
         self.signatures.get(name)
     }
 
