@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use cmake_guru_syntax::TextRange;
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -45,11 +47,12 @@ impl ScopeKind {
 
 pub(crate) struct ScopeContext {
     scopes: Vec<(ScopeKind, TextRange)>,
+    signatures: HashMap<String, usize>,
 }
 
 impl ScopeContext {
     pub(crate) fn new() -> Self {
-        ScopeContext { scopes: Vec::default() }
+        ScopeContext { scopes: Vec::default(), signatures: HashMap::default() }
     }
 
     pub(crate) fn scopes(&self) -> &Vec<(ScopeKind, TextRange)> {
@@ -62,6 +65,14 @@ impl ScopeContext {
 
     pub(crate) fn pop_scope(&mut self) {
         self.scopes.pop();
+    }
+
+    pub(crate) fn add_signature(&mut self, name: String, args_count: usize) {
+        self.signatures.insert(name, args_count);
+    }
+
+    pub(crate) fn get_signature(&self, name: &str) -> Option<&usize> {
+        self.signatures.get(name)
     }
 
     pub(crate) fn has_enclosing_kind(&self, scope_kind: ScopeKind) -> bool {

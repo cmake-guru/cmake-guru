@@ -9,6 +9,7 @@ mod sema_cmake_minimum_required;
 mod sema_cmake_parse_arguments;
 mod sema_cmake_path;
 mod sema_cmake_policy;
+mod sema_command_invocation;
 mod sema_control_flow;
 mod sema_deprecated;
 mod sema_enable_language;

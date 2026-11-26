@@ -7,7 +7,7 @@ use cmake_guru_syntax::syntax_tree::CmakeCommand;
 
 impl<'a> Sema<'a> {
     pub(crate) fn check_function_command(
-        &self,
+        &mut self,
         command: &CmakeCommand,
         diagnostics: &mut Vec<Diagnostic>,
     ) {
@@ -30,6 +30,9 @@ impl<'a> Sema<'a> {
                 diagnostics.push(Diagnostic::new(message, arg.text_range()));
             }
         }
+
+        let function_name = command.first_arg().unwrap().name_str().unwrap().to_lowercase();
+        self.scope_context.add_signature(function_name, argc - 1);
     }
 }
 
