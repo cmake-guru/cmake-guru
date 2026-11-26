@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use crate::sema::Sema;
 
 use cmake_guru_syntax::diagnostic::Diagnostic;
@@ -13,6 +15,20 @@ impl<'a> Sema<'a> {
         if argc < 1 {
             diagnostics
                 .push(Diagnostic::new("Function is defined without a name", command.text_range()));
+            return;
+        }
+
+        let mut visisted_params: HashSet<String> = HashSet::new();
+        for arg in command.args().skip(1) {
+            if let Some(arg_name) = arg.name_str()
+                && !visisted_params.insert(arg_name.clone())
+            {
+                let message = format!(
+                    "parameter `{}` is bound more than once in this parameter list",
+                    arg_name
+                );
+                diagnostics.push(Diagnostic::new(message, arg.text_range()));
+            }
         }
     }
 }
@@ -34,6 +50,21 @@ mod tests {
             let sema_diags = sema::sema(&cmake_script);
             assert_eq!(sema_diags.len(), 1);
             assert_str_eq!(sema_diags[0].message, "Function is defined without a name");
+        }
+    }
+
+    #[test]
+    fn test_multi_parameters_with_same_name() {
+        let inputs = vec!["function(foo a a) endfunction()", "function(foo a a b) endfunction()"];
+        for input in inputs {
+            let (cmake_script, diags) = parse_cmake_text(&input);
+            assert_eq!(diags.len(), 0);
+            let sema_diags = sema::sema(&cmake_script);
+            assert_eq!(sema_diags.len(), 1);
+            assert_str_eq!(
+                sema_diags[0].message,
+                "parameter `a` is bound more than once in this parameter list"
+            );
         }
     }
 }
