@@ -3,6 +3,7 @@ use cmake_guru_syntax::syntax_tree::CmakeCommand;
 use cmake_guru_syntax::syntax_tree::CmakeScript;
 
 use crate::scope::ScopeContext;
+use crate::scope::SignatureKind;
 
 pub fn sema(script: &CmakeScript) -> Vec<Diagnostic> {
     Sema::new(script).check_script()
@@ -34,8 +35,10 @@ impl<'a> Sema<'a> {
         self.check_unexpected_control_flow_command(command, diagnostics);
         match command_name {
             // Scripting commands
-            "function" => self.check_function_command(command, diagnostics),
-            "macro" => self.check_macro_command(command, diagnostics),
+            "function" => {
+                self.check_callable_command(command, SignatureKind::Function, diagnostics)
+            }
+            "macro" => self.check_callable_command(command, SignatureKind::Macro, diagnostics),
             "break" | "continue" => self.check_break_or_continue_command(command, diagnostics),
 
             "include_guard" => self.check_include_guard_command(command, diagnostics),
