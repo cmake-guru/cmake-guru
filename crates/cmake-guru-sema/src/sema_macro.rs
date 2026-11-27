@@ -1,5 +1,7 @@
 use std::collections::HashSet;
 
+use crate::scope::Signature;
+use crate::scope::SignatureKind;
 use crate::sema::Sema;
 
 use cmake_guru_syntax::diagnostic::Diagnostic;
@@ -32,7 +34,8 @@ impl<'a> Sema<'a> {
         }
 
         let function_name = command.first_arg().unwrap().name_str().unwrap().to_lowercase();
-        self.scope_context.add_signature(function_name, argc - 1, /*is_function=*/ false);
+        let signature = Signature::new(SignatureKind::Macro, argc - 1);
+        self.scope_context.add_signature(function_name, signature);
     }
 }
 

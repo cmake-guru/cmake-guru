@@ -1,5 +1,7 @@
 use std::collections::HashSet;
 
+use crate::scope::Signature;
+use crate::scope::SignatureKind;
 use crate::sema::Sema;
 
 use cmake_guru_syntax::diagnostic::Diagnostic;
@@ -32,7 +34,8 @@ impl<'a> Sema<'a> {
         }
 
         let function_name = command.first_arg().unwrap().name_str().unwrap().to_lowercase();
-        self.scope_context.add_signature(function_name, argc - 1, /*is_function=*/ true);
+        let signature = Signature::new(SignatureKind::Function, argc - 1);
+        self.scope_context.add_signature(function_name, signature);
     }
 }
 
@@ -64,10 +67,8 @@ mod tests {
             assert_eq!(diags.len(), 0);
             let sema_diags = sema::sema(&cmake_script);
             assert_eq!(sema_diags.len(), 1);
-            assert_str_eq!(
-                sema_diags[0].message,
-                "parameter `a` is bound more than once in this parameter list"
-            );
+            let message = "parameter `a` is bound more than once in this parameter list";
+            assert_str_eq!(sema_diags[0].message, message);
         }
     }
 }

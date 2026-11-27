@@ -1,3 +1,4 @@
+use core::fmt;
 use std::collections::HashMap;
 
 use cmake_guru_syntax::TextRange;
@@ -45,9 +46,43 @@ impl ScopeKind {
     }
 }
 
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum SignatureKind {
+    Function,
+    Macro,
+}
+
+impl fmt::Display for SignatureKind {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            SignatureKind::Function => f.write_str("Function"),
+            SignatureKind::Macro => f.write_str("Macro"),
+        }
+    }
+}
+
+pub(crate) struct Signature {
+    kind: SignatureKind,
+    params_count: usize,
+}
+
+impl Signature {
+    pub(crate) fn new(kind: SignatureKind, params_count: usize) -> Signature {
+        Signature { kind, params_count }
+    }
+
+    pub(crate) fn kind(&self) -> SignatureKind {
+        self.kind
+    }
+
+    pub(crate) fn params_count(&self) -> usize {
+        self.params_count
+    }
+}
+
 pub(crate) struct ScopeContext {
     scopes: Vec<(ScopeKind, TextRange)>,
-    signatures: HashMap<String, (usize, bool)>,
+    signatures: HashMap<String, Signature>,
 }
 
 impl ScopeContext {
@@ -67,11 +102,11 @@ impl ScopeContext {
         self.scopes.pop();
     }
 
-    pub(crate) fn add_signature(&mut self, name: String, args_count: usize, is_function: bool) {
-        self.signatures.insert(name, (args_count, is_function));
+    pub(crate) fn add_signature(&mut self, name: String, signatre: Signature) {
+        self.signatures.insert(name, signatre);
     }
 
-    pub(crate) fn get_signature(&self, name: &str) -> Option<&(usize, bool)> {
+    pub(crate) fn get_signature(&self, name: &str) -> Option<&Signature> {
         self.signatures.get(name)
     }
 

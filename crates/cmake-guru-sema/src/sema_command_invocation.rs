@@ -11,15 +11,15 @@ impl<'a> Sema<'a> {
         diagnostics: &mut Vec<Diagnostic>,
     ) {
         // CMake requires the invoke command to have at least same number of signature arguments
-        if let Some(&(signature_args_count, is_function)) =
-            self.scope_context.get_signature(command_name)
-        {
+        if let Some(signature) = self.scope_context.get_signature(command_name) {
             let call_argc_count = command.args_count();
-            if signature_args_count > call_argc_count {
-                let kind = if is_function { "Function" } else { "Macro" };
+            if signature.params_count() > call_argc_count {
                 let message = format!(
                     "{} `{}` expects `{}` argument, called with `{}`",
-                    kind, command_name, signature_args_count, call_argc_count
+                    signature.kind(),
+                    command_name,
+                    signature.params_count(),
+                    call_argc_count
                 );
                 let loc = command.text_range();
                 diagnostics.push(Diagnostic::new(message, loc));
