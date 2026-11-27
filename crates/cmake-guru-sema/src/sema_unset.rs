@@ -12,7 +12,7 @@ impl<'a> Sema<'a> {
         let argc = command.args_count();
         if argc == 0 || argc > 2 {
             let message = "`unset` called with incorrect number of arguments";
-            diagnostics.push(Diagnostic::new(message, command.name().text_range()));
+            diagnostics.push(Diagnostic::simple(message, command.name().text_range()));
         }
     }
 }

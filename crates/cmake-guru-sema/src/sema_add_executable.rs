@@ -12,14 +12,14 @@ impl<'a> Sema<'a> {
         let argc = command.args_count();
         if argc == 0 {
             let message = "`add_executable` is called with incorrect number of arguments";
-            diagnostics.push(Diagnostic::new(message, command.text_range()));
+            diagnostics.push(Diagnostic::simple(message, command.text_range()));
             return;
         }
 
         if let Some(argument) = command.first_arg() {
             if argument.is_paren_arg() {
                 let message = "unexpected first argument";
-                diagnostics.push(Diagnostic::new(message, argument.text_range()));
+                diagnostics.push(Diagnostic::simple(message, argument.text_range()));
                 return;
             }
 
@@ -27,7 +27,7 @@ impl<'a> Sema<'a> {
                 && is_reserved_target_name(&name)
             {
                 let message = format!("target `{}` is reserved, please choose another name", name);
-                diagnostics.push(Diagnostic::new(&message, argument.text_range()));
+                diagnostics.push(Diagnostic::simple(&message, argument.text_range()));
             }
         }
     }

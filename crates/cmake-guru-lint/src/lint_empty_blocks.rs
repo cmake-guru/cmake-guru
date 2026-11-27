@@ -29,7 +29,7 @@ impl<'a> Linter<'a> {
 
         if let Some(error_message) = message {
             let loc = TextRange::new(command.text_range().start(), next.text_range().end());
-            diagnostics.push(Diagnostic::new(error_message, loc));
+            diagnostics.push(Diagnostic::simple(error_message, loc));
         }
     }
 }

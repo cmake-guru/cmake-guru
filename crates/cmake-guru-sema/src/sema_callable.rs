@@ -17,7 +17,7 @@ impl<'a> Sema<'a> {
         let argc = command.args_count();
         if argc < 1 {
             let message = format!("{} is defined without a name", kind);
-            diagnostics.push(Diagnostic::new(message, command.text_range()));
+            diagnostics.push(Diagnostic::simple(message, command.text_range()));
             return;
         }
 
@@ -25,7 +25,7 @@ impl<'a> Sema<'a> {
         if is_control_flow_command_name(&callable_name) {
             let message =
                 format!("Built-in flow control command `{}` cannot be overridden.", callable_name);
-            diagnostics.push(Diagnostic::new(message, command.first_arg().unwrap().text_range()));
+            diagnostics.push(Diagnostic::simple(message, command.first_arg().unwrap().text_range()));
         }
 
         let mut visisted_params: HashSet<String> = HashSet::new();
@@ -37,7 +37,7 @@ impl<'a> Sema<'a> {
                     "parameter `{}` is bound more than once in this parameter list",
                     arg_name
                 );
-                diagnostics.push(Diagnostic::new(message, arg.text_range()));
+                diagnostics.push(Diagnostic::simple(message, arg.text_range()));
             }
         }
 

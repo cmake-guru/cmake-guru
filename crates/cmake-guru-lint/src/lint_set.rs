@@ -18,7 +18,7 @@ impl<'a> Linter<'a> {
         if argc == 1 {
             let message = "use `unset` to reset variable";
             let loc = command.text_range();
-            diagnostics.push(Diagnostic::new(message, loc));
+            diagnostics.push(Diagnostic::simple(message, loc));
         }
     }
 }

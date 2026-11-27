@@ -18,7 +18,7 @@ impl<'a> Sema<'a> {
             && !is_export_subcommand(&argument.text())
         {
             let message = format!("unexpected `export` subcommand `{}`", argument.text());
-            diagnostics.push(Diagnostic::new(&message, argument.text_range()));
+            diagnostics.push(Diagnostic::simple(&message, argument.text_range()));
         }
     }
 }

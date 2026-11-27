@@ -12,7 +12,7 @@ impl<'a> Sema<'a> {
         let argc = command.args_count();
         if argc > 1 {
             let message = format!("`include_guard` expects `1` argument, got `{}`", argc);
-            diagnostics.push(Diagnostic::new(&message, command.text_range()));
+            diagnostics.push(Diagnostic::simple(&message, command.text_range()));
             return;
         }
 
@@ -26,7 +26,7 @@ impl<'a> Sema<'a> {
             && !matches!(name.as_str(), "DIRECTORY" | "GLOBAL")
         {
             let message = "`include_guard` expects `DIRECTORY` or `GLOBAL` scope";
-            diagnostics.push(Diagnostic::new(message, command.text_range()));
+            diagnostics.push(Diagnostic::simple(message, command.text_range()));
         }
     }
 }

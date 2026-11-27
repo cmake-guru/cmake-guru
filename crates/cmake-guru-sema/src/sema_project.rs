@@ -11,7 +11,7 @@ impl<'a> Sema<'a> {
     ) {
         let argc = command.args_count();
         if argc == 0 {
-            diagnostics.push(Diagnostic::new("missing project name", command.text_range()));
+            diagnostics.push(Diagnostic::simple("missing project name", command.text_range()));
         }
     }
 }

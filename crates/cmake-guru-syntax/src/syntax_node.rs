@@ -53,6 +53,6 @@ impl SyntaxTreeBuilder {
     }
 
     pub fn error(&mut self, message: impl Into<String>, text_range: impl Into<TextRange>) {
-        self.errors.push(Diagnostic::new(message, text_range));
+        self.errors.push(Diagnostic::simple(message, text_range));
     }
 }

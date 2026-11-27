@@ -75,7 +75,7 @@ impl<'a> Lexer<'a> {
                 _ => {
                     let message = &format!("unexpected character `{}`", c);
                     let loc = self.cursor.text_range();
-                    self.diags.push(Diagnostic::new(message, loc));
+                    self.diags.push(Diagnostic::simple(message, loc));
                     self.cursor.next();
                 }
             }
@@ -109,7 +109,7 @@ impl<'a> Lexer<'a> {
 
         if !terminated {
             self.diags
-                .push(Diagnostic::new("unterminated quoted argument", self.cursor.text_range()));
+                .push(Diagnostic::simple("unterminated quoted argument", self.cursor.text_range()));
         }
 
         let end_offset = self.cursor.pos();
@@ -136,8 +136,10 @@ impl<'a> Lexer<'a> {
         }
 
         if !terminated {
-            self.diags
-                .push(Diagnostic::new("unterminated bracket argument", self.cursor.text_range()));
+            self.diags.push(Diagnostic::simple(
+                "unterminated bracket argument",
+                self.cursor.text_range(),
+            ));
         }
 
         let end_offset = self.cursor.pos();
@@ -223,7 +225,7 @@ impl<'a> Lexer<'a> {
 
         if !terminated {
             self.diags
-                .push(Diagnostic::new("unterminated bracket comment", self.cursor.text_range()));
+                .push(Diagnostic::simple("unterminated bracket comment", self.cursor.text_range()));
         }
 
         let end_offset = self.cursor.pos();

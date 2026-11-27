@@ -12,7 +12,7 @@ impl<'a> Sema<'a> {
         let argc = command.args_count();
         if argc == 0 {
             let message = "`math` expects at least `1` argument, got `0`";
-            diagnostics.push(Diagnostic::new(message, command.text_range()));
+            diagnostics.push(Diagnostic::simple(message, command.text_range()));
             return;
         }
 
@@ -23,7 +23,7 @@ impl<'a> Sema<'a> {
                 "`math` expects `[EXPR|INCREMENT|DECREMENT]` subcommand, got `{}`",
                 argument.text()
             );
-            diagnostics.push(Diagnostic::new(&message, argument.text_range()));
+            diagnostics.push(Diagnostic::simple(&message, argument.text_range()));
         }
     }
 }

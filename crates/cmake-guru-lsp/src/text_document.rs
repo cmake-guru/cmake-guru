@@ -75,7 +75,7 @@ impl Lsp {
         let sema_diags = sema::sema(&cmake_script);
         diags.extend(sema_diags);
 
-        let mut lsp_diagnostics = vec![];
+        let mut lsp_diagnostics = Vec::with_capacity(diags.len());
         for diag in diags {
             let start_line_col = line_index.line_col(diag.text_range().start());
             let end_line_col = line_index.line_col(diag.text_range().end());
@@ -83,8 +83,12 @@ impl Lsp {
                 Position::new(start_line_col.line, start_line_col.col),
                 Position::new(end_line_col.line, end_line_col.col),
             );
-            lsp_diagnostics
-                .push(lsp_types::Diagnostic::new_simple(range, diag.message().to_string()));
+
+            let mut lsp_diag = lsp_types::Diagnostic::new_simple(range, diag.message().to_string());
+            if diag.has_deprecated_tag() {
+                lsp_diag.tags = Some(vec![lsp_types::DiagnosticTag::DEPRECATED]);
+            }
+            lsp_diagnostics.push(lsp_diag);
         }
 
         self.documents.insert(path.to_owned(), (cmake_script, line_index));

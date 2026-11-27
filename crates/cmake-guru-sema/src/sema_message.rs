@@ -12,7 +12,7 @@ impl<'a> Sema<'a> {
         let argc = command.args_count();
         if argc == 0 {
             let message = format!("`message` requires at least 1 argument, got `{}`", argc);
-            diagnostics.push(Diagnostic::new(&message, command.text_range()));
+            diagnostics.push(Diagnostic::simple(&message, command.text_range()));
         }
     }
 }

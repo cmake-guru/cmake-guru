@@ -13,21 +13,21 @@ impl<'a> Sema<'a> {
         if argc == 0 {
             let message =
                 format!("`cmake_diagnostic` expects at least `1` argument, got `{}`", argc);
-            diagnostics.push(Diagnostic::new(&message, command.text_range()));
+            diagnostics.push(Diagnostic::simple(&message, command.text_range()));
             return;
         }
 
         if let Some(argument) = command.first_arg() {
             if argument.is_paren_arg() {
                 let message = "unexpected first argument";
-                diagnostics.push(Diagnostic::new(message, argument.text_range()));
+                diagnostics.push(Diagnostic::simple(message, argument.text_range()));
                 return;
             }
 
             if let Some(subcommand) = argument.name_str() {
                 if !is_valid_diagnostic_mode(&subcommand) {
                     let message = format!("unexpected first argument `{}`", subcommand);
-                    diagnostics.push(Diagnostic::new(&message, argument.text_range()));
+                    diagnostics.push(Diagnostic::simple(&message, argument.text_range()));
                 }
 
                 if matches!(subcommand.as_str(), "PUSH" | "POP") && argc > 1 {
@@ -35,7 +35,7 @@ impl<'a> Sema<'a> {
                         "cmake_diagnostic({}) expect no addtional arguments other than the {}",
                         subcommand, subcommand
                     );
-                    diagnostics.push(Diagnostic::new(&message, argument.text_range()));
+                    diagnostics.push(Diagnostic::simple(&message, argument.text_range()));
                 }
             }
         }

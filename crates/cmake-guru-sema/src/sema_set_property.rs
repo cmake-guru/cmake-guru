@@ -12,7 +12,7 @@ impl<'a> Sema<'a> {
         let argc = command.args_count();
         if argc < 2 {
             let message = format!("`set_property` expects at least `2` arguments, got `{}`", argc);
-            diagnostics.push(Diagnostic::new(&message, command.text_range()));
+            diagnostics.push(Diagnostic::simple(&message, command.text_range()));
             return;
         }
 
@@ -20,7 +20,7 @@ impl<'a> Sema<'a> {
             && !is_valid_set_property_subcommand(&argument.text())
         {
             let message = format!("invalid scope `{}`", argument.text());
-            diagnostics.push(Diagnostic::new(&message, argument.text_range()));
+            diagnostics.push(Diagnostic::simple(&message, argument.text_range()));
         }
     }
 }

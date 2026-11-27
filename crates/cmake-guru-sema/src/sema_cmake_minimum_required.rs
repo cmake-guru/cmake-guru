@@ -12,7 +12,7 @@ impl<'a> Sema<'a> {
         let argc = command.args_count();
         if argc < 2 {
             let message = "`cmake_minimum_required` expects at least `2` argument";
-            diagnostics.push(Diagnostic::new(message, command.text_range()));
+            diagnostics.push(Diagnostic::simple(message, command.text_range()));
             return;
         }
 
@@ -21,7 +21,7 @@ impl<'a> Sema<'a> {
         {
             let message =
                 format!("exepct `VERSION` as first subcommand, found `{}`", argument.text());
-            diagnostics.push(Diagnostic::new(&message, argument.text_range()));
+            diagnostics.push(Diagnostic::simple(&message, argument.text_range()));
         }
     }
 }

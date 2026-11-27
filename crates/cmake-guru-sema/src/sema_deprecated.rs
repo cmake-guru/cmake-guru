@@ -1,6 +1,6 @@
 use crate::sema::Sema;
 
-use cmake_guru_syntax::diagnostic::Diagnostic;
+use cmake_guru_syntax::diagnostic::{Diagnostic, DiagnosticTag};
 use cmake_guru_syntax::syntax_tree::CmakeCommand;
 
 impl<'a> Sema<'a> {
@@ -20,7 +20,8 @@ impl<'a> Sema<'a> {
                     "`{}` is disallowed since version 3.0, {}",
                     command_name_lowercase, hint
                 );
-                diagnostics.push(Diagnostic::new(&message, command.text_range()));
+                let tag = Some(DiagnosticTag::DEPRECATED);
+                diagnostics.push(Diagnostic::new(&message, command.text_range(), tag));
             }
             "exec_program" => {
                 let hint = "Use ${CMAKE_SYSTEM} and ${CMAKE_CXX_COMPILER} instead.";
@@ -28,7 +29,8 @@ impl<'a> Sema<'a> {
                     "`{}` is deprecated since version 3.0, {}",
                     command_name_lowercase, hint
                 );
-                diagnostics.push(Diagnostic::new(&message, command.text_range()));
+                let tag = Some(DiagnosticTag::DEPRECATED);
+                diagnostics.push(Diagnostic::new(&message, command.text_range(), tag));
             }
             "export_library_dependencies" => {
                 let hint = "Use `install(EXPORT)` or `export()` command.";
@@ -36,7 +38,8 @@ impl<'a> Sema<'a> {
                     "`{}` is disallowed since version 3.0, {}",
                     command_name_lowercase, hint
                 );
-                diagnostics.push(Diagnostic::new(&message, command.text_range()));
+                let tag = Some(DiagnosticTag::DEPRECATED);
+                diagnostics.push(Diagnostic::new(&message, command.text_range(), tag));
             }
             "install_files" => {
                 let hint = "Use the `install(FILES)` command instead.";
@@ -44,7 +47,8 @@ impl<'a> Sema<'a> {
                     "`{}` is deprecated since version 3.0, {}",
                     command_name_lowercase, hint
                 );
-                diagnostics.push(Diagnostic::new(&message, command.text_range()));
+                let tag = Some(DiagnosticTag::DEPRECATED);
+                diagnostics.push(Diagnostic::new(&message, command.text_range(), tag));
             }
             "install_programs" => {
                 let hint = "Use the `install(PROGRAMS)` command instead.";
@@ -52,7 +56,8 @@ impl<'a> Sema<'a> {
                     "`{}` is deprecated since version 3.0, {}",
                     command_name_lowercase, hint
                 );
-                diagnostics.push(Diagnostic::new(&message, command.text_range()));
+                let tag = Some(DiagnosticTag::DEPRECATED);
+                diagnostics.push(Diagnostic::new(&message, command.text_range(), tag));
             }
             "install_targets" => {
                 let hint = "Use the `install(TARGETS)` command instead.";
@@ -60,7 +65,8 @@ impl<'a> Sema<'a> {
                     "`{}` is deprecated since version 3.0, {}",
                     command_name_lowercase, hint
                 );
-                diagnostics.push(Diagnostic::new(&message, command.text_range()));
+                let tag = Some(DiagnosticTag::DEPRECATED);
+                diagnostics.push(Diagnostic::new(&message, command.text_range(), tag));
             }
             "load_command" => {
                 let hint = "See CMake Policy `CMP0031`.";
@@ -68,7 +74,8 @@ impl<'a> Sema<'a> {
                     "`{}` is disallowed since version 3.0, {}",
                     command_name_lowercase, hint
                 );
-                diagnostics.push(Diagnostic::new(&message, command.text_range()));
+                let tag = Some(DiagnosticTag::DEPRECATED);
+                diagnostics.push(Diagnostic::new(&message, command.text_range(), tag));
             }
             "make_directory" => {
                 let hint = "Use the `file(MAKE_DIRECTORY)` command instead.";
@@ -76,7 +83,8 @@ impl<'a> Sema<'a> {
                     "`{}` is deprecated since version 3.0, {}",
                     command_name_lowercase, hint
                 );
-                diagnostics.push(Diagnostic::new(&message, command.text_range()));
+                let tag = Some(DiagnosticTag::DEPRECATED);
+                diagnostics.push(Diagnostic::new(&message, command.text_range(), tag));
             }
             "output_required_files" => {
                 let hint = "See CMake Policy `CMP0032`.";
@@ -84,7 +92,8 @@ impl<'a> Sema<'a> {
                     "`{}` is disallowed since version 3.0, {}",
                     command_name_lowercase, hint
                 );
-                diagnostics.push(Diagnostic::new(&message, command.text_range()));
+                let tag = Some(DiagnosticTag::DEPRECATED);
+                diagnostics.push(Diagnostic::new(&message, command.text_range(), tag));
             }
             "remove" => {
                 let hint = "Use the `list(REMOVE_ITEM)` command instead.";
@@ -92,7 +101,8 @@ impl<'a> Sema<'a> {
                     "`{}` is deprecated since version 3.0, {}",
                     command_name_lowercase, hint
                 );
-                diagnostics.push(Diagnostic::new(&message, command.text_range()));
+                let tag = Some(DiagnosticTag::DEPRECATED);
+                diagnostics.push(Diagnostic::new(&message, command.text_range(), tag));
             }
             "subdir_depends" => {
                 let hint = "Use the `list(REMOVE_ITEM)` command instead.";
@@ -100,7 +110,8 @@ impl<'a> Sema<'a> {
                     "`{}` is disallowed since version 3.0, {}",
                     command_name_lowercase, hint
                 );
-                diagnostics.push(Diagnostic::new(&message, command.text_range()));
+                let tag = Some(DiagnosticTag::DEPRECATED);
+                diagnostics.push(Diagnostic::new(&message, command.text_range(), tag));
             }
             "subdirs" => {
                 let hint = "Use the `add_subdirectory()` command instead.";
@@ -108,7 +119,8 @@ impl<'a> Sema<'a> {
                     "`{}` is deprecated since version 3.0, {}",
                     command_name_lowercase, hint
                 );
-                diagnostics.push(Diagnostic::new(&message, command.text_range()));
+                let tag = Some(DiagnosticTag::DEPRECATED);
+                diagnostics.push(Diagnostic::new(&message, command.text_range(), tag));
             }
             "use_mangled_mesa" => {
                 let hint = "See CMake Policy CMP0030.";
@@ -116,7 +128,8 @@ impl<'a> Sema<'a> {
                     "`{}` is disallowed since version 3.0, {}",
                     command_name_lowercase, hint
                 );
-                diagnostics.push(Diagnostic::new(&message, command.text_range()));
+                let tag = Some(DiagnosticTag::DEPRECATED);
+                diagnostics.push(Diagnostic::new(&message, command.text_range(), tag));
             }
             "utility_source" => {
                 let hint = "See CMake Policy CMP0034.";
@@ -124,7 +137,8 @@ impl<'a> Sema<'a> {
                     "`{}` is disallowed since version 3.0, {}",
                     command_name_lowercase, hint
                 );
-                diagnostics.push(Diagnostic::new(&message, command.text_range()));
+                let tag = Some(DiagnosticTag::DEPRECATED);
+                diagnostics.push(Diagnostic::new(&message, command.text_range(), tag));
             }
             "variable_requires" => {
                 let hint = "See CMake Policy CMP0034.";
@@ -132,7 +146,8 @@ impl<'a> Sema<'a> {
                     "`{}` is disallowed since version 3.0, {}",
                     command_name_lowercase, hint
                 );
-                diagnostics.push(Diagnostic::new(&message, command.text_range()));
+                let tag = Some(DiagnosticTag::DEPRECATED);
+                diagnostics.push(Diagnostic::new(&message, command.text_range(), tag));
             }
             "write_file" => {
                 let hint = "Use the `file(WRITE)` command instead.";
@@ -140,7 +155,8 @@ impl<'a> Sema<'a> {
                     "`{}` is deprecated since version 3.0, {}",
                     command_name_lowercase, hint
                 );
-                diagnostics.push(Diagnostic::new(&message, command.text_range()));
+                let tag = Some(DiagnosticTag::DEPRECATED);
+                diagnostics.push(Diagnostic::new(&message, command.text_range(), tag));
             }
             _ => {}
         }

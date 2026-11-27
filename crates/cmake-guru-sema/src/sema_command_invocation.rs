@@ -22,7 +22,7 @@ impl<'a> Sema<'a> {
                     call_argc_count
                 );
                 let loc = command.text_range();
-                diagnostics.push(Diagnostic::new(message, loc));
+                diagnostics.push(Diagnostic::simple(message, loc));
             }
         }
     }

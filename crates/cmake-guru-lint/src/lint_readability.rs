@@ -20,7 +20,7 @@ impl<'a> Linter<'a> {
         if start_line_col.line == end_line_col.line {
             let loc = TextRange::new(command.text_range().start(), next.text_range().end());
             let message = "Multiple commands on a single line";
-            diagnostics.push(Diagnostic::new(message, loc));
+            diagnostics.push(Diagnostic::simple(message, loc));
         }
     }
 }

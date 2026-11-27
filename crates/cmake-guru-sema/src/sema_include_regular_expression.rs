@@ -15,7 +15,7 @@ impl<'a> Sema<'a> {
                 "`include_regular_expression` expects one or two arguments, got `{}`",
                 argc
             );
-            diagnostics.push(Diagnostic::new(&message, command.text_range()));
+            diagnostics.push(Diagnostic::simple(&message, command.text_range()));
         }
     }
 }

@@ -12,14 +12,14 @@ impl<'a> Sema<'a> {
         let argc = command.args_count();
         if argc == 0 {
             let message = "`cmake_poilicy` expects at least `1` argument";
-            diagnostics.push(Diagnostic::new(message, command.text_range()));
+            diagnostics.push(Diagnostic::simple(message, command.text_range()));
             return;
         }
 
         if let Some(argument) = command.first_arg() {
             if !is_valid_cmake_policy_mode(&argument.text()) {
                 let message = format!("unexpected first argument `{}`", argument.text());
-                diagnostics.push(Diagnostic::new(&message, argument.text_range()));
+                diagnostics.push(Diagnostic::simple(&message, argument.text_range()));
             }
 
             if argc > 1 && matches!(argument.text().as_str(), "PUSH" | "POP") {
@@ -28,7 +28,7 @@ impl<'a> Sema<'a> {
                     argument.text(),
                     argument.text()
                 );
-                diagnostics.push(Diagnostic::new(&message, argument.text_range()));
+                diagnostics.push(Diagnostic::simple(&message, argument.text_range()));
             }
         }
     }

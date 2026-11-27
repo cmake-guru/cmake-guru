@@ -13,7 +13,7 @@ impl<'a> Linter<'a> {
             && last_token.kind() != SyntaxKind::NEW_LINE
         {
             let message = "No newline at end of file";
-            diagnostics.push(Diagnostic::new(message, last_token.text_range()));
+            diagnostics.push(Diagnostic::simple(message, last_token.text_range()));
         }
     }
 }

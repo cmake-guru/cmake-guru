@@ -12,7 +12,7 @@ impl<'a> Sema<'a> {
         let argc = command.args_count();
         if argc < 2 {
             let message = format!("`list` expects at least `2` arguments, got `{}`", argc);
-            diagnostics.push(Diagnostic::new(&message, command.text_range()));
+            diagnostics.push(Diagnostic::simple(&message, command.text_range()));
             return;
         }
 
@@ -20,7 +20,7 @@ impl<'a> Sema<'a> {
             && !is_valid_list_subcommand(&argument.text())
         {
             let message = "unexpected subcommand for `list` command";
-            diagnostics.push(Diagnostic::new(message, argument.text_range()));
+            diagnostics.push(Diagnostic::simple(message, argument.text_range()));
         }
     }
 }
