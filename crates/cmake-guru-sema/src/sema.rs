@@ -72,6 +72,7 @@ impl<'a> Sema<'a> {
                 self.check_include_regular_expression_command(command, diagnostics)
             }
             "export" => self.check_export_command(command, diagnostics),
+            "try_compile" => self.check_try_compile_command(command, diagnostics),
             _ => {
                 self.check_command_invocation(command, command_name, diagnostics);
                 self.check_deprecated_commands(command, diagnostics);
