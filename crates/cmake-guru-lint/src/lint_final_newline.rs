@@ -24,6 +24,7 @@ mod tests {
     use line_index::LineIndex;
 
     use cmake_guru_syntax::parse_cmake_text;
+    use pretty_assertions::assert_str_eq;
 
     use crate::lint_config::LintConfig;
     use crate::linter;
@@ -41,7 +42,7 @@ mod tests {
             let lint_diags = linter::lint(&config, &cmake_script, &line_index);
             assert_eq!(lint_diags.len(), 1);
             let message = "No newline at end of file";
-            assert!(lint_diags[0].message.eq(message));
+            assert_str_eq!(lint_diags[0].message(), message);
         }
     }
 }

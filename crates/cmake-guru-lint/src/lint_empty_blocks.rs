@@ -65,7 +65,7 @@ mod tests {
             let lint_diags = linter::lint(&config, &cmake_script, &line_index);
             assert_eq!(lint_diags.len(), 1);
             let message = format!("`{}` command with empty body", kinds[index]);
-            assert_str_eq!(lint_diags[0].message, message);
+            assert_str_eq!(lint_diags[0].message(), message);
         }
     }
 }

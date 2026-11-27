@@ -102,7 +102,7 @@ mod tests {
             assert_eq!(diags.len(), 0);
             let sema_diags = sema::sema(&cmake_script);
             assert_eq!(sema_diags.len(), 1);
-            assert!(sema_diags[0].message.contains("Missing"));
+            assert!(sema_diags[0].message().contains("Missing"));
         }
     }
 
@@ -115,7 +115,7 @@ mod tests {
             let sema_diags = sema::sema(&cmake_script);
             assert_eq!(sema_diags.len(), 1);
             let expected_message = "command was found outside of a proper IF ENDIF structure";
-            assert!(sema_diags[0].message.contains(expected_message));
+            assert!(sema_diags[0].message().contains(expected_message));
         }
     }
 
@@ -127,7 +127,7 @@ mod tests {
             assert_eq!(diags.len(), 0);
             let sema_diags = sema::sema(&cmake_script);
             assert_eq!(sema_diags.len(), 1);
-            assert!(sema_diags[0].message.contains("outside of loop"));
+            assert!(sema_diags[0].message().contains("outside of loop"));
         }
     }
 
@@ -140,7 +140,7 @@ mod tests {
             let sema_diags = sema::sema(&cmake_script);
             assert_eq!(sema_diags.len(), 2);
             let expected_message = "command does not accept any arguments";
-            assert!(sema_diags[0].message.contains(expected_message));
+            assert!(sema_diags[0].message().contains(expected_message));
         }
     }
 }

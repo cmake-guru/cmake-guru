@@ -486,7 +486,7 @@ mod tests {
         for input in inputs {
             let (tokens, diags) = tokenize(input);
             assert_eq!(diags.len(), 1);
-            assert_str_eq!(diags[0].message, "unterminated quoted argument");
+            assert_str_eq!(diags[0].message(), "unterminated quoted argument");
             assert_eq!(tokens.len(), 1);
             assert_str_eq!(tokens[0].text(), input);
         }
@@ -504,7 +504,7 @@ mod tests {
         for input in inputs {
             let (tokens, diags) = tokenize(input);
             assert_eq!(diags.len(), 1);
-            assert_str_eq!(diags[0].message, "unterminated bracket argument");
+            assert_str_eq!(diags[0].message(), "unterminated bracket argument");
             assert_eq!(tokens.len(), 1);
             assert_str_eq!(tokens[0].text(), input);
         }
@@ -516,7 +516,7 @@ mod tests {
         for input in inputs {
             let (tokens, diags) = tokenize(input);
             assert_eq!(diags.len(), 1);
-            assert_str_eq!(diags[0].message, "unterminated bracket comment");
+            assert_str_eq!(diags[0].message(), "unterminated bracket comment");
             assert_eq!(tokens.len(), 1);
             assert_str_eq!(tokens[0].text(), input);
         }

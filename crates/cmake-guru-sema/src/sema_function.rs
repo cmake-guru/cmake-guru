@@ -55,7 +55,7 @@ mod tests {
             assert_eq!(diags.len(), 0);
             let sema_diags = sema::sema(&cmake_script);
             assert_eq!(sema_diags.len(), 1);
-            assert_str_eq!(sema_diags[0].message, "Function is defined without a name");
+            assert_str_eq!(sema_diags[0].message(), "Function is defined without a name");
         }
     }
 
@@ -68,7 +68,7 @@ mod tests {
             let sema_diags = sema::sema(&cmake_script);
             assert_eq!(sema_diags.len(), 1);
             let message = "parameter `a` is bound more than once in this parameter list";
-            assert_str_eq!(sema_diags[0].message, message);
+            assert_str_eq!(sema_diags[0].message(), message);
         }
     }
 }

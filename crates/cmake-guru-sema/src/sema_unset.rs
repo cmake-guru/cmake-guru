@@ -32,7 +32,8 @@ mod tests {
             assert_eq!(diags.len(), 0);
             let sema_diags = sema::sema(&cmake_script);
             assert_eq!(sema_diags.len(), 1);
-            assert_eq!(sema_diags[0].message, "`unset` called with incorrect number of arguments");
+            let message = "`unset` called with incorrect number of arguments";
+            assert_eq!(sema_diags[0].message(), message);
         }
     }
 }

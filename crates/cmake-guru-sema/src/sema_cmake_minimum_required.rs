@@ -43,7 +43,7 @@ mod tests {
             let sema_diags = sema::sema(&cmake_script);
             assert_eq!(sema_diags.len(), 1);
             let message = "`cmake_minimum_required` expects at least `2` argument";
-            assert_str_eq!(sema_diags[0].message, message);
+            assert_str_eq!(sema_diags[0].message(), message);
         }
     }
 
@@ -60,7 +60,7 @@ mod tests {
             let sema_diags = sema::sema(&cmake_script);
             assert_eq!(sema_diags.len(), 1);
             let message = "exepct `VERSION` as first subcommand";
-            assert!(sema_diags[0].message.contains(message));
+            assert!(sema_diags[0].message().contains(message));
         }
     }
 }

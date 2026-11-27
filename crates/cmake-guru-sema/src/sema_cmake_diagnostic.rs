@@ -68,7 +68,7 @@ mod tests {
                 "`cmake_diagnostic` expects at least `1` argument, got `{}`",
                 actual_argc[index]
             );
-            assert_str_eq!(sema_diags[0].message, expected_message);
+            assert_str_eq!(sema_diags[0].message(), expected_message);
         }
     }
 
@@ -80,7 +80,7 @@ mod tests {
             assert_eq!(diags.len(), 0);
             let sema_diags = sema::sema(&cmake_script);
             assert_eq!(sema_diags.len(), 1);
-            assert!(sema_diags[0].message.contains("unexpected first argument"));
+            assert!(sema_diags[0].message().contains("unexpected first argument"));
         }
     }
 
@@ -92,7 +92,9 @@ mod tests {
             assert_eq!(diags.len(), 0);
             let sema_diags = sema::sema(&cmake_script);
             assert_eq!(sema_diags.len(), 1);
-            assert!(sema_diags[0].message.contains("expect no addtional arguments other than the"));
+            assert!(
+                sema_diags[0].message().contains("expect no addtional arguments other than the")
+            );
         }
     }
 }

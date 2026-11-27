@@ -77,13 +77,14 @@ impl Lsp {
 
         let mut lsp_diagnostics = vec![];
         for diag in diags {
-            let start_line_col = line_index.line_col(diag.text_range.start());
-            let end_line_col = line_index.line_col(diag.text_range.end());
+            let start_line_col = line_index.line_col(diag.text_range().start());
+            let end_line_col = line_index.line_col(diag.text_range().end());
             let range = lsp_types::Range::new(
                 Position::new(start_line_col.line, start_line_col.col),
                 Position::new(end_line_col.line, end_line_col.col),
             );
-            lsp_diagnostics.push(lsp_types::Diagnostic::new_simple(range, diag.message));
+            lsp_diagnostics
+                .push(lsp_types::Diagnostic::new_simple(range, diag.message().to_string()));
         }
 
         self.documents.insert(path.to_owned(), (cmake_script, line_index));

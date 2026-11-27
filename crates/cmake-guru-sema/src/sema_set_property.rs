@@ -58,7 +58,7 @@ mod tests {
             let sema_diags = sema::sema(&cmake_script);
             assert_eq!(sema_diags.len(), 1);
             let message = "`set_property` expects at least `2` arguments, got `0`";
-            assert_str_eq!(sema_diags[0].message, message);
+            assert_str_eq!(sema_diags[0].message(), message);
         }
     }
 
@@ -71,7 +71,7 @@ mod tests {
             assert_eq!(diags.len(), 0);
             let sema_diags = sema::sema(&cmake_script);
             assert_eq!(sema_diags.len(), 1);
-            assert!(sema_diags[0].message.contains("invalid scope"));
+            assert!(sema_diags[0].message().contains("invalid scope"));
         }
     }
 }

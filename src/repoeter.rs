@@ -17,10 +17,10 @@ pub(crate) fn report_diagnostics(
 
     let source_content = Source::from(source_file_content);
     for diagnostic in diagnostics.iter() {
-        let range_start: usize = diagnostic.text_range.start().into();
-        let range_end: usize = diagnostic.text_range.end().into();
+        let range_start: usize = diagnostic.text_range().start().into();
+        let range_end: usize = diagnostic.text_range().end().into();
         Report::build(ReportKind::Error, (source_file_path, range_start..range_end))
-            .with_message(&diagnostic.message)
+            .with_message(diagnostic.message())
             .with_label(
                 Label::new((source_file_path, range_start..range_end))
                     .with_message("unexpected")

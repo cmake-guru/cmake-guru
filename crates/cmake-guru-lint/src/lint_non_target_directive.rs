@@ -79,7 +79,7 @@ mod tests {
             let lint_diags = linter::lint(&config, &cmake_script, &line_index);
             assert_eq!(lint_diags.len(), 1);
             let message = "Use of non-target directives is not recommended";
-            assert!(lint_diags[0].message.contains(message));
+            assert!(lint_diags[0].message().contains(message));
         }
     }
 }

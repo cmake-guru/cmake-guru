@@ -38,7 +38,7 @@ mod tests {
                 "`add_custom_rule` command expects at least `2` arguments, got `{}",
                 actual_argc[index]
             );
-            assert!(sema_diags[0].message.contains(&message));
+            assert!(sema_diags[0].message().contains(&message));
         }
     }
 }

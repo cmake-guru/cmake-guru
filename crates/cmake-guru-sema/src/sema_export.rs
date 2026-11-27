@@ -52,7 +52,7 @@ mod tests {
             assert_eq!(diags.len(), 0);
             let sema_diags = sema::sema(&cmake_script);
             assert_eq!(sema_diags.len(), 1);
-            assert!(sema_diags[0].message.contains("unexpected `export` subcommand"));
+            assert!(sema_diags[0].message().contains("unexpected `export` subcommand"));
         }
     }
 }

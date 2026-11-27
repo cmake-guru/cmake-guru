@@ -45,7 +45,7 @@ mod tests {
             assert_eq!(diags.len(), 0);
             let lint_diags = linter::lint(&config, &cmake_script, &line_index);
             assert_eq!(lint_diags.len(), 1);
-            assert_str_eq!(lint_diags[0].message, "use `unset` to reset variable");
+            assert_str_eq!(lint_diags[0].message(), "use `unset` to reset variable");
         }
     }
 }

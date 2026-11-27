@@ -202,7 +202,7 @@ mod tests {
         let input = ";";
         let (cmake_script, diags) = parse_cmake_text(&input);
         assert_eq!(diags.len(), 1);
-        assert_str_eq!(diags[0].message, "Expected command name, found `;`");
+        assert_str_eq!(diags[0].message(), "Expected command name, found `;`");
         assert_eq!(input, cmake_script.text());
     }
 
@@ -211,9 +211,9 @@ mod tests {
         let input = "\"QuotedArgument\"";
         let (cmake_script, diags) = parse_cmake_text(&input);
         assert_eq!(diags.len(), 1);
-        assert_eq!(diags[0].text_range.start(), TextSize::from(0).into());
-        assert_eq!(diags[0].text_range.end(), TextSize::from(0).into());
-        assert_str_eq!(diags[0].message, "Expected command name, found `\"QuotedArgument\"`");
+        assert_eq!(diags[0].text_range().start(), TextSize::from(0).into());
+        assert_eq!(diags[0].text_range().end(), TextSize::from(0).into());
+        assert_str_eq!(diags[0].message(), "Expected command name, found `\"QuotedArgument\"`");
         assert_eq!(input, cmake_script.text());
     }
 
@@ -230,7 +230,7 @@ mod tests {
         for input in inputs {
             let (cmake_script, diags) = parse_cmake_text(&input);
             assert_eq!(diags.len(), 1);
-            assert_eq!(diags[0].message, "Comments are not allowed between command name and `(`");
+            assert_eq!(diags[0].message(), "Comments are not allowed between command name and `(`");
             assert_eq!(input, cmake_script.text());
         }
     }
@@ -240,7 +240,7 @@ mod tests {
         let input = "command";
         let (cmake_script, diags) = parse_cmake_text(&input);
         assert_eq!(diags.len(), 1);
-        assert_eq!(diags[0].message, "Expects `(` after command name");
+        assert_eq!(diags[0].message(), "Expects `(` after command name");
         assert_eq!(input, cmake_script.text());
     }
 
@@ -249,7 +249,7 @@ mod tests {
         let input = "command(";
         let (cmake_script, diags) = parse_cmake_text(&input);
         assert_eq!(diags.len(), 1);
-        assert_eq!(diags[0].message, "Expects `)` at end of command invocation");
+        assert_eq!(diags[0].message(), "Expects `)` at end of command invocation");
         assert_eq!(input, cmake_script.text());
     }
 
@@ -258,7 +258,7 @@ mod tests {
         let input = "token command()";
         let (cmake_script, diags) = parse_cmake_text(&input);
         assert_eq!(diags.len(), 1);
-        assert!(diags[0].message.contains("Expects `(` after command name"));
+        assert!(diags[0].message().contains("Expects `(` after command name"));
         assert_eq!(input, cmake_script.text());
     }
 
@@ -267,8 +267,8 @@ mod tests {
         let input = "before command() after";
         let (cmake_script, diags) = parse_cmake_text(&input);
         assert_eq!(diags.len(), 2);
-        assert!(diags[0].message.contains("Expects `(` after command name"));
-        assert!(diags[1].message.contains("Expects `(` after command name"));
+        assert!(diags[0].message().contains("Expects `(` after command name"));
+        assert!(diags[1].message().contains("Expects `(` after command name"));
         assert_eq!(input, cmake_script.text());
     }
 }
