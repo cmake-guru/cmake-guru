@@ -21,6 +21,13 @@ impl<'a> Sema<'a> {
             return;
         }
 
+        let callable_name = command.first_arg().unwrap().name_str().unwrap().to_lowercase();
+        if is_control_flow_command_name(&callable_name) {
+            let message =
+                format!("Built-in flow control command `{}` cannot be overridden.", callable_name);
+            diagnostics.push(Diagnostic::new(message, command.first_arg().unwrap().text_range()));
+        }
+
         let mut visisted_params: HashSet<String> = HashSet::new();
         for arg in command.args().skip(1) {
             if let Some(arg_name) = arg.name_str()
@@ -34,10 +41,25 @@ impl<'a> Sema<'a> {
             }
         }
 
-        let function_name = command.first_arg().unwrap().name_str().unwrap().to_lowercase();
         let signature = Signature::new(kind, argc - 1);
-        self.scope_context.add_signature(function_name, signature);
+        self.scope_context.add_signature(callable_name, signature);
     }
+}
+
+#[inline]
+fn is_control_flow_command_name(name: &str) -> bool {
+    matches!(
+        name,
+        "break"
+            | "continue"
+            | "foreach"
+            | "function"
+            | "if"
+            | "macro"
+            | "return"
+            | "while"
+            | "block"
+    )
 }
 
 #[cfg(test)]
@@ -69,6 +91,19 @@ mod tests {
             let sema_diags = sema::sema(&cmake_script);
             assert_eq!(sema_diags.len(), 1);
             assert_str_eq!(sema_diags[0].message(), "Macro is defined without a name");
+        }
+    }
+
+    #[test]
+    fn test_invalid_callable_name() {
+        let inputs = vec!["function(break) endfunction()", "macro(break) endmacro()"];
+        for input in inputs {
+            let (cmake_script, diags) = parse_cmake_text(&input);
+            assert_eq!(diags.len(), 0);
+            let sema_diags = sema::sema(&cmake_script);
+            assert_eq!(sema_diags.len(), 1);
+            let message = "Built-in flow control command `break` cannot be overridden.";
+            assert_str_eq!(sema_diags[0].message(), message);
         }
     }
 
