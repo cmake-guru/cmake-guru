@@ -13,6 +13,12 @@ impl<'a> Sema<'a> {
         diagnostics: &mut Vec<Diagnostic>,
     ) {
         let command_name_lowercase = &command.name().text().to_lowercase();
+
+        // Only builtin command are deprecated or removed, not user defined command
+        if self.scope_context.get_signature(command_name_lowercase).is_some() {
+            return;
+        }
+
         match command_name_lowercase.as_str() {
             "build_name" => {
                 let hint = "Use the execute_process() command instead.";
