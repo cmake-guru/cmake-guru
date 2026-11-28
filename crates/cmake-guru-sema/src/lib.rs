@@ -17,7 +17,7 @@ mod sema_enable_language;
 mod sema_enable_testing;
 mod sema_export;
 mod sema_file;
-mod sema_include;
+mod sema_include_guard;
 mod sema_include_regular_expression;
 mod sema_list;
 mod sema_math;

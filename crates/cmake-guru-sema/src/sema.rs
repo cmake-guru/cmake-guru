@@ -62,7 +62,7 @@ impl<'a> Sema<'a> {
             }
 
             // Project commands
-            "add_subdirectory" => self.check_add_subdirectoty(command, diagnostics),
+            "add_subdirectory" => self.check_add_subdirectory(command, diagnostics),
             "project" => self.check_project_command(command, diagnostics),
             "add_custom_rule" => self.check_add_custom_rule_command(command, diagnostics),
             "add_executable" => self.check_add_executable_command(command, diagnostics),

@@ -25,7 +25,8 @@ impl<'a> Sema<'a> {
         if is_control_flow_command_name(&callable_name) {
             let message =
                 format!("Built-in flow control command `{}` cannot be overridden.", callable_name);
-            diagnostics.push(Diagnostic::simple(message, command.first_arg().unwrap().text_range()));
+            diagnostics
+                .push(Diagnostic::simple(message, command.first_arg().unwrap().text_range()));
         }
 
         let mut visisted_params: HashSet<String> = HashSet::new();
