@@ -12,18 +12,7 @@ impl<'a> Sema<'a> {
         diagnostics: &mut Vec<Diagnostic>,
     ) {
         let argc = command.args_count();
-        if let Some(signature) = self.scope_context.get_signature(COMMAND_NAME) {
-            if signature.params_count() > argc {
-                let message = format!(
-                    "{} `{}` expects `{}` argument, called with `{}`",
-                    signature.kind(),
-                    COMMAND_NAME,
-                    signature.params_count(),
-                    argc
-                );
-                let loc = command.text_range();
-                diagnostics.push(Diagnostic::simple(message, loc));
-            }
+        if self.check_user_defnined_command(command, COMMAND_NAME, argc, diagnostics) {
             return;
         }
 

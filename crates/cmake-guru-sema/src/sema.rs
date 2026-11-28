@@ -79,4 +79,29 @@ impl<'a> Sema<'a> {
             }
         };
     }
+
+    pub(crate) fn check_user_defnined_command(
+        &self,
+        command: &CmakeCommand,
+        command_name: &str,
+        argc: usize,
+        diagnostics: &mut Vec<Diagnostic>,
+    ) -> bool {
+        // CMake requires the invoke command to have at least same number of signature arguments
+        if let Some(signature) = self.scope_context.get_signature(command_name) {
+            if signature.params_count() > argc {
+                let message = format!(
+                    "{} `{}` expects `{}` argument, called with `{}`",
+                    signature.kind(),
+                    command_name,
+                    signature.params_count(),
+                    argc
+                );
+                let loc = command.text_range();
+                diagnostics.push(Diagnostic::simple(message, loc));
+            }
+            return true;
+        }
+        false
+    }
 }
