@@ -1,8 +1,7 @@
 use crate::lsp::Lsp;
 
 use lsp_server::Connection;
-use lsp_types::DocumentSymbolParams;
-use lsp_types::FoldingRangeParams;
+use lsp_types::request::Completion;
 use lsp_types::request::DocumentSymbolRequest;
 use lsp_types::request::FoldingRangeRequest;
 use lsp_types::request::Request;
@@ -16,14 +15,9 @@ impl Lsp {
         request: lsp_server::Request,
     ) -> Result<()> {
         match request.method.as_str() {
-            FoldingRangeRequest::METHOD => {
-                let params = serde_json::from_value::<FoldingRangeParams>(request.params)?;
-                self.on_folding_range_request(request.id, connection, &params)
-            }
-            DocumentSymbolRequest::METHOD => {
-                let params = serde_json::from_value::<DocumentSymbolParams>(request.params)?;
-                self.on_document_symbols_request(request.id, connection, &params)
-            }
+            Completion::METHOD => self.on_completion_request(request, connection),
+            FoldingRangeRequest::METHOD => self.on_folding_range_request(request, connection),
+            DocumentSymbolRequest::METHOD => self.on_document_symbols_request(request, connection),
             _ => Ok(()),
         }
     }

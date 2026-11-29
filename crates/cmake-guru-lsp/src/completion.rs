@@ -1,0 +1,118 @@
+use crate::lsp::Lsp;
+
+use anyhow::Result;
+use line_index::LineCol;
+use line_index::LineIndex;
+use line_index::TextRange;
+use lsp_server::Connection;
+use lsp_server::Message;
+use lsp_server::Request;
+use lsp_server::Response;
+use lsp_types::CompletionItem;
+use lsp_types::CompletionParams;
+use lsp_types::CompletionResponse;
+use lsp_types::Position;
+
+use cmake_guru_syntax::syntax_node::SyntaxNode;
+use cmake_guru_syntax::syntax_node::SyntaxNodeOrToken;
+use cmake_guru_syntax::syntax_node::SyntaxToken;
+use cmake_guru_syntax::syntax_tree::CmakeArgument;
+use cmake_guru_syntax::syntax_tree::CmakeScript;
+
+impl Lsp {
+    pub(crate) fn on_completion_request(
+        &mut self,
+        request: Request,
+        connection: &Connection,
+    ) -> Result<()> {
+        let params = serde_json::from_value::<CompletionParams>(request.params)?;
+        let uri = &params.text_document_position.text_document.uri;
+        let path = &uri.path().to_string();
+        if let Some((cmake_script, line_index)) = self.documents.get(path) {
+            let position = params.text_document_position.position;
+            if let Some(completion_items) = on_completion(cmake_script, line_index, position) {
+                let result = CompletionResponse::Array(completion_items);
+                let response = Response::new_ok(request.id, serde_json::to_value(result)?);
+                connection.sender.send(Message::Response(response))?;
+            }
+        }
+        Ok(())
+    }
+}
+
+fn on_completion(
+    cmake_script: &CmakeScript,
+    line_index: &LineIndex,
+    position: Position,
+) -> Option<Vec<CompletionItem>> {
+    if let Some(offset) =
+        line_index.offset(LineCol { line: position.line, col: position.character })
+    {
+        let root = cmake_script.syntax();
+        return match root.covering_element(TextRange::new(offset, offset)) {
+            SyntaxNodeOrToken::Node(node) => on_node_complete_request(node),
+            SyntaxNodeOrToken::Token(token) => on_token_complete_request(token),
+        };
+    }
+    None
+}
+
+#[inline]
+fn on_node_complete_request(_node: SyntaxNode) -> Option<Vec<CompletionItem>> {
+    None
+}
+
+#[inline]
+#[allow(clippy::collapsible_if)]
+fn on_token_complete_request(token: SyntaxToken) -> Option<Vec<CompletionItem>> {
+    if let Some(parent) = token.parent() {
+        if let Some(argument) = CmakeArgument::cast(parent)
+            && token.text() == "$"
+            && argument.index() != 0
+        {
+            let completion_items = vec![
+                CompletionItem { label: "{".into(), ..Default::default() },
+                CompletionItem { label: "ENV".into(), ..Default::default() },
+                CompletionItem { label: "CACHE".into(), ..Default::default() },
+            ];
+            return Some(completion_items);
+        }
+    }
+    None
+}
+
+#[cfg(test)]
+mod tests {
+
+    use super::*;
+    use cmake_guru_syntax::parse_cmake_text;
+    use pretty_assertions::assert_eq;
+
+    #[test]
+    fn test_complete_argument_with_dolar_sign() {
+        let inputs = vec!["function(hello $)"];
+        for input in inputs {
+            let line_index = LineIndex::new(input);
+            let (cmake_script, diags) = parse_cmake_text(&input);
+            assert_eq!(diags.len(), 0);
+            let position = Position { line: 0, character: 16 };
+            let completion_items = on_completion(&cmake_script, &line_index, position);
+            assert!(completion_items.is_some());
+            let completions = completion_items.unwrap();
+            assert_eq!(completions.len(), 3);
+        }
+    }
+
+    #[test]
+    fn test_complete_first_argument_with_dolar_sign() {
+        let inputs = vec!["function($)"];
+        for input in inputs {
+            let line_index = LineIndex::new(input);
+            let (cmake_script, diags) = parse_cmake_text(&input);
+            assert_eq!(diags.len(), 0);
+            let position = Position { line: 0, character: 10 };
+            let completion_items = on_completion(&cmake_script, &line_index, position);
+            assert!(completion_items.is_none());
+        }
+    }
+}

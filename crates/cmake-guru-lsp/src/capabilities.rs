@@ -1,3 +1,4 @@
+use lsp_types::CompletionOptions;
 use lsp_types::FoldingRangeProviderCapability;
 use lsp_types::ServerCapabilities;
 use lsp_types::TextDocumentSyncCapability;
@@ -8,6 +9,15 @@ pub fn server_capabilities() -> ServerCapabilities {
         text_document_sync: Some(TextDocumentSyncCapability::Kind(TextDocumentSyncKind::FULL)),
         folding_range_provider: Some(FoldingRangeProviderCapability::Simple(true)),
         document_symbol_provider: Some(lsp_types::OneOf::Left(true)),
+        completion_provider: Some(CompletionOptions {
+            trigger_characters: Some(vec![
+                "$".into(), // ${}, ENV, Cache
+                "{".into(), // Variable reference in case if ${}
+                "(".into(), // Command arguments
+            ]),
+            resolve_provider: Some(true),
+            ..Default::default()
+        }),
         ..Default::default()
     }
 }

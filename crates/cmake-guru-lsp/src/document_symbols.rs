@@ -4,7 +4,7 @@ use anyhow::Result;
 use line_index::LineIndex;
 use lsp_server::Connection;
 use lsp_server::Message;
-use lsp_server::RequestId;
+use lsp_server::Request;
 use lsp_server::Response;
 use lsp_types::DocumentSymbol;
 use lsp_types::DocumentSymbolParams;
@@ -16,15 +16,15 @@ use cmake_guru_syntax::syntax_tree::CmakeScript;
 impl Lsp {
     pub(crate) fn on_document_symbols_request(
         &mut self,
-        request_id: RequestId,
+        request: Request,
         connection: &Connection,
-        params: &DocumentSymbolParams,
     ) -> Result<()> {
+        let params = serde_json::from_value::<DocumentSymbolParams>(request.params)?;
         let uri = &params.text_document.uri;
         let path = &uri.path().to_string();
         if let Some((cmake_script, line_index)) = self.documents.get(path) {
             let symbols = collect_document_symbols(cmake_script, line_index);
-            let response = Response::new_ok(request_id, symbols);
+            let response = Response::new_ok(request.id, symbols);
             connection.sender.send(Message::Response(response))?;
         }
         Ok(())

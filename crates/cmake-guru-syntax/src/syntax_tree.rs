@@ -90,6 +90,17 @@ impl CmakeArgument {
         self.name().map(|token| token.text().to_string())
     }
 
+    pub fn index(&self) -> usize {
+        let syntax_node = self.syntax();
+        syntax_node
+            .parent()
+            .unwrap()
+            .children()
+            .filter(|node| node.kind() == SyntaxKind::ARGUMENT)
+            .position(|node| node == *syntax_node)
+            .unwrap()
+    }
+
     pub fn is_paren_arg(&self) -> bool {
         self.0.children().count() != 0
     }

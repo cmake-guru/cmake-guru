@@ -1,33 +1,32 @@
 use crate::lsp::Lsp;
 
-use cmake_guru_syntax::syntax_tree::CmakeScript;
+use anyhow::Result;
 use line_index::LineCol;
 use line_index::LineIndex;
 use line_index::TextRange;
 use lsp_server::Connection;
 use lsp_server::Message;
-use lsp_server::RequestId;
+use lsp_server::Request;
 use lsp_server::Response;
 use lsp_types::FoldingRange;
 use lsp_types::FoldingRangeKind;
 use lsp_types::FoldingRangeParams;
 
 use cmake_guru_syntax::syntax_kind::SyntaxKind;
-
-use anyhow::Result;
+use cmake_guru_syntax::syntax_tree::CmakeScript;
 
 impl Lsp {
     pub(crate) fn on_folding_range_request(
         &mut self,
-        request_id: RequestId,
+        request: Request,
         connection: &Connection,
-        params: &FoldingRangeParams,
     ) -> Result<()> {
+        let params = serde_json::from_value::<FoldingRangeParams>(request.params)?;
         let uri = &params.text_document.uri;
         let path = &uri.path().to_string();
         if let Some((cmake_script, line_index)) = self.documents.get(path) {
             let folding_ranges = collect_folding_ranges(cmake_script, line_index);
-            let response = Response::new_ok(request_id, folding_ranges);
+            let response = Response::new_ok(request.id, folding_ranges);
             connection.sender.send(Message::Response(response))?;
         }
         Ok(())
