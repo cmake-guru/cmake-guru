@@ -27,8 +27,7 @@ impl Lsp {
     ) -> Result<()> {
         let params = serde_json::from_value::<CompletionParams>(request.params)?;
         let uri = &params.text_document_position.text_document.uri;
-        let path = &uri.path().to_string();
-        if let Some((cmake_script, line_index)) = self.documents.get(path) {
+        if let Some((cmake_script, line_index)) = self.documents.get(uri) {
             let position = params.text_document_position.position;
             if let Some(completion_items) = on_completion(cmake_script, line_index, position) {
                 let result = CompletionResponse::Array(completion_items);
@@ -45,9 +44,8 @@ fn on_completion(
     line_index: &LineIndex,
     position: Position,
 ) -> Option<Vec<CompletionItem>> {
-    if let Some(offset) =
-        line_index.offset(LineCol { line: position.line, col: position.character })
-    {
+    let line_col = LineCol { line: position.line, col: position.character };
+    if let Some(offset) = line_index.offset(line_col) {
         let root = cmake_script.syntax();
         return match root.covering_element(TextRange::new(offset, offset)) {
             SyntaxNodeOrToken::Node(node) => on_node_complete_request(node),

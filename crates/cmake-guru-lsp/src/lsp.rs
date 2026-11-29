@@ -4,6 +4,7 @@ use std::error::Error;
 use line_index::LineIndex;
 use lsp_server::Connection;
 use lsp_server::Message;
+use lsp_types::Uri;
 use lsp_types::notification::Exit;
 use lsp_types::notification::Notification;
 
@@ -16,7 +17,7 @@ pub fn start_lsp() -> anyhow::Result<()> {
 }
 
 pub(crate) struct Lsp {
-    pub(crate) documents: HashMap<String, (CmakeScript, LineIndex)>,
+    pub(crate) documents: HashMap<Uri, (CmakeScript, LineIndex)>,
 }
 
 impl Lsp {

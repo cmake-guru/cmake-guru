@@ -9,6 +9,7 @@ use lsp_types::DidCloseTextDocumentParams;
 use lsp_types::DidOpenTextDocumentParams;
 use lsp_types::Position;
 use lsp_types::PublishDiagnosticsParams;
+use lsp_types::Uri;
 use lsp_types::notification::Notification;
 use lsp_types::notification::PublishDiagnostics;
 
@@ -22,9 +23,8 @@ impl Lsp {
         params: &DidOpenTextDocumentParams,
     ) -> Result<()> {
         let uri = &params.text_document.uri;
-        let path = &uri.path().to_string();
         let full_text = &params.text_document.text;
-        let lsp_diagnostics = self.process_and_map_document(path, full_text);
+        let lsp_diagnostics = self.process_and_map_document(uri.clone(), full_text);
         let diagnostic_params = PublishDiagnosticsParams::new(uri.clone(), lsp_diagnostics, None);
         let notification = lsp_server::Notification::new(
             PublishDiagnostics::METHOD.to_string(),
@@ -44,10 +44,9 @@ impl Lsp {
         }
 
         let uri = &params.text_document.uri;
-        let path = &uri.path().to_string();
         let change = &params.content_changes[0];
         let full_text = &change.text;
-        let lsp_diagnostics = self.process_and_map_document(path, full_text);
+        let lsp_diagnostics = self.process_and_map_document(uri.clone(), full_text);
         let diagnostic_params = PublishDiagnosticsParams::new(uri.clone(), lsp_diagnostics, None);
         let notification = lsp_server::Notification::new(
             PublishDiagnostics::METHOD.to_string(),
@@ -61,15 +60,11 @@ impl Lsp {
         &mut self,
         params: &DidCloseTextDocumentParams,
     ) -> Result<()> {
-        self.documents.remove(&params.text_document.uri.to_string());
+        self.documents.remove(&params.text_document.uri);
         Ok(())
     }
 
-    fn process_and_map_document(
-        &mut self,
-        path: &String,
-        content: &str,
-    ) -> Vec<lsp_types::Diagnostic> {
+    fn process_and_map_document(&mut self, path: Uri, content: &str) -> Vec<lsp_types::Diagnostic> {
         let line_index = LineIndex::new(content);
         let (cmake_script, mut diags) = parse_cmake_text(content);
         let sema_diags = sema::sema(&cmake_script);
@@ -91,7 +86,7 @@ impl Lsp {
             lsp_diagnostics.push(lsp_diag);
         }
 
-        self.documents.insert(path.to_owned(), (cmake_script, line_index));
+        self.documents.insert(path, (cmake_script, line_index));
         lsp_diagnostics
     }
 }

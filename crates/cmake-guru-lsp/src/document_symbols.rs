@@ -21,8 +21,7 @@ impl Lsp {
     ) -> Result<()> {
         let params = serde_json::from_value::<DocumentSymbolParams>(request.params)?;
         let uri = &params.text_document.uri;
-        let path = &uri.path().to_string();
-        if let Some((cmake_script, line_index)) = self.documents.get(path) {
+        if let Some((cmake_script, line_index)) = self.documents.get(uri) {
             let symbols = collect_document_symbols(cmake_script, line_index);
             let response = Response::new_ok(request.id, symbols);
             connection.sender.send(Message::Response(response))?;

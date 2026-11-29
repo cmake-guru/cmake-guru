@@ -23,8 +23,7 @@ impl Lsp {
     ) -> Result<()> {
         let params = serde_json::from_value::<FoldingRangeParams>(request.params)?;
         let uri = &params.text_document.uri;
-        let path = &uri.path().to_string();
-        if let Some((cmake_script, line_index)) = self.documents.get(path) {
+        if let Some((cmake_script, line_index)) = self.documents.get(uri) {
             let folding_ranges = collect_folding_ranges(cmake_script, line_index);
             let response = Response::new_ok(request.id, folding_ranges);
             connection.sender.send(Message::Response(response))?;
