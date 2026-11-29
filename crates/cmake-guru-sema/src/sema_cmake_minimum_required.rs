@@ -7,10 +7,12 @@ const COMMAND_NAME: &str = "cmake_minimum_required";
 
 impl<'a> Sema<'a> {
     pub(crate) fn check_cmake_minimum_required_command(
-        &self,
+        &mut self,
         command: &CmakeCommand,
         diagnostics: &mut Vec<Diagnostic>,
     ) {
+        self.is_cmake_minimum_required_called = true;
+
         let argc = command.args_count();
         if self.check_user_defnined_command(command, COMMAND_NAME, argc, diagnostics) {
             return;

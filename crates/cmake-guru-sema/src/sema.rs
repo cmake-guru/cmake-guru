@@ -12,11 +12,12 @@ pub fn sema(script: &CmakeScript) -> Vec<Diagnostic> {
 pub(crate) struct Sema<'a> {
     pub(crate) script: &'a CmakeScript,
     pub(crate) scope_context: ScopeContext,
+    pub(crate) is_cmake_minimum_required_called: bool,
 }
 
 impl<'a> Sema<'a> {
     fn new(script: &'a CmakeScript) -> Sema<'a> {
-        Sema { script, scope_context: ScopeContext::new() }
+        Sema { script, scope_context: ScopeContext::new(), is_cmake_minimum_required_called: false }
     }
 
     fn check_script(&mut self) -> Vec<Diagnostic> {

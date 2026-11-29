@@ -19,6 +19,12 @@ impl<'a> Sema<'a> {
         if argc == 0 {
             diagnostics.push(Diagnostic::simple("missing project name", command.text_range()));
         }
+
+        if !self.is_cmake_minimum_required_called {
+            let message =
+                "cmake_minimum_required() should be called prior to this top-level project()";
+            diagnostics.push(Diagnostic::simple(message, command.text_range()));
+        }
     }
 }
 
@@ -32,7 +38,10 @@ mod tests {
 
     #[test]
     fn test_invalid_project_command_with_no_args() {
-        let input = "project()";
+        let input = "
+            cmake_minimum_required(VERSION 3.10.0)
+            project()
+        ";
         let (cmake_script, diags) = parse_cmake_text(&input);
         assert_eq!(diags.len(), 0);
         let sema_diags = sema::sema(&cmake_script);
@@ -55,6 +64,28 @@ mod tests {
             let sema_diags = sema::sema(&cmake_script);
             assert_eq!(sema_diags.len(), 1);
             let message = "Function `project` expects `4` argument, called with `2`";
+            assert_str_eq!(sema_diags[0].message(), message);
+        }
+    }
+
+    #[test]
+    fn test_calling_project_before_cmake_minimum_required() {
+        let inputs = vec![
+            "
+            project(project VERSION 0.1.0)
+            ",
+            "
+            project(project VERSION 0.1.0)
+            cmake_minimum_required(VERSION 3.10.0)
+            ",
+        ];
+        for input in inputs {
+            let (cmake_script, diags) = parse_cmake_text(&input);
+            assert_eq!(diags.len(), 0);
+            let sema_diags = sema::sema(&cmake_script);
+            assert_eq!(sema_diags.len(), 1);
+            let message =
+                "cmake_minimum_required() should be called prior to this top-level project()";
             assert_str_eq!(sema_diags[0].message(), message);
         }
     }
