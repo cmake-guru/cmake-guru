@@ -65,14 +65,22 @@ fn on_node_complete_request(_node: SyntaxNode) -> Option<Vec<CompletionItem>> {
 #[allow(clippy::collapsible_if)]
 fn on_token_complete_request(token: SyntaxToken) -> Option<Vec<CompletionItem>> {
     if let Some(parent) = token.parent() {
-        if let Some(argument) = CmakeArgument::cast(parent)
-            && token.text() == "$"
-            && argument.index() != 0
-        {
-            return Some(dolor_sign_argument_completions());
+        if let Some(argument) = CmakeArgument::cast(parent) {
+            return command_argument_completion(&argument);
         }
     }
     None
+}
+
+#[inline]
+fn command_argument_completion(argument: &CmakeArgument) -> Option<Vec<CompletionItem>> {
+    // This is the position of function/macro name and parameters names which we can't provide completions for
+    if let Some(command) = argument.command()
+        && command.is_function_or_macro()
+    {
+        return None;
+    }
+    Some(dolor_sign_argument_completions())
 }
 
 #[inline]
@@ -108,12 +116,18 @@ mod tests {
 
     #[test]
     fn test_complete_argument_with_dolar_sign() {
-        let inputs = vec!["function(hello $)"];
+        let inputs = vec![
+            "command($)",
+            "command(first $)",
+            "command(first second $)",
+            "command(first second $ forth)",
+        ];
         for input in inputs {
             let line_index = LineIndex::new(input);
             let (cmake_script, diags) = parse_cmake_text(&input);
             assert_eq!(diags.len(), 0);
-            let position = Position { line: 0, character: 16 };
+            let dolar_sign_pos = input.find('$').unwrap() as u32 + 1;
+            let position = Position { line: 0, character: dolar_sign_pos };
             let completion_items = on_completion(&cmake_script, &line_index, position);
             assert!(completion_items.is_some());
             let completions = completion_items.unwrap();
@@ -123,12 +137,13 @@ mod tests {
 
     #[test]
     fn test_complete_first_argument_with_dolar_sign() {
-        let inputs = vec!["function($)"];
+        let inputs = vec!["function($)", "macro($)", "function(foo $)"];
         for input in inputs {
             let line_index = LineIndex::new(input);
             let (cmake_script, diags) = parse_cmake_text(&input);
             assert_eq!(diags.len(), 0);
-            let position = Position { line: 0, character: 10 };
+            let dolar_sign_pos = input.find('$').unwrap() as u32 + 1;
+            let position = Position { line: 0, character: dolar_sign_pos };
             let completion_items = on_completion(&cmake_script, &line_index, position);
             assert!(completion_items.is_none());
         }

@@ -76,6 +76,18 @@ impl CmakeCommand {
     pub fn args_count(&self) -> usize {
         self.0.children().filter(|child| child.kind() == SyntaxKind::ARGUMENT).count()
     }
+
+    pub fn is_function(&self) -> bool {
+        self.name().to_string().eq_ignore_ascii_case("function")
+    }
+
+    pub fn is_macro(&self) -> bool {
+        self.name().to_string().eq_ignore_ascii_case("macro")
+    }
+
+    pub fn is_function_or_macro(&self) -> bool {
+        self.is_function() || self.is_macro()
+    }
 }
 
 impl CmakeArgument {
@@ -90,6 +102,13 @@ impl CmakeArgument {
         self.name().map(|token| token.text().to_string())
     }
 
+    pub fn command(&self) -> Option<CmakeCommand> {
+        let parent_node =
+            self.syntax().ancestors().find(|node| node.kind() == SyntaxKind::COMMAND)?;
+        CmakeCommand::cast(parent_node)
+    }
+
+    #[allow(unused)]
     pub fn index(&self) -> usize {
         let syntax_node = self.syntax();
         syntax_node
