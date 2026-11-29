@@ -11,6 +11,7 @@ use lsp_server::Response;
 use lsp_types::CompletionItem;
 use lsp_types::CompletionParams;
 use lsp_types::CompletionResponse;
+use lsp_types::InsertTextFormat;
 use lsp_types::Position;
 
 use cmake_guru_syntax::syntax_node::SyntaxNode;
@@ -68,15 +69,34 @@ fn on_token_complete_request(token: SyntaxToken) -> Option<Vec<CompletionItem>> 
             && token.text() == "$"
             && argument.index() != 0
         {
-            let completion_items = vec![
-                CompletionItem { label: "{".into(), ..Default::default() },
-                CompletionItem { label: "ENV".into(), ..Default::default() },
-                CompletionItem { label: "CACHE".into(), ..Default::default() },
-            ];
-            return Some(completion_items);
+            return Some(dolor_sign_argument_completions());
         }
     }
     None
+}
+
+#[inline]
+fn dolor_sign_argument_completions() -> Vec<CompletionItem> {
+    vec![
+        CompletionItem {
+            label: "${}".into(),
+            insert_text: Some("{$0}".into()),
+            insert_text_format: Some(InsertTextFormat::SNIPPET),
+            ..Default::default()
+        },
+        CompletionItem {
+            label: "$ENV".into(),
+            insert_text: Some("ENV{$0}".into()),
+            insert_text_format: Some(InsertTextFormat::SNIPPET),
+            ..Default::default()
+        },
+        CompletionItem {
+            label: "$CACHE".into(),
+            insert_text: Some("CACHE{$0}".into()),
+            insert_text_format: Some(InsertTextFormat::SNIPPET),
+            ..Default::default()
+        },
+    ]
 }
 
 #[cfg(test)]
