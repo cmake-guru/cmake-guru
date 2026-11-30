@@ -57,6 +57,15 @@ fn handle_set_mode(
     if argc != 3 {
         let message = "SET must be given exactly 2 additional arguments.";
         diagnostics.push(Diagnostic::simple(message, mode.text_range()));
+        return;
+    }
+
+    if let Some(policy_id) = command.args().nth(1) {
+        let id = policy_id.text();
+        if !id.starts_with("CMP") {
+            let message = "Policy must start with `CMP`";
+            diagnostics.push(Diagnostic::simple(message, policy_id.text_range()));
+        }
     }
 
     if let Some(policy_status) = command.args().nth(2) {
@@ -112,6 +121,19 @@ mod tests {
             let sema_diags = sema::sema(&cmake_script);
             assert_eq!(sema_diags.len(), 1);
             let message = "SET must be given exactly 2 additional arguments.";
+            assert_str_eq!(sema_diags[0].message(), message);
+        }
+    }
+
+    #[test]
+    fn test_invalid_cmake_policy_invalid_set_policy_id() {
+        let inputs = vec!["cmake_policy(SET 0182 NEW)", "cmake_policy(SET 0182 OLD)"];
+        for input in inputs {
+            let (cmake_script, diags) = parse_cmake_text(&input);
+            assert_eq!(diags.len(), 0);
+            let sema_diags = sema::sema(&cmake_script);
+            assert_eq!(sema_diags.len(), 1);
+            let message = "Policy must start with `CMP`";
             assert_str_eq!(sema_diags[0].message(), message);
         }
     }
