@@ -1,6 +1,7 @@
 use crate::sema::Sema;
 
 use cmake_guru_syntax::diagnostic::Diagnostic;
+use cmake_guru_syntax::syntax_tree::CmakeArgument;
 use cmake_guru_syntax::syntax_tree::CmakeCommand;
 
 const COMMAND_NAME: &str = "cmake_policy";
@@ -26,16 +27,43 @@ impl<'a> Sema<'a> {
             if !is_valid_cmake_policy_mode(&argument.text()) {
                 let message = format!("unexpected first argument `{}`", argument.text());
                 diagnostics.push(Diagnostic::simple(&message, argument.text_range()));
+                return;
             }
 
-            if argc > 1 && matches!(argument.text().as_str(), "PUSH" | "POP") {
+            let argument_text = argument.text();
+            if argc > 1 && matches!(argument_text.as_str(), "PUSH" | "POP") {
                 let message = format!(
                     "cmake_poilicy({}) expect no addtional arguments other than the {}",
                     argument.text(),
                     argument.text()
                 );
                 diagnostics.push(Diagnostic::simple(&message, argument.text_range()));
+                return;
             }
+
+            if argument_text.as_str() == "SET" {
+                handle_set_mode(command, &argument, argc, diagnostics)
+            }
+        }
+    }
+}
+
+fn handle_set_mode(
+    command: &CmakeCommand,
+    mode: &CmakeArgument,
+    argc: usize,
+    diagnostics: &mut Vec<Diagnostic>,
+) {
+    if argc != 3 {
+        let message = "SET must be given exactly 2 additional arguments.";
+        diagnostics.push(Diagnostic::simple(message, mode.text_range()));
+    }
+
+    if let Some(policy_status) = command.args().nth(2) {
+        let status = policy_status.text();
+        if !matches!(status.as_str(), "OLD" | "NEW") {
+            let message = format!("SET given unrecognized policy status `{}`", status);
+            diagnostics.push(Diagnostic::simple(message, policy_status.text_range()));
         }
     }
 }
@@ -72,6 +100,32 @@ mod tests {
             let sema_diags = sema::sema(&cmake_script);
             assert_eq!(sema_diags.len(), 1);
             assert!(sema_diags[0].message().contains("unexpected first argument"));
+        }
+    }
+
+    #[test]
+    fn test_invalid_cmake_policy_invalid_set_argc() {
+        let inputs = vec!["cmake_policy(SET)", "cmake_policy(SET OLD)"];
+        for input in inputs {
+            let (cmake_script, diags) = parse_cmake_text(&input);
+            assert_eq!(diags.len(), 0);
+            let sema_diags = sema::sema(&cmake_script);
+            assert_eq!(sema_diags.len(), 1);
+            let message = "SET must be given exactly 2 additional arguments.";
+            assert_str_eq!(sema_diags[0].message(), message);
+        }
+    }
+
+    #[test]
+    fn test_invalid_cmake_policy_invalid_set_status() {
+        let inputs = vec!["cmake_policy(SET CMP0182 ON)", "cmake_policy(SET CMP0182 OFF)"];
+        for input in inputs {
+            let (cmake_script, diags) = parse_cmake_text(&input);
+            assert_eq!(diags.len(), 0);
+            let sema_diags = sema::sema(&cmake_script);
+            assert_eq!(sema_diags.len(), 1);
+            let message = "SET given unrecognized policy status";
+            assert!(sema_diags[0].message().contains(message));
         }
     }
 
