@@ -80,7 +80,12 @@ fn command_argument_completion(argument: &CmakeArgument) -> Option<Vec<Completio
     {
         return None;
     }
-    Some(dolor_sign_argument_completions())
+
+    if argument.text().ends_with("$") {
+        return Some(dolor_sign_argument_completions());
+    }
+
+    None
 }
 
 #[inline]
@@ -117,17 +122,19 @@ mod tests {
     #[test]
     fn test_complete_argument_with_dolar_sign() {
         let inputs = vec![
-            "command($)",
-            "command(first $)",
-            "command(first second $)",
-            "command(first second $ forth)",
+            "command($?)",
+            "command(first $?)",
+            "command(first second $?)",
+            "command(first second $? forth)",
+            "command(first second ${DEST_DIR}/$?)",
         ];
         for input in inputs {
-            let line_index = LineIndex::new(input);
-            let (cmake_script, diags) = parse_cmake_text(&input);
+            let (new_input, mark_pos) = extract_cursor_offset(input).unwrap();
+            let position = Position { line: 0, character: mark_pos };
+
+            let line_index = LineIndex::new(&new_input);
+            let (cmake_script, diags) = parse_cmake_text(&new_input);
             assert_eq!(diags.len(), 0);
-            let dolar_sign_pos = input.find('$').unwrap() as u32 + 1;
-            let position = Position { line: 0, character: dolar_sign_pos };
             let completion_items = on_completion(&cmake_script, &line_index, position);
             assert!(completion_items.is_some());
             let completions = completion_items.unwrap();
@@ -137,15 +144,25 @@ mod tests {
 
     #[test]
     fn test_complete_first_argument_with_dolar_sign() {
-        let inputs = vec!["function($)", "macro($)", "function(foo $)"];
+        let inputs = vec!["function($?)", "macro($?)", "function(foo $?)"];
         for input in inputs {
-            let line_index = LineIndex::new(input);
-            let (cmake_script, diags) = parse_cmake_text(&input);
+            let (new_input, mark_pos) = extract_cursor_offset(input).unwrap();
+            let position = Position { line: 0, character: mark_pos };
+
+            let line_index = LineIndex::new(&new_input);
+            let (cmake_script, diags) = parse_cmake_text(&new_input);
             assert_eq!(diags.len(), 0);
-            let dolar_sign_pos = input.find('$').unwrap() as u32 + 1;
-            let position = Position { line: 0, character: dolar_sign_pos };
             let completion_items = on_completion(&cmake_script, &line_index, position);
             assert!(completion_items.is_none());
         }
+    }
+
+    fn extract_cursor_offset(text: &str) -> Option<(String, u32)> {
+        const CURSOR_MARKER: &str = "?";
+        let cursor_pos = text.rfind(CURSOR_MARKER)?;
+        let mut new_text = String::with_capacity(text.len() - CURSOR_MARKER.len());
+        new_text.push_str(&text[..cursor_pos]);
+        new_text.push_str(&text[cursor_pos + CURSOR_MARKER.len()..]);
+        Some((new_text, cursor_pos as u32))
     }
 }
