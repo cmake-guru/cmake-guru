@@ -4,6 +4,7 @@ use anyhow::Result;
 use line_index::LineCol;
 use line_index::LineIndex;
 use line_index::TextRange;
+use line_index::TextSize;
 use lsp_server::Connection;
 use lsp_server::Message;
 use lsp_server::Request;
@@ -46,34 +47,43 @@ fn on_completion(
     position: Position,
 ) -> Option<Vec<CompletionItem>> {
     let line_col = LineCol { line: position.line, col: position.character };
-    if let Some(offset) = line_index.offset(line_col) {
+    if let Some(cursor_offset) = line_index.offset(line_col) {
         let root = cmake_script.syntax();
-        return match root.covering_element(TextRange::new(offset, offset)) {
-            SyntaxNodeOrToken::Node(node) => on_node_complete_request(node),
-            SyntaxNodeOrToken::Token(token) => on_token_complete_request(token),
+        return match root.covering_element(TextRange::new(cursor_offset, cursor_offset)) {
+            SyntaxNodeOrToken::Node(node) => on_node_complete_request(node, cursor_offset),
+            SyntaxNodeOrToken::Token(token) => on_token_complete_request(token, cursor_offset),
         };
     }
     None
 }
 
 #[inline]
-fn on_node_complete_request(_node: SyntaxNode) -> Option<Vec<CompletionItem>> {
+fn on_node_complete_request(
+    _node: SyntaxNode,
+    _cursor_offset: TextSize,
+) -> Option<Vec<CompletionItem>> {
     None
 }
 
 #[inline]
 #[allow(clippy::collapsible_if)]
-fn on_token_complete_request(token: SyntaxToken) -> Option<Vec<CompletionItem>> {
+fn on_token_complete_request(
+    token: SyntaxToken,
+    cursor_offset: TextSize,
+) -> Option<Vec<CompletionItem>> {
     if let Some(parent) = token.parent() {
         if let Some(argument) = CmakeArgument::cast(parent) {
-            return command_argument_completion(&argument);
+            return command_argument_completion(&argument, cursor_offset);
         }
     }
     None
 }
 
 #[inline]
-fn command_argument_completion(argument: &CmakeArgument) -> Option<Vec<CompletionItem>> {
+fn command_argument_completion(
+    argument: &CmakeArgument,
+    cursor_offset: TextSize,
+) -> Option<Vec<CompletionItem>> {
     // This is the position of function/macro name and parameters names which we can't provide completions for
     if let Some(command) = argument.command()
         && command.is_function_or_macro()
@@ -81,7 +91,9 @@ fn command_argument_completion(argument: &CmakeArgument) -> Option<Vec<Completio
         return None;
     }
 
-    if argument.text().ends_with("$") {
+    let cursor_idx: usize = (cursor_offset - argument.text_range().start()).into();
+    let cursor_prefix = argument.text()[..cursor_idx].to_string();
+    if cursor_prefix.ends_with("$") {
         return Some(dolor_sign_argument_completions());
     }
 
@@ -127,6 +139,8 @@ mod tests {
             "command(first second $?)",
             "command(first second $? forth)",
             "command(first second ${DEST_DIR}/$?)",
+            "set(outdir \"${DEST_DIR}$?\")",
+            "set(outdir /path_1/$?/path_2)",
         ];
         for input in inputs {
             let (new_input, mark_pos) = extract_cursor_offset(input).unwrap();
