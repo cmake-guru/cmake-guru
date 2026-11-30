@@ -36,9 +36,7 @@ fn collect_document_symbols(
 ) -> Vec<DocumentSymbol> {
     let mut symbols = vec![];
     for command in cmake_module.commands() {
-        let command_name = command.name_str();
-        let is_function = command_name.eq_ignore_ascii_case("function");
-        if !is_function && !command_name.eq_ignore_ascii_case("macro") {
+        if !command.is_function_or_macro() {
             continue;
         }
 
@@ -51,7 +49,8 @@ fn collect_document_symbols(
                 Position::new(start_line_col.line, start_line_col.col),
                 Position::new(end_line_col.line, end_line_col.col),
             );
-            let details = if is_function { "User defined function" } else { "User defined macro" };
+            let details =
+                if command.is_function() { "User defined function" } else { "User defined macro" };
             let symbol = make_document_symbol(func_or_macro_name, Some(details.to_string()), loc);
             symbols.push(symbol);
         }
