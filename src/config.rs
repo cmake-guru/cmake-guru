@@ -19,7 +19,7 @@ impl CmakeGuruConfig {
     }
 }
 
-pub(crate) fn write_cmake_guru_default_config() -> anyhow::Result<()> {
+pub(crate) fn dump_cmake_guru_default_config() -> anyhow::Result<()> {
     const CONFIG_FILE_NAME: &str = "cmake-guru.toml";
     let _ = File::create(CONFIG_FILE_NAME)?;
     let default_config = CmakeGuruConfig::default();

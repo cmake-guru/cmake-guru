@@ -35,11 +35,15 @@ editor or CLI,
 
 ### Check syntax and semantic analysis
 
-`cmake-guru --check <file>`
+`cmake-guru check <file>`
 
 ### Lint file
 
-`cmake-guru --lint <file>`
+`cmake-guru lint <file>`
+
+### Generate the default config `cmake-guru.toml` file
+
+`cmake-guru dump-default-config <file>`
 
 ## Use it as language server in your editor.
 

@@ -20,7 +20,7 @@ xflags::xflags! {
         }
 
         /// Print the Cmake-guru default config in `cmake-guru.toml`.
-        cmd write-default-config {}
+        cmd dump-default-config {}
 
         optional -h, --version
     }
@@ -54,7 +54,7 @@ pub enum CmakeGuruCmd {
     LspServer(LspServer),
     Check(Check),
     Lint(Lint),
-    WriteDefaultConfig(WriteDefaultConfig),
+    DumpDefaultConfig(DumpDefaultConfig),
 }
 
 #[derive(Debug)]
@@ -71,4 +71,4 @@ pub struct Lint {
 }
 
 #[derive(Debug)]
-pub struct WriteDefaultConfig;
+pub struct DumpDefaultConfig;
