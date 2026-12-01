@@ -41,8 +41,11 @@ impl<'a> Linter<'a> {
                 self.check_empty_blocks(&current_command, next_command, &mut diagnostics);
             }
 
-            if name_lowercase.as_str() == "set" {
-                self.check_set_command(&current_command, &mut diagnostics)
+            match name_lowercase.as_str() {
+                "set" => self.check_set_command(&current_command, &mut diagnostics),
+                "endfunction" | "endmacro" | "endforeach" | "endif" | "endwhile" => self
+                    .check_optional_condition_in_control_flow(&current_command, &mut diagnostics),
+                _ => {}
             }
 
             self.check_non_target_directives(&current_command, &name_lowercase, &mut diagnostics);

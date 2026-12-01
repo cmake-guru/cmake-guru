@@ -5,6 +5,7 @@ pub struct LintConfig {
     lint_non_target_directive: bool,
     lint_set: bool,
     lint_multi_commands_on_same_line: bool,
+    lint_control_flow_optional_argument: bool,
 }
 
 impl LintConfig {
@@ -15,6 +16,7 @@ impl LintConfig {
             lint_non_target_directive: true,
             lint_set: true,
             lint_multi_commands_on_same_line: true,
+            lint_control_flow_optional_argument: true,
         }
     }
 
@@ -38,6 +40,10 @@ impl LintConfig {
         self.lint_multi_commands_on_same_line
     }
 
+    pub fn lint_control_flow_optional_argument(&self) -> bool {
+        self.lint_control_flow_optional_argument
+    }
+
     pub fn enable_lint_empty_blocks(&mut self, enable: bool) {
         self.lint_empty_blocks = enable;
     }
@@ -56,5 +62,9 @@ impl LintConfig {
 
     pub fn enable_lint_multi_commands_on_same_line(&mut self, enable: bool) {
         self.lint_multi_commands_on_same_line = enable;
+    }
+
+    pub fn enable_lint_control_flow_optional_argument(&mut self, enable: bool) {
+        self.lint_control_flow_optional_argument = enable;
     }
 }
