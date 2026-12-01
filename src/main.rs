@@ -42,7 +42,7 @@ fn main() -> std::result::Result<(), Box<dyn Error + Sync + Send>> {
             let content = fs::read_to_string(file_path)?;
             let line_index = LineIndex::new(&content);
             let (cmake_script, mut diags) = parse_cmake_text(&content);
-            let config = LintConfig::new();
+            let config = LintConfig::default();
             let lint_diags = linter::lint(&config, &cmake_script, &line_index);
             diags.extend(lint_diags);
 

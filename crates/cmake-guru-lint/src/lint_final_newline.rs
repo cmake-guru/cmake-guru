@@ -5,7 +5,7 @@ use crate::linter::Linter;
 
 impl<'a> Linter<'a> {
     pub fn check_final_newline(&self, diagnostics: &mut Vec<Diagnostic>) {
-        if !self.config.lint_final_newline() {
+        if !self.config.check_missing_final_newline() {
             return;
         }
 
@@ -32,8 +32,8 @@ mod tests {
     #[test]
     fn test_lint_missing_final_newline() {
         let inputs = vec!["command()", "command() ", "command()\n "];
-        let mut config = LintConfig::default();
-        config.enable_lint_final_newline(true);
+        let mut config = LintConfig::new_disabled();
+        config.enable_missing_final_newline_check(true);
 
         for input in inputs {
             let line_index = LineIndex::new(input);

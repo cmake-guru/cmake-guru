@@ -51,6 +51,7 @@ dependencies = [
  "cmake-guru-syntax",
  "line-index",
  "pretty_assertions",
+ "serde",
 ]
 
 [[package]]

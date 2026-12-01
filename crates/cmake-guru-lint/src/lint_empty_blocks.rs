@@ -11,7 +11,7 @@ impl<'a> Linter<'a> {
         next: &CmakeCommand,
         diagnostics: &mut Vec<Diagnostic>,
     ) {
-        if !self.config.lint_empty_blocks() {
+        if !self.config.check_empty_blocks() {
             return;
         }
 
@@ -55,8 +55,8 @@ mod tests {
         ];
         let kinds = vec!["FUNCTION", "MACRO", "MACRO", "BLOCK", "WHILE", "IF"];
 
-        let mut config = LintConfig::default();
-        config.enable_lint_empty_blocks(true);
+        let mut config = LintConfig::new_disabled();
+        config.enable_empty_blocks_check(true);
 
         for (index, input) in inputs.iter().enumerate() {
             let line_index = LineIndex::new(*input);

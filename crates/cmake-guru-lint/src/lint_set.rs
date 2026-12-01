@@ -10,7 +10,7 @@ impl<'a> Linter<'a> {
         command: &CmakeCommand,
         diagnostics: &mut Vec<Diagnostic>,
     ) {
-        if !self.config.lint_set() {
+        if !self.config.check_use_set_to_unset_variable() {
             return;
         }
 
@@ -36,8 +36,8 @@ mod tests {
     fn test_lint_set_with_one_variable() {
         let inputs = vec!["set(a)", "set(${A})"];
 
-        let mut config = LintConfig::default();
-        config.enable_lint_set(true);
+        let mut config = LintConfig::new_disabled();
+        config.enable_use_set_to_unset_variable_check(true);
 
         for input in inputs {
             let line_index = LineIndex::new(input);

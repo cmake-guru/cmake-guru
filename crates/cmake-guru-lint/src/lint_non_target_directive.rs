@@ -11,7 +11,7 @@ impl<'a> Linter<'a> {
         name_lowercase: &str,
         diagnostics: &mut Vec<Diagnostic>,
     ) {
-        if !self.config.lint_non_target_directive() {
+        if !self.config.check_use_non_target_directive() {
             return;
         }
 
@@ -71,8 +71,8 @@ mod tests {
             "link_libraries()",
         ];
 
-        let mut config = LintConfig::default();
-        config.enable_lint_non_target_directive(true);
+        let mut config = LintConfig::new_disabled();
+        config.enable_use_non_target_directive_check(true);
 
         for input in inputs {
             let line_index = LineIndex::new(input);

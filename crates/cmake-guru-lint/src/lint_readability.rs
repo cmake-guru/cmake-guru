@@ -11,7 +11,7 @@ impl<'a> Linter<'a> {
         next: &CmakeCommand,
         diagnostics: &mut Vec<Diagnostic>,
     ) {
-        if !self.config.lint_multi_commands_on_same_line() {
+        if !self.config.check_multi_commands_on_same_line() {
             return;
         }
 
@@ -41,8 +41,8 @@ mod tests {
             "command_one() #[==[Comment]==] command_two()",
         ];
 
-        let mut config = LintConfig::default();
-        config.enable_lint_multi_commands_on_same_line(true);
+        let mut config = LintConfig::new_disabled();
+        config.enable_multi_commands_on_same_line_check(true);
 
         for input in inputs {
             let line_index = LineIndex::new(input);

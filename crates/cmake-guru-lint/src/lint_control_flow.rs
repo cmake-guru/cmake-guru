@@ -9,7 +9,7 @@ impl<'a> Linter<'a> {
         command: &CmakeCommand,
         diagnostics: &mut Vec<Diagnostic>,
     ) {
-        if !self.config.lint_control_flow_optional_argument() {
+        if !self.config.check_use_optional_argument_in_control_flow() {
             return;
         }
 
@@ -41,8 +41,8 @@ mod tests {
             "endwhile(FALSE)",
         ];
 
-        let mut config = LintConfig::default();
-        config.enable_lint_control_flow_optional_argument(true);
+        let mut config = LintConfig::new_disabled();
+        config.enable_use_optional_argument_in_control_flow_check(true);
 
         for input in inputs {
             let line_index = LineIndex::new(input);

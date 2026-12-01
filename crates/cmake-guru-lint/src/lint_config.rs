@@ -1,70 +1,86 @@
-#[derive(Debug, Default)]
+use serde::Deserialize;
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct LintConfig {
-    lint_empty_blocks: bool,
-    lint_final_newline: bool,
-    lint_non_target_directive: bool,
-    lint_set: bool,
-    lint_multi_commands_on_same_line: bool,
-    lint_control_flow_optional_argument: bool,
+    empty_blocks: bool,
+    missing_final_newline: bool,
+    use_non_target_directive: bool,
+    use_set_to_unset_variable: bool,
+    multi_commands_on_same_line: bool,
+    use_optional_argument_in_control_flow: bool,
+}
+
+impl Default for LintConfig {
+    fn default() -> LintConfig {
+        LintConfig {
+            empty_blocks: true,
+            missing_final_newline: true,
+            use_non_target_directive: true,
+            use_set_to_unset_variable: true,
+            multi_commands_on_same_line: true,
+            use_optional_argument_in_control_flow: true,
+        }
+    }
 }
 
 impl LintConfig {
-    pub fn new() -> LintConfig {
+    pub fn new_disabled() -> LintConfig {
         LintConfig {
-            lint_empty_blocks: true,
-            lint_final_newline: true,
-            lint_non_target_directive: true,
-            lint_set: true,
-            lint_multi_commands_on_same_line: true,
-            lint_control_flow_optional_argument: true,
+            empty_blocks: false,
+            missing_final_newline: false,
+            use_non_target_directive: false,
+            use_set_to_unset_variable: false,
+            multi_commands_on_same_line: false,
+            use_optional_argument_in_control_flow: false,
         }
     }
 
-    pub fn lint_empty_blocks(&self) -> bool {
-        self.lint_empty_blocks
+    pub fn check_empty_blocks(&self) -> bool {
+        self.empty_blocks
     }
 
-    pub fn lint_final_newline(&self) -> bool {
-        self.lint_final_newline
+    pub fn check_missing_final_newline(&self) -> bool {
+        self.missing_final_newline
     }
 
-    pub fn lint_non_target_directive(&self) -> bool {
-        self.lint_non_target_directive
+    pub fn check_use_non_target_directive(&self) -> bool {
+        self.use_non_target_directive
     }
 
-    pub fn lint_set(&self) -> bool {
-        self.lint_set
+    pub fn check_use_set_to_unset_variable(&self) -> bool {
+        self.use_set_to_unset_variable
     }
 
-    pub fn lint_multi_commands_on_same_line(&self) -> bool {
-        self.lint_multi_commands_on_same_line
+    pub fn check_multi_commands_on_same_line(&self) -> bool {
+        self.multi_commands_on_same_line
     }
 
-    pub fn lint_control_flow_optional_argument(&self) -> bool {
-        self.lint_control_flow_optional_argument
+    pub fn check_use_optional_argument_in_control_flow(&self) -> bool {
+        self.use_optional_argument_in_control_flow
     }
 
-    pub fn enable_lint_empty_blocks(&mut self, enable: bool) {
-        self.lint_empty_blocks = enable;
+    pub fn enable_empty_blocks_check(&mut self, enable: bool) {
+        self.empty_blocks = enable;
     }
 
-    pub fn enable_lint_final_newline(&mut self, enable: bool) {
-        self.lint_final_newline = enable;
+    pub fn enable_missing_final_newline_check(&mut self, enable: bool) {
+        self.missing_final_newline = enable;
     }
 
-    pub fn enable_lint_non_target_directive(&mut self, enable: bool) {
-        self.lint_non_target_directive = enable;
+    pub fn enable_use_non_target_directive_check(&mut self, enable: bool) {
+        self.use_non_target_directive = enable;
     }
 
-    pub fn enable_lint_set(&mut self, enable: bool) {
-        self.lint_set = enable;
+    pub fn enable_use_set_to_unset_variable_check(&mut self, enable: bool) {
+        self.use_set_to_unset_variable = enable;
     }
 
-    pub fn enable_lint_multi_commands_on_same_line(&mut self, enable: bool) {
-        self.lint_multi_commands_on_same_line = enable;
+    pub fn enable_multi_commands_on_same_line_check(&mut self, enable: bool) {
+        self.multi_commands_on_same_line = enable;
     }
 
-    pub fn enable_lint_control_flow_optional_argument(&mut self, enable: bool) {
-        self.lint_control_flow_optional_argument = enable;
+    pub fn enable_use_optional_argument_in_control_flow_check(&mut self, enable: bool) {
+        self.use_optional_argument_in_control_flow = enable;
     }
 }
