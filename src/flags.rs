@@ -4,17 +4,23 @@ xflags::xflags! {
     src "./src/flags.rs"
 
     cmd cmake-guru {
+        /// Start the language server protocol (LSP).
         default cmd lsp-server {
 
         }
 
+        /// Check semantic analysis of Cmake file.
         cmd check {
             required path: PathBuf
         }
 
+        /// Lint Cmake file.
         cmd lint {
             required path: PathBuf
         }
+
+        /// Print the Cmake-guru default config in `cmake-guru.toml`.
+        cmd write-default-config {}
 
         optional -h, --version
     }
@@ -48,6 +54,7 @@ pub enum CmakeGuruCmd {
     LspServer(LspServer),
     Check(Check),
     Lint(Lint),
+    WriteDefaultConfig(WriteDefaultConfig),
 }
 
 #[derive(Debug)]
@@ -62,3 +69,6 @@ pub struct Check {
 pub struct Lint {
     pub path: PathBuf,
 }
+
+#[derive(Debug)]
+pub struct WriteDefaultConfig;

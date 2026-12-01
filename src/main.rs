@@ -1,3 +1,4 @@
+mod config;
 mod flags;
 mod repoeter;
 
@@ -11,6 +12,8 @@ use cmake_guru_lint::linter;
 use cmake_guru_lsp::lsp;
 use cmake_guru_sema::sema;
 use cmake_guru_syntax::parse_cmake_text;
+
+use crate::config::write_cmake_guru_default_config;
 
 fn main() -> std::result::Result<(), Box<dyn Error + Sync + Send>> {
     let flags = flags::CmakeGuru::from_env_or_exit();
@@ -47,6 +50,9 @@ fn main() -> std::result::Result<(), Box<dyn Error + Sync + Send>> {
             diags.extend(lint_diags);
 
             repoeter::report_diagnostics(file_path, &content, &diags)?;
+        }
+        flags::CmakeGuruCmd::WriteDefaultConfig(_) => {
+            write_cmake_guru_default_config()?;
         }
     };
 

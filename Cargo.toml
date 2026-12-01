@@ -35,6 +35,8 @@ anyhow = "1.0.105"
 xflags = "0.3.2"
 ariadne = "0.6.0"
 
+toml = "1.2.3"
+
 pretty_assertions = "1.4.1"
 
 [dependencies]
@@ -47,3 +49,6 @@ anyhow.workspace = true
 line-index.workspace = true
 xflags.workspace = true
 ariadne.workspace = true
+
+serde.workspace = true
+toml.workspace = true
