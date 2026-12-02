@@ -2,7 +2,6 @@ use crate::lsp::Lsp;
 
 use anyhow::Result;
 use line_index::LineIndex;
-use lsp_server::Connection;
 use lsp_server::Message;
 use lsp_types::DidChangeTextDocumentParams;
 use lsp_types::DidCloseTextDocumentParams;
@@ -19,9 +18,10 @@ use cmake_guru_syntax::parse_cmake_text;
 impl Lsp {
     pub(crate) fn handle_document_did_open(
         &mut self,
-        connection: &Connection,
-        params: &DidOpenTextDocumentParams,
+        connection: &lsp_server::Connection,
+        notification: lsp_server::Notification,
     ) -> Result<()> {
+        let params = serde_json::from_value::<DidOpenTextDocumentParams>(notification.params)?;
         let uri = &params.text_document.uri;
         let full_text = &params.text_document.text;
         let lsp_diagnostics = self.process_and_map_document(uri.clone(), full_text);
@@ -36,9 +36,10 @@ impl Lsp {
 
     pub(crate) fn handle_document_did_change(
         &mut self,
-        connection: &Connection,
-        params: &DidChangeTextDocumentParams,
+        connection: &lsp_server::Connection,
+        notification: lsp_server::Notification,
     ) -> Result<()> {
+        let params = serde_json::from_value::<DidChangeTextDocumentParams>(notification.params)?;
         if params.content_changes.is_empty() {
             return Ok(());
         }
@@ -58,8 +59,9 @@ impl Lsp {
 
     pub(crate) fn handle_document_did_close(
         &mut self,
-        params: &DidCloseTextDocumentParams,
+        notification: lsp_server::Notification,
     ) -> Result<()> {
+        let params = serde_json::from_value::<DidCloseTextDocumentParams>(notification.params)?;
         self.documents.remove(&params.text_document.uri);
         Ok(())
     }
