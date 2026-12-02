@@ -5,23 +5,24 @@ xflags::xflags! {
 
     cmd cmake-guru {
         /// Start the language server protocol (LSP).
-        default cmd lsp-server {
-
-        }
+        default cmd lsp-server {}
 
         /// Check semantic analysis of Cmake file.
         cmd check {
+            /// Path of Cmake file to check it.
             required path: PathBuf
         }
 
         /// Lint Cmake file.
         cmd lint {
+            /// Path of Cmake file to lint it.
             required path: PathBuf
         }
 
         /// Print the Cmake-guru default config in `cmake-guru.toml`.
         cmd dump-default-config {}
 
+        /// Print Cmake Guru version
         optional -h, --version
     }
 }
