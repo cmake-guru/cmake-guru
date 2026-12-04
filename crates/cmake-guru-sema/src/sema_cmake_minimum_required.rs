@@ -20,7 +20,11 @@ impl<'a> Sema<'a> {
 
         if argc < 2 {
             let message = "`cmake_minimum_required` expects at least `2` argument";
-            diagnostics.push(Diagnostic::simple(message, command.text_range()));
+            let help_message = Some(
+                "Expected `cmake_minimum_required(VERSION <min>[...<policy_max>] [FATAL_ERROR])`"
+                    .to_string(),
+            );
+            diagnostics.push(Diagnostic::new(message, command.text_range(), help_message, None));
             return;
         }
 

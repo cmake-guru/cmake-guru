@@ -13,10 +13,10 @@ impl<'a> Linter<'a> {
             return;
         }
 
-        let argc = command.args_count();
-        if argc != 0 {
+        if command.first_arg().is_some() {
             let message = "The optional argument is supported for backward compatibility only.";
-            diagnostics.push(Diagnostic::simple(message, command.text_range()));
+            let help = Some(format!("Change it to `{}()`.", command.name_str()));
+            diagnostics.push(Diagnostic::new(message, command.text_range(), help, None));
         }
     }
 }
