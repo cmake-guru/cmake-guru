@@ -7,13 +7,13 @@ use std::fs;
 
 use line_index::LineIndex;
 
-use cmake_guru_lint::lint_config::LintConfig;
 use cmake_guru_lint::linter;
 use cmake_guru_lsp::lsp;
 use cmake_guru_sema::sema;
 use cmake_guru_syntax::parse_cmake_text;
 
 use crate::config::dump_cmake_guru_default_config;
+use crate::config::find_cmake_guru_config_file;
 
 fn main() -> std::result::Result<(), Box<dyn Error + Sync + Send>> {
     let flags = flags::CmakeGuru::from_env_or_exit();
@@ -45,8 +45,8 @@ fn main() -> std::result::Result<(), Box<dyn Error + Sync + Send>> {
             let content = fs::read_to_string(file_path)?;
             let line_index = LineIndex::new(&content);
             let (cmake_script, mut diags) = parse_cmake_text(&content);
-            let config = LintConfig::default();
-            let lint_diags = linter::lint(&config, &cmake_script, &line_index);
+            let config = find_cmake_guru_config_file(&file_path_buf.as_path())?;
+            let lint_diags = linter::lint(config.linter_config(), &cmake_script, &line_index);
             diags.extend(lint_diags);
 
             repoeter::report_diagnostics(file_path, &content, &diags)?;

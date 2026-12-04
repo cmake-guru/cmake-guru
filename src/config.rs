@@ -1,10 +1,13 @@
 use std::fs;
 use std::fs::File;
+use std::path::Path;
 
 use serde::Deserialize;
 use serde::Serialize;
 
 use cmake_guru_lint::lint_config::LintConfig;
+
+const CONFIG_FILE_NAME: &str = "cmake-guru.toml";
 
 #[derive(Serialize, Deserialize, Default)]
 #[serde(deny_unknown_fields)]
@@ -19,8 +22,22 @@ impl CmakeGuruConfig {
     }
 }
 
+pub(crate) fn find_cmake_guru_config_file(base_path: &&Path) -> anyhow::Result<CmakeGuruConfig> {
+    let mut directory: Option<&Path> =
+        if base_path.is_file() { base_path.parent() } else { Some(base_path) };
+    while let Some(dir) = directory {
+        let config_path = dir.join(CONFIG_FILE_NAME);
+        if config_path.exists() {
+            let content = fs::read_to_string(config_path)?;
+            let config: CmakeGuruConfig = toml::from_str(&content)?;
+            return Ok(config);
+        }
+        directory = dir.parent();
+    }
+    Ok(CmakeGuruConfig::default())
+}
+
 pub(crate) fn dump_cmake_guru_default_config() -> anyhow::Result<()> {
-    const CONFIG_FILE_NAME: &str = "cmake-guru.toml";
     let _ = File::create(CONFIG_FILE_NAME)?;
     let default_config = CmakeGuruConfig::default();
     let content = toml::to_string_pretty(&default_config)?;
