@@ -17,7 +17,9 @@ impl<'a> Sema<'a> {
         }
 
         if argc == 0 {
-            diagnostics.push(Diagnostic::simple("missing project name", command.text_range()));
+            let message = "project name is required as the first argument";
+            let help = Some("Expected `project(<PROJECT-NAME> ...)`".to_string());
+            diagnostics.push(Diagnostic::new(message, command.text_range(), help, None));
         }
 
         if !self.is_cmake_minimum_required_called {
@@ -46,7 +48,7 @@ mod tests {
         assert_eq!(diags.len(), 0);
         let sema_diags = sema::sema(&cmake_script);
         assert_eq!(sema_diags.len(), 1);
-        assert_str_eq!(sema_diags[0].message(), "missing project name");
+        assert_str_eq!(sema_diags[0].message(), "project name is required as the first argument");
     }
 
     #[test]

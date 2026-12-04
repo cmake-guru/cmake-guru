@@ -1,6 +1,5 @@
 use cmake_guru_syntax::diagnostic::Diagnostic;
 use cmake_guru_syntax::syntax_tree::CmakeCommand;
-use cmake_guru_syntax::text_range::TextRange;
 
 use crate::linter::Linter;
 
@@ -18,7 +17,7 @@ impl<'a> Linter<'a> {
         let start_line_col = self.line_index.line_col(command.text_range().start());
         let end_line_col = self.line_index.line_col(next.text_range().end());
         if start_line_col.line == end_line_col.line {
-            let loc = TextRange::new(command.text_range().start(), next.text_range().end());
+            let loc = command.text_range().cover(next.text_range());
             let message = "Multiple commands on a single line";
             diagnostics.push(Diagnostic::simple(message, loc));
         }
