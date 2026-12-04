@@ -1,6 +1,5 @@
 use cmake_guru_syntax::diagnostic::Diagnostic;
 use cmake_guru_syntax::syntax_tree::CmakeCommand;
-use cmake_guru_syntax::text_range::TextRange;
 
 use crate::linter::Linter;
 
@@ -28,8 +27,10 @@ impl<'a> Linter<'a> {
         };
 
         if let Some(error_message) = message {
-            let loc = TextRange::new(command.text_range().start(), next.text_range().end());
-            diagnostics.push(Diagnostic::simple(error_message, loc));
+            let loc = command.text_range().cover(next.text_range());
+            let mut diag = Diagnostic::simple(error_message, loc);
+            diag.set_help(format!("`{}` block can be removed", current_name));
+            diagnostics.push(diag);
         }
     }
 }
