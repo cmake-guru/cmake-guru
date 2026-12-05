@@ -43,6 +43,7 @@ impl<'a> Linter<'a> {
 
             match name_lowercase.as_str() {
                 "set" => self.check_set_command(&current_command, &mut diagnostics),
+                "foreach" => self.check_foreach_command(&current_command, &mut diagnostics),
                 "endfunction" | "endmacro" | "endforeach" | "endif" | "endwhile" => self
                     .check_optional_condition_in_control_flow(&current_command, &mut diagnostics),
                 _ => {}

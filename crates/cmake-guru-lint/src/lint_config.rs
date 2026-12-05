@@ -10,6 +10,7 @@ pub struct LintConfig {
     use_set_to_unset_variable: bool,
     multi_commands_on_same_line: bool,
     use_optional_argument_in_control_flow: bool,
+    use_range_identifier_in_foreach: bool,
 }
 
 impl Default for LintConfig {
@@ -21,6 +22,7 @@ impl Default for LintConfig {
             use_set_to_unset_variable: true,
             multi_commands_on_same_line: true,
             use_optional_argument_in_control_flow: true,
+            use_range_identifier_in_foreach: true,
         }
     }
 }
@@ -34,6 +36,7 @@ impl LintConfig {
             use_set_to_unset_variable: false,
             multi_commands_on_same_line: false,
             use_optional_argument_in_control_flow: false,
+            use_range_identifier_in_foreach: false,
         }
     }
 
@@ -61,6 +64,10 @@ impl LintConfig {
         self.use_optional_argument_in_control_flow
     }
 
+    pub fn use_range_identifier_in_foreach(&self) -> bool {
+        self.use_range_identifier_in_foreach
+    }
+
     pub fn enable_empty_blocks_check(&mut self, enable: bool) {
         self.empty_blocks = enable;
     }
@@ -83,5 +90,9 @@ impl LintConfig {
 
     pub fn enable_use_optional_argument_in_control_flow_check(&mut self, enable: bool) {
         self.use_optional_argument_in_control_flow = enable;
+    }
+
+    pub fn enable_use_range_identifier_in_foreach(&mut self, enable: bool) {
+        self.use_range_identifier_in_foreach = enable;
     }
 }
