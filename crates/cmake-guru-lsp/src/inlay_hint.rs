@@ -37,9 +37,12 @@ impl Lsp {
 fn collect_inlay_hints(cmake_script: &CmakeScript, line_index: &LineIndex) -> Vec<InlayHint> {
     let mut hints: Vec<InlayHint> = vec![];
     for command in cmake_script.commands() {
-        if command.is_function_or_macro() {
-            callable_inlay_hint(&command, line_index, &mut hints);
-            continue;
+        let command_name_lowercase = &command.name_str().to_lowercase();
+        let command_name = command_name_lowercase.as_str();
+        match command_name {
+            "function" | "macro" => callable_inlay_hint(&command, line_index, &mut hints),
+            "foreach" => foreach_inlay_hint(&command, line_index, &mut hints),
+            _ => {}
         }
     }
     hints
@@ -80,6 +83,25 @@ fn callable_inlay_hint(command: &CmakeCommand, line_index: &LineIndex, hints: &m
     }
 }
 
+#[inline]
+fn foreach_inlay_hint(command: &CmakeCommand, line_index: &LineIndex, hints: &mut Vec<InlayHint>) {
+    // Inlay hint for foreach variable name
+    if let Some(name) = command.first_arg() {
+        let line_col = line_index.line_col(name.text_range().start());
+        let hint = InlayHint {
+            position: Position { line: line_col.line, character: line_col.col },
+            label: "loop_var:".to_string().into(),
+            kind: Some(InlayHintKind::PARAMETER),
+            padding_left: None,
+            padding_right: Some(true),
+            tooltip: Some("Loop variable".to_string().into()),
+            text_edits: None,
+            data: None,
+        };
+        hints.push(hint);
+    }
+}
+
 #[cfg(test)]
 mod tests {
 
@@ -109,6 +131,19 @@ mod tests {
             assert_eq!(diags.len(), 0);
             let hints = collect_inlay_hints(&cmake_script, &line_index);
             assert_eq!(hints.len(), 2);
+            assert_eq!(hints[0].kind, Some(InlayHintKind::PARAMETER))
+        }
+    }
+
+    #[test]
+    fn test_inlay_hint_for_foreech_loop_var() {
+        let inputs = vec!["foreach(i IN ITEMS list)"];
+        for input in inputs {
+            let line_index = LineIndex::new(&input);
+            let (cmake_script, diags) = parse_cmake_text(&input);
+            assert_eq!(diags.len(), 0);
+            let hints = collect_inlay_hints(&cmake_script, &line_index);
+            assert_eq!(hints.len(), 1);
             assert_eq!(hints[0].kind, Some(InlayHintKind::PARAMETER))
         }
     }
