@@ -4,6 +4,7 @@ use lsp_server::Connection;
 use lsp_types::request::Completion;
 use lsp_types::request::DocumentSymbolRequest;
 use lsp_types::request::FoldingRangeRequest;
+use lsp_types::request::InlayHintRequest;
 use lsp_types::request::Request;
 
 use anyhow::Result;
@@ -18,6 +19,7 @@ impl Lsp {
             Completion::METHOD => self.on_completion_request(request, connection),
             FoldingRangeRequest::METHOD => self.on_folding_range_request(request, connection),
             DocumentSymbolRequest::METHOD => self.on_document_symbols_request(request, connection),
+            InlayHintRequest::METHOD => self.on_inlay_hint_request(request, connection),
             _ => Ok(()),
         }
     }

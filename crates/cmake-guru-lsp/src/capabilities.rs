@@ -1,5 +1,6 @@
 use lsp_types::CompletionOptions;
 use lsp_types::FoldingRangeProviderCapability;
+use lsp_types::OneOf;
 use lsp_types::ServerCapabilities;
 use lsp_types::TextDocumentSyncCapability;
 use lsp_types::TextDocumentSyncKind;
@@ -18,6 +19,7 @@ pub fn server_capabilities() -> ServerCapabilities {
             resolve_provider: Some(true),
             ..Default::default()
         }),
+        inlay_hint_provider: Some(OneOf::Left(true)),
         ..Default::default()
     }
 }
