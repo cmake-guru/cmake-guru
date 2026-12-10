@@ -1,8 +1,9 @@
-use cmake_guru_syntax::diagnostic::Diagnostic;
-use cmake_guru_syntax::syntax_tree::CmakeScript;
+use crate::lint_config::LintConfig;
+
 use line_index::LineIndex;
 
-use crate::lint_config::LintConfig;
+use cmake_guru_syntax::diagnostic::Diagnostic;
+use cmake_guru_syntax::syntax_tree::CmakeScript;
 
 pub fn lint(
     config: &LintConfig,
@@ -32,24 +33,27 @@ impl<'a> Linter<'a> {
         let mut iter = self.script.commands().peekable();
 
         // Command level lint
-        while let Some(current_command) = iter.next() {
-            let name_lowercase = current_command.name_str().to_lowercase();
+        while let Some(command) = iter.next() {
+            let command_name = command.name_str();
+            let name_lowercase = command_name.to_lowercase();
             let next = iter.peek();
 
             if let Some(next_command) = next {
-                self.check_commands_on_same_line(&current_command, next_command, &mut diagnostics);
-                self.check_empty_blocks(&current_command, next_command, &mut diagnostics);
+                self.check_commands_on_same_line(&command, next_command, &mut diagnostics);
+                self.check_empty_blocks(&command, next_command, &mut diagnostics);
             }
 
             match name_lowercase.as_str() {
-                "set" => self.check_set_command(&current_command, &mut diagnostics),
-                "foreach" => self.check_foreach_command(&current_command, &mut diagnostics),
-                "endfunction" | "endmacro" | "endforeach" | "endif" | "endwhile" => self
-                    .check_optional_condition_in_control_flow(&current_command, &mut diagnostics),
+                "set" => self.check_set_command(&command, &mut diagnostics),
+                "foreach" => self.check_foreach_command(&command, &mut diagnostics),
+                "endfunction" | "endmacro" | "endforeach" | "endif" | "endwhile" => {
+                    self.check_optional_condition_in_control_flow(&command, &mut diagnostics)
+                }
                 _ => {}
             }
 
-            self.check_non_target_directives(&current_command, &name_lowercase, &mut diagnostics);
+            self.check_command_invocation_name_case(&command, &command_name, &mut diagnostics);
+            self.check_non_target_directives(&command, &name_lowercase, &mut diagnostics);
         }
 
         // File level lint

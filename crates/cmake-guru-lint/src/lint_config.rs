@@ -1,9 +1,13 @@
+use std::fmt;
+
 use serde::Deserialize;
 use serde::Serialize;
 
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct LintConfig {
+    command_invocation_name_case: CaseStyle,
+
     empty_blocks: bool,
     missing_final_newline: bool,
     use_non_target_directive: bool,
@@ -16,6 +20,7 @@ pub struct LintConfig {
 impl Default for LintConfig {
     fn default() -> LintConfig {
         LintConfig {
+            command_invocation_name_case: CaseStyle::Ignore,
             empty_blocks: true,
             missing_final_newline: true,
             use_non_target_directive: true,
@@ -30,6 +35,7 @@ impl Default for LintConfig {
 impl LintConfig {
     pub fn new_disabled() -> LintConfig {
         LintConfig {
+            command_invocation_name_case: CaseStyle::Ignore,
             empty_blocks: false,
             missing_final_newline: false,
             use_non_target_directive: false,
@@ -38,6 +44,10 @@ impl LintConfig {
             use_optional_argument_in_control_flow: false,
             use_range_identifier_in_foreach: false,
         }
+    }
+
+    pub fn command_invocation_name_case_style(&self) -> CaseStyle {
+        self.command_invocation_name_case
     }
 
     pub fn check_empty_blocks(&self) -> bool {
@@ -68,6 +78,10 @@ impl LintConfig {
         self.use_range_identifier_in_foreach
     }
 
+    pub fn set_command_invocation_name_case(&mut self, case: CaseStyle) {
+        self.command_invocation_name_case = case
+    }
+
     pub fn enable_empty_blocks_check(&mut self, enable: bool) {
         self.empty_blocks = enable;
     }
@@ -94,5 +108,38 @@ impl LintConfig {
 
     pub fn enable_use_range_identifier_in_foreach(&mut self, enable: bool) {
         self.use_range_identifier_in_foreach = enable;
+    }
+}
+
+#[derive(Default, Serialize, Deserialize, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum CaseStyle {
+    #[default]
+    #[serde(alias = "ignore")]
+    Ignore,
+    #[serde(alias = "upcase", alias = "upper_case")]
+    Upper,
+    #[serde(alias = "lowercase", alias = "lower_case")]
+    Lower,
+}
+
+impl CaseStyle {
+    pub fn is_matches_styles(&self, text: &String) -> bool {
+        match self {
+            CaseStyle::Ignore => true,
+            CaseStyle::Upper => text.eq(&text.to_uppercase()),
+            CaseStyle::Lower => text.eq(&text.to_lowercase()),
+        }
+    }
+}
+
+impl fmt::Display for CaseStyle {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let name = match self {
+            CaseStyle::Ignore => "none",
+            CaseStyle::Upper => "upper_case",
+            CaseStyle::Lower => "lower_case",
+        };
+        f.write_str(name)
     }
 }

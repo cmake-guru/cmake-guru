@@ -28,9 +28,11 @@ impl<'a> Linter<'a> {
 mod tests {
     use crate::lint_config::LintConfig;
     use crate::linter;
-    use cmake_guru_syntax::parse_cmake_text;
+
     use line_index::LineIndex;
     use pretty_assertions::assert_str_eq;
+
+    use cmake_guru_syntax::parse_cmake_text;
 
     #[test]
     fn test_lint_commands_on_same_line() {

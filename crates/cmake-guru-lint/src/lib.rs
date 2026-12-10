@@ -1,10 +1,11 @@
 pub mod lint_config;
 pub mod linter;
 
+mod lint_command_invocation_name_case;
+mod lint_commands_on_same_line;
 mod lint_control_flow;
 mod lint_empty_blocks;
 mod lint_final_newline;
 mod lint_foreach;
 mod lint_non_target_directive;
-mod lint_readability;
 mod lint_set;
