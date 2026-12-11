@@ -123,6 +123,8 @@ mod tests {
 
     use std::str::FromStr;
 
+    use crate::extract_cursor_offset;
+
     use super::*;
     use cmake_guru_syntax::parse_cmake_text;
     use pretty_assertions::assert_eq;
@@ -210,12 +212,25 @@ mod tests {
         assert_eq!(loc_start.character, 8);
     }
 
-    fn extract_cursor_offset(text: &str) -> Option<(String, u32)> {
-        const CURSOR_MARKER: &str = "?";
-        let cursor_pos = text.rfind(CURSOR_MARKER)?;
-        let mut new_text = String::with_capacity(text.len() - CURSOR_MARKER.len());
-        new_text.push_str(&text[..cursor_pos]);
-        new_text.push_str(&text[cursor_pos + CURSOR_MARKER.len()..]);
-        Some((new_text, cursor_pos as u32))
+    #[test]
+    fn test_invalid_definition_on_same_parent_level() {
+        let input = "
+        function(foo)
+        endfunction()
+
+        function(foo2 foo?)
+        endfunction()
+        ";
+
+        let (new_input, mark_pos) = extract_cursor_offset(input).unwrap();
+        let position = Position { line: 0, character: mark_pos };
+
+        let line_index = LineIndex::new(&new_input);
+        let (cmake_script, diags) = parse_cmake_text(&new_input);
+        assert_eq!(diags.len(), 0);
+
+        let test_uri: Uri = Uri::from_str("/main.cmake").unwrap();
+        let result = on_go_to_definition(&test_uri, &cmake_script, &line_index, position);
+        assert!(result.is_none());
     }
 }

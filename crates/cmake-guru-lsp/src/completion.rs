@@ -131,6 +131,8 @@ mod tests {
     use cmake_guru_syntax::parse_cmake_text;
     use pretty_assertions::assert_eq;
 
+    use crate::extract_cursor_offset;
+
     #[test]
     fn test_complete_argument_with_dolar_sign() {
         let inputs = vec![
@@ -169,14 +171,5 @@ mod tests {
             let completion_items = on_completion(&cmake_script, &line_index, position);
             assert!(completion_items.is_none());
         }
-    }
-
-    fn extract_cursor_offset(text: &str) -> Option<(String, u32)> {
-        const CURSOR_MARKER: &str = "?";
-        let cursor_pos = text.rfind(CURSOR_MARKER)?;
-        let mut new_text = String::with_capacity(text.len() - CURSOR_MARKER.len());
-        new_text.push_str(&text[..cursor_pos]);
-        new_text.push_str(&text[cursor_pos + CURSOR_MARKER.len()..]);
-        Some((new_text, cursor_pos as u32))
     }
 }
