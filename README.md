@@ -4,12 +4,10 @@
     <img src="assets/logo.svg" width="20%" height="20%"/>
 </p>
 
-
 <p align="center">
 Cmake-Guru designed to be extendable modularized analyzer to provide a syntax, semantic analysis and a linter that can be easily integerated into your
 editor or CLI, 
 </p>
-
 
 ---
 
@@ -17,7 +15,6 @@ editor or CLI,
 <p align="center">
   <img src="assets/screenshot_diag.png" width="100%"/>
 </p>
-
 
 ### Query file symbols
 <p align="center">
