@@ -131,27 +131,43 @@ mod tests {
 
     #[test]
     fn test_definition_on_same_level() {
-        let input = "
-        function(foo)
-        endfunction()
+        let inputs = vec![
+            "
+            function(foo)
+            endfunction()
 
-        foo?()
-        ";
+            foo?()
+            ",
+            "
+            function(foo)
+            endfunction()
 
-        let (new_input, mark_pos) = extract_cursor_offset(input).unwrap();
-        let position = Position { line: 0, character: mark_pos };
+            FOO?()
+            ",
+            "
+            function(FOO)
+            endfunction()
 
-        let line_index = LineIndex::new(&new_input);
-        let (cmake_script, diags) = parse_cmake_text(&new_input);
-        assert_eq!(diags.len(), 0);
+            foo?()
+            ",
+        ];
 
-        let test_uri: Uri = Uri::from_str("/main.cmake").unwrap();
-        let result = on_go_to_definition(&test_uri, &cmake_script, &line_index, position);
-        assert!(result.is_some());
-        let definition = result.unwrap();
-        let loc_start = definition.range.start;
-        assert_eq!(loc_start.line, 1);
-        assert_eq!(loc_start.character, 8);
+        for input in inputs {
+            let (new_input, mark_pos) = extract_cursor_offset(input).unwrap();
+            let position = Position { line: 0, character: mark_pos };
+
+            let line_index = LineIndex::new(&new_input);
+            let (cmake_script, diags) = parse_cmake_text(&new_input);
+            assert_eq!(diags.len(), 0);
+
+            let test_uri: Uri = Uri::from_str("/main.cmake").unwrap();
+            let result = on_go_to_definition(&test_uri, &cmake_script, &line_index, position);
+            assert!(result.is_some());
+            let definition = result.unwrap();
+            let loc_start = definition.range.start;
+            assert_eq!(loc_start.line, 1);
+            assert_eq!(loc_start.character, 12);
+        }
     }
 
     #[test]
