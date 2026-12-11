@@ -1,7 +1,7 @@
+use crate::linter::Linter;
+
 use cmake_guru_syntax::diagnostic::Diagnostic;
 use cmake_guru_syntax::syntax_tree::CmakeCommand;
-
-use crate::linter::Linter;
 
 impl<'a> Linter<'a> {
     pub(crate) fn check_command_invocation_name_case(
