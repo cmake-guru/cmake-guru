@@ -9,6 +9,7 @@ pub mod text_range;
 pub(crate) mod cursor;
 
 // Export green tree types.
+pub use rowan::Direction;
 pub use rowan::GreenNode;
 pub use rowan::GreenToken;
 pub use rowan::TextRange;

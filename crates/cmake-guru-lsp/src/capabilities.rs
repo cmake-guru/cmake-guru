@@ -20,6 +20,7 @@ pub fn server_capabilities() -> ServerCapabilities {
             ..Default::default()
         }),
         inlay_hint_provider: Some(OneOf::Left(true)),
+        definition_provider: Some(lsp_types::OneOf::Left(true)),
         ..Default::default()
     }
 }
