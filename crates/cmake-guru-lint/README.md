@@ -12,6 +12,8 @@ To add this crate to a project simply run `cargo add cmake-guru-lint`.
 
 ```rust
 use cmake_guru_lint::linter;
+use cmake_guru_lint::lint_config::LintConfig;
 
-let lint_diags: Vec<Diagnostic> = linter::lint(&cmake_file);
+let lint_config = LintConfig::default();
+let lint_diags: Vec<Diagnostic> = linter::lint(&lint_config, &cmake_file);
 ```
