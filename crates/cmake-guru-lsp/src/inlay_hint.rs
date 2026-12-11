@@ -3,7 +3,6 @@ use crate::lsp::Lsp;
 use anyhow::Result;
 use line_index::LineIndex;
 use lsp_server::Connection;
-use lsp_server::Message;
 use lsp_server::Request;
 use lsp_server::Response;
 use lsp_types::InlayHint;
@@ -26,7 +25,7 @@ impl Lsp {
             let hints = collect_inlay_hints(cmake_script, line_index);
             if !hints.is_empty() {
                 let response = Response::new_ok(request.id, Some(hints));
-                connection.sender.send(Message::Response(response))?;
+                connection.sender.send(response.into())?;
             }
         }
         Ok(())

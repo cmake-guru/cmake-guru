@@ -2,7 +2,6 @@ use crate::lsp::Lsp;
 
 use anyhow::Result;
 use line_index::LineIndex;
-use lsp_server::Message;
 use lsp_types::DidChangeTextDocumentParams;
 use lsp_types::DidCloseTextDocumentParams;
 use lsp_types::DidOpenTextDocumentParams;
@@ -30,7 +29,7 @@ impl Lsp {
             PublishDiagnostics::METHOD.to_string(),
             diagnostic_params,
         );
-        connection.sender.send(Message::Notification(notification))?;
+        connection.sender.send(notification.into())?;
         Ok(())
     }
 
@@ -53,7 +52,7 @@ impl Lsp {
             PublishDiagnostics::METHOD.to_string(),
             diagnostic_params,
         );
-        connection.sender.send(Message::Notification(notification))?;
+        connection.sender.send(notification.into())?;
         Ok(())
     }
 

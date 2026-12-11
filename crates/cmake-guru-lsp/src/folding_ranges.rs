@@ -5,7 +5,6 @@ use line_index::LineCol;
 use line_index::LineIndex;
 use line_index::TextRange;
 use lsp_server::Connection;
-use lsp_server::Message;
 use lsp_server::Request;
 use lsp_server::Response;
 use lsp_types::FoldingRange;
@@ -26,7 +25,7 @@ impl Lsp {
         if let Some((cmake_script, line_index)) = self.documents.get(uri) {
             let folding_ranges = collect_folding_ranges(cmake_script, line_index);
             let response = Response::new_ok(request.id, folding_ranges);
-            connection.sender.send(Message::Response(response))?;
+            connection.sender.send(response.into())?;
         }
         Ok(())
     }

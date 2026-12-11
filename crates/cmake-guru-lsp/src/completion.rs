@@ -6,7 +6,6 @@ use line_index::LineIndex;
 use line_index::TextRange;
 use line_index::TextSize;
 use lsp_server::Connection;
-use lsp_server::Message;
 use lsp_server::Request;
 use lsp_server::Response;
 use lsp_types::CompletionItem;
@@ -33,8 +32,8 @@ impl Lsp {
             let position = params.text_document_position.position;
             if let Some(completion_items) = on_completion(cmake_script, line_index, position) {
                 let result = CompletionResponse::Array(completion_items);
-                let response = Response::new_ok(request.id, serde_json::to_value(result)?);
-                connection.sender.send(Message::Response(response))?;
+                let response = Response::new_ok(request.id, result);
+                connection.sender.send(response.into())?;
             }
         }
         Ok(())
