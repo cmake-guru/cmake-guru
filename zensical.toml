@@ -39,7 +39,7 @@ logo = "assets/logo.svg"
 repo = "fontawesome/brands/github"
 
 [project.theme.font]
-text = "Inter"
+text = "JetBrains Mono"
 code = "Jetbrains Mono"
 
 [[project.theme.palette]]
@@ -88,3 +88,15 @@ pymdownx.tabbed.alternate_style = true
 pymdownx.tabbed.combine_header_slug = true
 pymdownx.tasklist.custom_checkbox = true
 pymdownx.tilde = {}
+
+[[project.extra.social]]
+icon = "fontawesome/brands/github"
+link = "https://github.com/amrdeveloper"
+
+[[project.extra.social]]
+icon = "fontawesome/brands/linkedin"
+link = "https://www.linkedin.com/in/amrdeveloper"
+
+[[project.extra.social]]
+icon = "fontawesome/brands/x-twitter"
+link = "https://x.com/amrdeveloper"

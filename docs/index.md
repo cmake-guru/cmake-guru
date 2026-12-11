@@ -11,8 +11,6 @@ icon: lucide/rocket
 Cmake-Guru designed to be extendable modularized analyzer to provide a syntax, semantic analysis and a linter that can be easily integerated into your
 editor or CLI,
 
-For full documentation visit [cmake-guru/cmake-guru](https://github.com/cmake-guru/cmake-guru).
-
 ---
 
 # Install
