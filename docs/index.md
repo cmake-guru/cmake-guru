@@ -2,6 +2,10 @@
 icon: lucide/rocket
 ---
 
+<p align="center">
+  <img src="assets/logo.svg" width="25%" height="25%"/>
+</p>
+
 # Get started
 
 Cmake-Guru designed to be extendable modularized analyzer to provide a syntax, semantic analysis and a linter that can be easily integerated into your
@@ -20,7 +24,7 @@ or [Crates.io](https://crates.io/crates/cmake-guru)
 
 ---
 
-# Integrate in your editor
+# Integrate in your favourite editor
 
 ### Visual Studio Code
 

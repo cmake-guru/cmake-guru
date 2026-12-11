@@ -35,6 +35,9 @@ features = [
 
 logo = "assets/logo.svg"
 
+[project.theme.icon]
+repo = "fontawesome/brands/github"
+
 [project.theme.font]
 text = "Inter"
 code = "Jetbrains Mono"
