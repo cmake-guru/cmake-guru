@@ -12,6 +12,7 @@ const CONFIG_FILE_NAME: &str = "cmake-guru.toml";
 #[derive(Serialize, Deserialize, Default)]
 #[serde(deny_unknown_fields)]
 pub struct CmakeGuruConfig {
+    #[serde(default)]
     linter: LintConfig,
 }
 

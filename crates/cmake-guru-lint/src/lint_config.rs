@@ -6,15 +6,31 @@ use serde::Serialize;
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct LintConfig {
+    #[serde(default = "default_ignored")]
     command_invocation_name_case: CaseStyle,
+
+    #[serde(default = "default_ignored")]
     callable_argument_name_case: CaseStyle,
 
+    #[serde(default = "default_true")]
     empty_blocks: bool,
+
+    #[serde(default = "default_true")]
     missing_final_newline: bool,
+
+    #[serde(default = "default_true")]
     use_non_target_directive: bool,
+
+    #[serde(default = "default_true")]
     use_set_to_unset_variable: bool,
+
+    #[serde(default = "default_true")]
     multi_commands_on_same_line: bool,
+
+    #[serde(default = "default_true")]
     use_optional_argument_in_control_flow: bool,
+
+    #[serde(default = "default_true")]
     use_range_identifier_in_foreach: bool,
 }
 
@@ -121,6 +137,14 @@ impl LintConfig {
     pub fn enable_use_range_identifier_in_foreach(&mut self, enable: bool) {
         self.use_range_identifier_in_foreach = enable;
     }
+}
+
+fn default_ignored() -> CaseStyle {
+    CaseStyle::Ignore
+}
+
+fn default_true() -> bool {
+    true
 }
 
 #[derive(Default, Serialize, Deserialize, Clone, Copy, PartialEq, Eq)]
