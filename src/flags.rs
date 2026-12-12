@@ -17,6 +17,9 @@ xflags::xflags! {
         cmd lint {
             /// Path of Cmake file to lint it.
             required path: PathBuf
+
+            /// Path of Cmake Guru config file.
+            optional config: PathBuf
         }
 
         /// Print the Cmake-guru default config in `cmake-guru.toml`.
@@ -69,6 +72,7 @@ pub struct Check {
 #[derive(Debug)]
 pub struct Lint {
     pub path: PathBuf,
+    pub config: Option<PathBuf>,
 }
 
 #[derive(Debug)]

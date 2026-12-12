@@ -11,9 +11,11 @@ for typical errors, like style violations or bugs that can be deduced via static
 
 ```
 cmake-guru lint <file_path>
+cmake-guru lint <file_path> <config_path>
 ```
 
-The lint command will search for `cmake-guru.toml` config file if it exists in the project directory or parents directories to use it, if it not found, it will use the default lint config.
+If the config path is not explicity provided, The lint command will search for `cmake-guru.toml` config file
+if it exists in the project directory or parents directories to use it, if it not found, it will use the default lint config.
 
 ## Generate the default config
 
@@ -48,12 +50,12 @@ Options
 
 - The value of general options is boolean type and can be true or false
 
-| Name                                    | Description                                           | Default |
-| --------------------------------------- | ----------------------------------------------------- | ------- |
-| `empty_blocks`                          | Check for empty function/macro/block/loop             | true    |
-| `use_non_target_directive`              | Check for using the non-target directive commands     | true    |
-| `use_set_to_unset_variable`             | Check for using set command to unset variable         | true    |
-| `missing_final_newline`                 | Check missing final new line at end of file           | true    |
-| `multi_commands_on_same_line`           | Check for calling two or more commands on same line   | true    |
-| `use_optional_argument_in_control_flow` | Check for using optional arg in control flow commands | true    |
-| `use_range_identifier_in_foreach`       | Check for using RANGE keyword as identifier in foreach  | true    |
+| Name                                    | Description                                            | Default |
+| --------------------------------------- | ------------------------------------------------------ | ------- |
+| `empty_blocks`                          | Check for empty function/macro/block/loop              | true    |
+| `use_non_target_directive`              | Check for using the non-target directive commands      | true    |
+| `use_set_to_unset_variable`             | Check for using set command to unset variable          | true    |
+| `missing_final_newline`                 | Check missing final new line at end of file            | true    |
+| `multi_commands_on_same_line`           | Check for calling two or more commands on same line    | true    |
+| `use_optional_argument_in_control_flow` | Check for using optional arg in control flow commands  | true    |
+| `use_range_identifier_in_foreach`       | Check for using RANGE keyword as identifier in foreach | true    |

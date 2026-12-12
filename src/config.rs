@@ -17,25 +17,28 @@ pub struct CmakeGuruConfig {
 }
 
 impl CmakeGuruConfig {
-    #[allow(unused)]
     pub fn linter_config(&self) -> &LintConfig {
         &self.linter
     }
 }
 
-pub(crate) fn find_cmake_guru_config_file(base_path: &&Path) -> anyhow::Result<CmakeGuruConfig> {
+pub(crate) fn find_cmake_guru_config_file(base_path: &Path) -> anyhow::Result<CmakeGuruConfig> {
     let mut directory: Option<&Path> =
         if base_path.is_file() { base_path.parent() } else { Some(base_path) };
     while let Some(dir) = directory {
         let config_path = dir.join(CONFIG_FILE_NAME);
         if config_path.exists() {
-            let content = fs::read_to_string(config_path)?;
-            let config: CmakeGuruConfig = toml::from_str(&content)?;
-            return Ok(config);
+            return read_cmake_guru_config_file(&config_path);
         }
         directory = dir.parent();
     }
     Ok(CmakeGuruConfig::default())
+}
+
+pub(crate) fn read_cmake_guru_config_file(config_path: &Path) -> anyhow::Result<CmakeGuruConfig> {
+    let content = fs::read_to_string(config_path)?;
+    let config: CmakeGuruConfig = toml::from_str(&content)?;
+    Ok(config)
 }
 
 pub(crate) fn dump_cmake_guru_default_config() -> anyhow::Result<()> {
