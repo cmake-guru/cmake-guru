@@ -1,5 +1,7 @@
 ---
 icon: lucide/rocket
+title: Get started
+description: Guide to install, integrate and use
 ---
 
 <p align="center">
@@ -18,7 +20,9 @@ editor or CLI,
 Download from [Github releases](https://github.com/cmake-guru/cmake-guru)
 or [Crates.io](https://crates.io/crates/cmake-guru)
 
-`cargo install cmake-guru`
+```
+cargo install cmake-guru
+```
 
 ---
 

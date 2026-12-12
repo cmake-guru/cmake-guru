@@ -7,9 +7,13 @@ copyright = "Copyright &copy; 2026 Amr Hesham"
 repo_url = "https://github.com/cmake-guru/cmake-guru"
 repo_name = "cmake-guru/cmake-guru"
 edit_uri = "edit/master/docs/"
+docs_dir = "docs"
+
+dev_addr = "localhost:3000"
 
 nav = [
   { "Get started" = "index.md" },
+  { "Linter" = "linter.md" }
 ]
 
 [project.theme]
