@@ -13,10 +13,13 @@ dev_addr = "localhost:3000"
 
 nav = [
   { "Get started" = "index.md" },
+  { "Semantic check" = "sema.md" },
   { "Linter" = "linter.md" }
 ]
 
 [project.theme]
+logo = "assets/logo.svg"
+favicon = "assets/logo.svg"
 language = "en"
 features = [
   "announce.dismiss",
@@ -37,9 +40,8 @@ features = [
   "search.highlight",
 ]
 
-logo = "assets/logo.svg"
-
 [project.theme.icon]
+logo = "lucide/smile"
 repo = "fontawesome/brands/github"
 
 [project.theme.font]
