@@ -43,13 +43,23 @@ editor or CLI,
 
 ## Use it to check & lint file
 
+### Verify syntax and semantic analysis + linting style
+
+```
+cmake-guru verify <file>
+cmake-guru verify <file> <config_file>
+```
+
 ### Check syntax and semantic analysis
 
 `cmake-guru check <file>`
 
 ### Lint file
 
-`cmake-guru lint <file>`
+```
+cmake-guru lint <file>
+cmake-guru lint <file> <config_file>
+```
 
 ### Generate the default config `cmake-guru.toml` file
 
