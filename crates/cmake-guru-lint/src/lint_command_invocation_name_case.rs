@@ -22,13 +22,13 @@ impl<'a> Linter<'a> {
 
 #[cfg(test)]
 mod tests {
-    use crate::lint_config::CaseStyle;
-    use crate::lint_config::LintConfig;
     use crate::linter;
 
     use line_index::LineIndex;
     use pretty_assertions::assert_str_eq;
 
+    use cmake_guru_config::lint_config::LintConfig;
+    use cmake_guru_config::name_style::NameStyle;
     use cmake_guru_syntax::parse_cmake_text;
 
     #[test]
@@ -36,7 +36,7 @@ mod tests {
         let inputs = vec!["command()", "bigcommand()", "big_command()"];
 
         let mut config = LintConfig::new_disabled();
-        config.set_command_invocation_name_case(CaseStyle::Lower);
+        config.set_command_invocation_name_case(NameStyle::Lower);
 
         for input in inputs {
             let line_index = LineIndex::new(input);
@@ -52,7 +52,7 @@ mod tests {
         let inputs = vec!["Command()", "commanD()", "BigCommand()", "Big_Command()"];
 
         let mut config = LintConfig::new_disabled();
-        config.set_command_invocation_name_case(CaseStyle::Lower);
+        config.set_command_invocation_name_case(NameStyle::Lower);
 
         for input in inputs {
             let line_index = LineIndex::new(input);
@@ -70,7 +70,7 @@ mod tests {
         let inputs = vec!["COMMAND()", "FUNCTION()", "CMAKE_POLICY()"];
 
         let mut config = LintConfig::new_disabled();
-        config.set_command_invocation_name_case(CaseStyle::Upper);
+        config.set_command_invocation_name_case(NameStyle::Upper);
 
         for input in inputs {
             let line_index = LineIndex::new(input);
@@ -86,7 +86,7 @@ mod tests {
         let inputs = vec!["command()", "Command()", "ComManD()", "BigCommand()", "Big_Command()"];
 
         let mut config = LintConfig::new_disabled();
-        config.set_command_invocation_name_case(CaseStyle::Upper);
+        config.set_command_invocation_name_case(NameStyle::Upper);
 
         for input in inputs {
             let line_index = LineIndex::new(input);

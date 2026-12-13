@@ -25,7 +25,6 @@ impl<'a> Linter<'a> {
 
 #[cfg(test)]
 mod tests {
-    use crate::lint_config::LintConfig;
     use crate::linter;
 
     use line_index::LineIndex;
@@ -33,6 +32,7 @@ mod tests {
     use pretty_assertions::assert_eq;
     use pretty_assertions::assert_str_eq;
 
+    use cmake_guru_config::lint_config::LintConfig;
     use cmake_guru_syntax::parse_cmake_text;
 
     #[test]

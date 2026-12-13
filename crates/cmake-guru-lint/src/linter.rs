@@ -1,7 +1,6 @@
-use crate::lint_config::LintConfig;
-
 use line_index::LineIndex;
 
+use cmake_guru_config::lint_config::LintConfig;
 use cmake_guru_syntax::diagnostic::Diagnostic;
 use cmake_guru_syntax::syntax_tree::CmakeScript;
 

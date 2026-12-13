@@ -1,4 +1,3 @@
-pub mod lint_config;
 pub mod linter;
 
 mod lint_callable_args_name_case;

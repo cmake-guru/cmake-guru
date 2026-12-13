@@ -13,6 +13,7 @@ members = [
     "crates/cmake-guru-sema",
     "crates/cmake-guru-lsp",
     "crates/cmake-guru-lint",
+    "crates/cmake-guru-config",
 ]
 resolver = "3"
 
@@ -21,6 +22,7 @@ cmake-guru-syntax = { path = "crates/cmake-guru-syntax" }
 cmake-guru-sema = { path = "crates/cmake-guru-sema" }
 cmake-guru-lint = { path = "crates/cmake-guru-lint" }
 cmake-guru-lsp = { path = "crates/cmake-guru-lsp" }
+cmake-guru-config = { path = "crates/cmake-guru-config" }
 
 rowan = "0.17.0"
 line-index = "0.1.2"
@@ -28,8 +30,8 @@ line-index = "0.1.2"
 lsp-server = "0.10.0"
 lsp-types = "0.97"
 
-serde = { version = "1.0.229", features = ["derive"] }
-serde_json = "1"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
 
 anyhow = "1.0.105"
 xflags = "0.3.2"
@@ -44,11 +46,9 @@ cmake-guru-syntax.workspace = true
 cmake-guru-sema.workspace = true
 cmake-guru-lint.workspace = true
 cmake-guru-lsp.workspace = true
+cmake-guru-config.workspace = true
 
 anyhow.workspace = true
 line-index.workspace = true
 xflags.workspace = true
 ariadne.workspace = true
-
-serde.workspace = true
-toml.workspace = true

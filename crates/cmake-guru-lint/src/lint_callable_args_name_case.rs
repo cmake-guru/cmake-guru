@@ -1,6 +1,6 @@
-use crate::lint_config::CaseStyle;
 use crate::linter::Linter;
 
+use cmake_guru_config::name_style::NameStyle;
 use cmake_guru_syntax::diagnostic::Diagnostic;
 use cmake_guru_syntax::syntax_tree::CmakeCommand;
 
@@ -11,7 +11,7 @@ impl<'a> Linter<'a> {
         diagnostics: &mut Vec<Diagnostic>,
     ) {
         let case_style = self.config.callable_argument_name_case_style();
-        if case_style == CaseStyle::Ignore {
+        if case_style == NameStyle::Ignore {
             return;
         }
 
@@ -28,9 +28,9 @@ impl<'a> Linter<'a> {
 
 #[cfg(test)]
 mod tests {
-    use crate::lint_config::CaseStyle;
-    use crate::lint_config::LintConfig;
     use crate::linter;
+    use cmake_guru_config::lint_config::LintConfig;
+    use cmake_guru_config::name_style::NameStyle;
 
     use line_index::LineIndex;
     use pretty_assertions::assert_str_eq;
@@ -42,7 +42,7 @@ mod tests {
         let inputs = vec!["function(foo)", "function(foo a b)", "function(foo a b c)"];
 
         let mut config = LintConfig::new_disabled();
-        config.set_callable_argument_name_case(CaseStyle::Lower);
+        config.set_callable_argument_name_case(NameStyle::Lower);
 
         for input in inputs {
             let line_index = LineIndex::new(input);
@@ -58,7 +58,7 @@ mod tests {
         let inputs = vec!["function(foo A)", "function(foo A_B)"];
 
         let mut config = LintConfig::new_disabled();
-        config.set_callable_argument_name_case(CaseStyle::Lower);
+        config.set_callable_argument_name_case(NameStyle::Lower);
 
         for input in inputs {
             let line_index = LineIndex::new(input);
@@ -76,7 +76,7 @@ mod tests {
         let inputs = vec!["function(foo A)", "function(foo A_B)"];
 
         let mut config = LintConfig::new_disabled();
-        config.set_callable_argument_name_case(CaseStyle::Upper);
+        config.set_callable_argument_name_case(NameStyle::Upper);
 
         for input in inputs {
             let line_index = LineIndex::new(input);
@@ -92,7 +92,7 @@ mod tests {
         let inputs = vec!["function(foo Ab)", "function(foo a_b)", "function(foo a)"];
 
         let mut config = LintConfig::new_disabled();
-        config.set_command_invocation_name_case(CaseStyle::Upper);
+        config.set_command_invocation_name_case(NameStyle::Upper);
 
         for input in inputs {
             let line_index = LineIndex::new(input);

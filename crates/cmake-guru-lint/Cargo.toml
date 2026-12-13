@@ -9,6 +9,7 @@ edition = "2024"
 
 [dependencies]
 cmake-guru-syntax.workspace = true
+cmake-guru-config.workspace = true
 line-index.workspace = true
 serde.workspace = true
 

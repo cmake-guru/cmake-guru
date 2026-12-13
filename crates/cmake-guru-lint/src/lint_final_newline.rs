@@ -21,13 +21,13 @@ impl<'a> Linter<'a> {
 #[cfg(test)]
 mod tests {
 
-    use line_index::LineIndex;
+    use crate::linter;
 
     use cmake_guru_syntax::parse_cmake_text;
+    use line_index::LineIndex;
     use pretty_assertions::assert_str_eq;
 
-    use crate::lint_config::LintConfig;
-    use crate::linter;
+    use cmake_guru_config::lint_config::LintConfig;
 
     #[test]
     fn test_lint_missing_final_newline() {

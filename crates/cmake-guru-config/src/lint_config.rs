@@ -1,16 +1,16 @@
-use std::fmt;
-
 use serde::Deserialize;
 use serde::Serialize;
+
+use crate::name_style::NameStyle;
 
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct LintConfig {
     #[serde(default = "default_ignored")]
-    command_invocation_name_case: CaseStyle,
+    command_invocation_name_case: NameStyle,
 
     #[serde(default = "default_ignored")]
-    callable_argument_name_case: CaseStyle,
+    callable_argument_name_case: NameStyle,
 
     #[serde(default = "default_true")]
     empty_blocks: bool,
@@ -37,8 +37,8 @@ pub struct LintConfig {
 impl Default for LintConfig {
     fn default() -> LintConfig {
         LintConfig {
-            command_invocation_name_case: CaseStyle::Ignore,
-            callable_argument_name_case: CaseStyle::Ignore,
+            command_invocation_name_case: NameStyle::Ignore,
+            callable_argument_name_case: NameStyle::Ignore,
 
             empty_blocks: true,
             missing_final_newline: true,
@@ -54,8 +54,8 @@ impl Default for LintConfig {
 impl LintConfig {
     pub fn new_disabled() -> LintConfig {
         LintConfig {
-            command_invocation_name_case: CaseStyle::Ignore,
-            callable_argument_name_case: CaseStyle::Ignore,
+            command_invocation_name_case: NameStyle::Ignore,
+            callable_argument_name_case: NameStyle::Ignore,
             empty_blocks: false,
             missing_final_newline: false,
             use_non_target_directive: false,
@@ -66,11 +66,11 @@ impl LintConfig {
         }
     }
 
-    pub fn command_invocation_name_case_style(&self) -> CaseStyle {
+    pub fn command_invocation_name_case_style(&self) -> NameStyle {
         self.command_invocation_name_case
     }
 
-    pub fn callable_argument_name_case_style(&self) -> CaseStyle {
+    pub fn callable_argument_name_case_style(&self) -> NameStyle {
         self.callable_argument_name_case
     }
 
@@ -102,11 +102,11 @@ impl LintConfig {
         self.use_range_identifier_in_foreach
     }
 
-    pub fn set_command_invocation_name_case(&mut self, case: CaseStyle) {
+    pub fn set_command_invocation_name_case(&mut self, case: NameStyle) {
         self.command_invocation_name_case = case
     }
 
-    pub fn set_callable_argument_name_case(&mut self, case: CaseStyle) {
+    pub fn set_callable_argument_name_case(&mut self, case: NameStyle) {
         self.callable_argument_name_case = case
     }
 
@@ -139,43 +139,10 @@ impl LintConfig {
     }
 }
 
-fn default_ignored() -> CaseStyle {
-    CaseStyle::Ignore
+fn default_ignored() -> NameStyle {
+    NameStyle::Ignore
 }
 
 fn default_true() -> bool {
     true
-}
-
-#[derive(Default, Serialize, Deserialize, Clone, Copy, PartialEq, Eq)]
-#[serde(rename_all = "snake_case")]
-pub enum CaseStyle {
-    #[default]
-    #[serde(alias = "ignore")]
-    Ignore,
-    #[serde(alias = "upcase", alias = "upper_case")]
-    Upper,
-    #[serde(alias = "lowercase", alias = "lower_case")]
-    Lower,
-}
-
-impl CaseStyle {
-    pub fn is_matches_styles(&self, text: &String) -> bool {
-        match self {
-            CaseStyle::Ignore => true,
-            CaseStyle::Upper => text.eq(&text.to_uppercase()),
-            CaseStyle::Lower => text.eq(&text.to_lowercase()),
-        }
-    }
-}
-
-impl fmt::Display for CaseStyle {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let name = match self {
-            CaseStyle::Ignore => "none",
-            CaseStyle::Upper => "upper_case",
-            CaseStyle::Lower => "lower_case",
-        };
-        f.write_str(name)
-    }
 }
