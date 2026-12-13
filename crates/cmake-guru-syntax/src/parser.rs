@@ -6,8 +6,7 @@ use crate::syntax_kind::Token;
 use crate::syntax_node::SyntaxTreeBuilder;
 
 pub fn parse(tokens: &[Token]) -> (GreenNode, Vec<Diagnostic>) {
-    let (events, diags) = Parser::new(tokens).parse_source_file();
-    (events, diags)
+    Parser::new(tokens).parse_source_file()
 }
 
 struct Parser<'a> {

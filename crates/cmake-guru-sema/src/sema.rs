@@ -74,6 +74,8 @@ impl<'a> Sema<'a> {
             }
             "export" => self.check_export_command(command, diagnostics),
             "try_compile" => self.check_try_compile_command(command, diagnostics),
+
+            // General command checks
             _ => {
                 self.check_command_invocation(command, command_name, diagnostics);
                 self.check_deprecated_commands(command, diagnostics);
