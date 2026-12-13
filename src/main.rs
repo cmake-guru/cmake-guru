@@ -1,6 +1,6 @@
 mod config;
 mod flags;
-mod repoeter;
+mod reporter;
 
 use std::error::Error;
 use std::fs;
@@ -48,7 +48,7 @@ fn main() -> std::result::Result<(), Box<dyn Error + Sync + Send>> {
             let lint_diags = linter::lint(config.linter_config(), &cmake_script, &line_index);
             diags.extend(lint_diags);
 
-            repoeter::report_diagnostics(file_path, &content, &diags)?;
+            reporter::report_diagnostics(file_path, &content, &diags)?;
         }
         flags::CmakeGuruCmd::Check(check) => {
             let file_path_buf = check.path;
@@ -61,7 +61,7 @@ fn main() -> std::result::Result<(), Box<dyn Error + Sync + Send>> {
             let sema_diags = sema::sema(&cmake_script);
             diags.extend(sema_diags);
 
-            repoeter::report_diagnostics(file_path, &content, &diags)?;
+            reporter::report_diagnostics(file_path, &content, &diags)?;
         }
         flags::CmakeGuruCmd::Lint(lint) => {
             let file_path_buf = lint.path;
@@ -82,7 +82,7 @@ fn main() -> std::result::Result<(), Box<dyn Error + Sync + Send>> {
             let lint_diags = linter::lint(config.linter_config(), &cmake_script, &line_index);
             diags.extend(lint_diags);
 
-            repoeter::report_diagnostics(file_path, &content, &diags)?;
+            reporter::report_diagnostics(file_path, &content, &diags)?;
         }
         flags::CmakeGuruCmd::DumpDefaultConfig(_) => {
             dump_cmake_guru_default_config()?;
