@@ -1,11 +1,11 @@
 [package]
 name = "cmake-guru-config"
-authors = ["AmrDeveloper"]
 version = "0.1.0"
 description = "Config for CMake-Guru"
 repository = "https://github.com/cmake-guru/cmake-guru/tree/master/crates/cmake-guru-config"
-license = "MIT"
-edition = "2024"
+authors.workspace = true
+license.workspace = true
+edition.workspace = true
 
 [dependencies]
 anyhow.workspace = true

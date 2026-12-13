@@ -17,6 +17,11 @@ members = [
 ]
 resolver = "3"
 
+[workspace.package]
+authors = ["AmrDeveloper"]
+license = "MIT"
+edition = "2024"
+
 [workspace.dependencies]
 cmake-guru-syntax = { path = "crates/cmake-guru-syntax" }
 cmake-guru-sema = { path = "crates/cmake-guru-sema" }
