@@ -25,6 +25,31 @@ fn main() -> std::result::Result<(), Box<dyn Error + Sync + Send>> {
 
     match flags.subcommand {
         flags::CmakeGuruCmd::LspServer(_) => lsp::start_lsp()?,
+        flags::CmakeGuruCmd::Verify(verify) => {
+            let file_path_buf = verify.path;
+            file_path_buf.try_exists()?;
+
+            let file_path = file_path_buf.to_str().unwrap();
+            let content = fs::read_to_string(file_path)?;
+
+            let (cmake_script, mut diags) = parse_cmake_text(&content);
+            let sema_diags = sema::sema(&cmake_script);
+            diags.extend(sema_diags);
+
+            let (cmake_script, mut diags) = parse_cmake_text(&content);
+            let config = if let Some(config_file_path) = verify.config {
+                config_file_path.try_exists()?;
+                read_cmake_guru_config_file(&config_file_path)?
+            } else {
+                find_cmake_guru_config_file(file_path_buf.as_path())?
+            };
+
+            let line_index = LineIndex::new(&content);
+            let lint_diags = linter::lint(config.linter_config(), &cmake_script, &line_index);
+            diags.extend(lint_diags);
+
+            repoeter::report_diagnostics(file_path, &content, &diags)?;
+        }
         flags::CmakeGuruCmd::Check(check) => {
             let file_path_buf = check.path;
             file_path_buf.try_exists()?;
@@ -41,9 +66,10 @@ fn main() -> std::result::Result<(), Box<dyn Error + Sync + Send>> {
         flags::CmakeGuruCmd::Lint(lint) => {
             let file_path_buf = lint.path;
             file_path_buf.try_exists()?;
+
             let file_path = file_path_buf.to_str().unwrap();
             let content = fs::read_to_string(file_path)?;
-            let line_index = LineIndex::new(&content);
+
             let (cmake_script, mut diags) = parse_cmake_text(&content);
             let config = if let Some(config_file_path) = lint.config {
                 config_file_path.try_exists()?;
@@ -51,6 +77,8 @@ fn main() -> std::result::Result<(), Box<dyn Error + Sync + Send>> {
             } else {
                 find_cmake_guru_config_file(file_path_buf.as_path())?
             };
+
+            let line_index = LineIndex::new(&content);
             let lint_diags = linter::lint(config.linter_config(), &cmake_script, &line_index);
             diags.extend(lint_diags);
 

@@ -13,6 +13,15 @@ xflags::xflags! {
             required path: PathBuf
         }
 
+        /// Check and Lint Cmake file.
+        cmd verify {
+            /// Path of Cmake file to verify it.
+            required path: PathBuf
+
+            /// Path of Cmake Guru config file.
+            optional config: PathBuf
+        }
+
         /// Lint Cmake file.
         cmd lint {
             /// Path of Cmake file to lint it.
@@ -56,6 +65,7 @@ impl CmakeGuru {
 #[derive(Debug)]
 pub enum CmakeGuruCmd {
     LspServer(LspServer),
+    Verify(Verify),
     Check(Check),
     Lint(Lint),
     DumpDefaultConfig(DumpDefaultConfig),
@@ -63,6 +73,12 @@ pub enum CmakeGuruCmd {
 
 #[derive(Debug)]
 pub struct LspServer;
+
+#[derive(Debug)]
+pub struct Verify {
+    pub path: PathBuf,
+    pub config: Option<PathBuf>,
+}
 
 #[derive(Debug)]
 pub struct Check {
