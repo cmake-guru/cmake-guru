@@ -8,6 +8,7 @@ use lsp_types::Uri;
 use lsp_types::notification::Exit;
 use lsp_types::notification::Notification;
 
+use cmake_guru_config::config::CmakeGuruConfig;
 use cmake_guru_syntax::syntax_tree::CmakeScript;
 
 use crate::capabilities::server_capabilities;
@@ -18,12 +19,13 @@ pub fn start_lsp(is_linter_enabled: bool) -> anyhow::Result<()> {
 
 pub(crate) struct Lsp {
     pub(crate) documents: HashMap<Uri, (CmakeScript, LineIndex)>,
+    pub(crate) configs: HashMap<Uri, CmakeGuruConfig>,
     pub(crate) is_linter_enabled: bool,
 }
 
 impl Lsp {
     fn new(is_linter_enabled: bool) -> Self {
-        Lsp { documents: HashMap::default(), is_linter_enabled }
+        Lsp { documents: HashMap::default(), configs: HashMap::default(), is_linter_enabled }
     }
 
     pub fn run(&mut self) -> anyhow::Result<()> {

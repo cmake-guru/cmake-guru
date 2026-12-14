@@ -17,10 +17,7 @@ use cmake_guru_syntax::parse_cmake_text;
 fn main() -> Result<(), Box<dyn Error + Sync + Send>> {
     let flags = flags::CmakeGuru::from_env_or_exit();
     match flags.subcommand {
-        flags::CmakeGuruCmd::LspServer(lsp) => {
-            let is_linter_enabled = lsp.enable_linter.unwrap_or_default();
-            lsp::start_lsp(is_linter_enabled)?
-        }
+        flags::CmakeGuruCmd::LspServer(lsp) => lsp::start_lsp(lsp.enable_linter)?,
         flags::CmakeGuruCmd::Verify(verify) => {
             let file_path_buf = verify.path;
             let content = read_file_content(&file_path_buf)?;

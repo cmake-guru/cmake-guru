@@ -3,7 +3,7 @@ use serde::Serialize;
 
 use crate::name_style::NameStyle;
 
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize, Deserialize, Clone, Copy)]
 #[serde(deny_unknown_fields)]
 pub struct LintConfig {
     #[serde(default = "default_ignored")]

@@ -12,6 +12,7 @@ use lsp_types::notification::Notification;
 use lsp_types::notification::PublishDiagnostics;
 use url::Url;
 
+use cmake_guru_config::config::CmakeGuruConfig;
 use cmake_guru_config::config_utils;
 use cmake_guru_lint::linter;
 use cmake_guru_sema::sema;
@@ -79,11 +80,19 @@ impl Lsp {
         let sema_diags = sema::sema(&cmake_script);
         diags.extend(sema_diags);
 
-        if self.is_linter_enabled
-            && let Ok(url_path) = Url::parse(path.as_str())
-            && let Ok(file_path) = url_path.to_file_path()
-        {
-            let config = config_utils::find_cmake_guru_config_file(file_path.as_path())?;
+        if self.is_linter_enabled {
+            let config = if let Some(config) = self.configs.get(&path) {
+                config.clone()
+            } else if let Ok(url_path) = Url::parse(path.as_str())
+                && let Ok(file_path) = url_path.to_file_path()
+            {
+                let config = config_utils::find_cmake_guru_config_file(file_path.as_path())?;
+                self.configs.insert(path.clone(), config.clone());
+                config
+            } else {
+                CmakeGuruConfig::default()
+            };
+
             let lint_diags = linter::lint(config.linter_config(), &cmake_script, &line_index);
             diags.extend(lint_diags);
         }

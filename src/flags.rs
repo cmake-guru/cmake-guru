@@ -7,7 +7,7 @@ xflags::xflags! {
         /// Start the language server protocol (LSP).
         default cmd lsp-server {
             /// Enable linter on language server protocol.
-            optional --enable-linter enable_linter: bool
+            optional --enable-linter
         }
 
         /// Check semantic analysis of Cmake file.
@@ -76,7 +76,7 @@ pub enum CmakeGuruCmd {
 
 #[derive(Debug)]
 pub struct LspServer {
-    pub enable_linter: Option<bool>,
+    pub enable_linter: bool,
 }
 
 #[derive(Debug)]
