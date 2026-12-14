@@ -38,14 +38,13 @@ xflags::xflags! {
         cmd dump-default-config {}
 
         /// Print Cmake Guru version
-        optional -h, --version
+        cmd version {}
     }
 }
 
 #[derive(Debug)]
 pub struct CmakeGuru {
     pub subcommand: CmakeGuruCmd,
-    pub version: bool,
 }
 
 impl CmakeGuru {
@@ -72,6 +71,7 @@ pub enum CmakeGuruCmd {
     Check(Check),
     Lint(Lint),
     DumpDefaultConfig(DumpDefaultConfig),
+    Version(Version),
 }
 
 #[derive(Debug)]
@@ -98,3 +98,6 @@ pub struct Lint {
 
 #[derive(Debug)]
 pub struct DumpDefaultConfig;
+
+#[derive(Debug)]
+pub struct Version;

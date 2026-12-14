@@ -16,11 +16,6 @@ use cmake_guru_syntax::parse_cmake_text;
 
 fn main() -> Result<(), Box<dyn Error + Sync + Send>> {
     let flags = flags::CmakeGuru::from_env_or_exit();
-    if flags.version {
-        println!("cmake-guru {}", env!("CARGO_PKG_VERSION"));
-        return Ok(());
-    }
-
     match flags.subcommand {
         flags::CmakeGuruCmd::LspServer(lsp) => {
             let is_linter_enabled = lsp.enable_linter.unwrap_or_default();
@@ -81,6 +76,10 @@ fn main() -> Result<(), Box<dyn Error + Sync + Send>> {
         }
         flags::CmakeGuruCmd::DumpDefaultConfig(_) => {
             config_utils::dump_cmake_guru_default_config()?;
+        }
+        flags::CmakeGuruCmd::Version(_) => {
+            println!("cmake-guru {}", env!("CARGO_PKG_VERSION"));
+            return Ok(());
         }
     };
 
