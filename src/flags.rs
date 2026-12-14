@@ -5,7 +5,10 @@ xflags::xflags! {
 
     cmd cmake-guru {
         /// Start the language server protocol (LSP).
-        default cmd lsp-server {}
+        default cmd lsp-server {
+            /// Enable linter on language server protocol.
+            optional --enable-linter enable_linter: bool
+        }
 
         /// Check semantic analysis of Cmake file.
         cmd check {
@@ -19,7 +22,7 @@ xflags::xflags! {
             required path: PathBuf
 
             /// Path of Cmake Guru config file.
-            optional config: PathBuf
+            optional --config config: PathBuf
         }
 
         /// Lint Cmake file.
@@ -28,7 +31,7 @@ xflags::xflags! {
             required path: PathBuf
 
             /// Path of Cmake Guru config file.
-            optional config: PathBuf
+            optional --config config: PathBuf
         }
 
         /// Print the Cmake-guru default config in `cmake-guru.toml`.
@@ -72,7 +75,9 @@ pub enum CmakeGuruCmd {
 }
 
 #[derive(Debug)]
-pub struct LspServer;
+pub struct LspServer {
+    pub enable_linter: Option<bool>,
+}
 
 #[derive(Debug)]
 pub struct Verify {

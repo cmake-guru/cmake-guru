@@ -22,7 +22,10 @@ fn main() -> Result<(), Box<dyn Error + Sync + Send>> {
     }
 
     match flags.subcommand {
-        flags::CmakeGuruCmd::LspServer(_) => lsp::start_lsp()?,
+        flags::CmakeGuruCmd::LspServer(lsp) => {
+            let is_linter_enabled = lsp.enable_linter.unwrap_or_default();
+            lsp::start_lsp(is_linter_enabled)?
+        }
         flags::CmakeGuruCmd::Verify(verify) => {
             let file_path_buf = verify.path;
             let content = read_file_content(&file_path_buf)?;

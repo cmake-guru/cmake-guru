@@ -10,6 +10,8 @@ edition.workspace = true
 [dependencies]
 cmake-guru-syntax.workspace = true
 cmake-guru-sema.workspace = true
+cmake-guru-lint.workspace = true
+cmake-guru-config.workspace = true
 
 lsp-server.workspace = true
 lsp-types.workspace = true
@@ -17,6 +19,7 @@ serde_json.workspace = true
 
 anyhow.workspace = true
 line-index.workspace = true
+url = "2.5.9"
 
 [dev-dependencies]
 pretty_assertions.workspace = true

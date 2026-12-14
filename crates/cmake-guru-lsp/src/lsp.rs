@@ -12,17 +12,18 @@ use cmake_guru_syntax::syntax_tree::CmakeScript;
 
 use crate::capabilities::server_capabilities;
 
-pub fn start_lsp() -> anyhow::Result<()> {
-    Lsp::new().run()
+pub fn start_lsp(is_linter_enabled: bool) -> anyhow::Result<()> {
+    Lsp::new(is_linter_enabled).run()
 }
 
 pub(crate) struct Lsp {
     pub(crate) documents: HashMap<Uri, (CmakeScript, LineIndex)>,
+    pub(crate) is_linter_enabled: bool,
 }
 
 impl Lsp {
-    fn new() -> Self {
-        Lsp { documents: HashMap::default() }
+    fn new(is_linter_enabled: bool) -> Self {
+        Lsp { documents: HashMap::default(), is_linter_enabled }
     }
 
     pub fn run(&mut self) -> anyhow::Result<()> {
