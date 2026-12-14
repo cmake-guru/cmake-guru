@@ -14,7 +14,8 @@ dev_addr = "localhost:3000"
 nav = [
   { "Get started" = "index.md" },
   { "Check & Verify" = "check.md" },
-  { "Linter" = "linter.md" }
+  { "Linter" = "linter.md" },
+  { "Language server" = "lsp.md" }
 ]
 
 [project.theme]
