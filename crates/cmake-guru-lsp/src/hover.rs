@@ -1,4 +1,5 @@
 use crate::builtin::CMAKE_BUILTIN_COMMANDS;
+use crate::builtin::CMAKE_BUILTIN_MODULES;
 use crate::builtin::CMAKE_BUILTIN_POLICIES;
 use crate::builtin::CMAKE_BUILTIN_VARIABLES;
 use crate::builtin::CmakeDocument;
@@ -89,8 +90,13 @@ fn on_token_hover_request(token: SyntaxToken) -> Option<Hover> {
             return CMAKE_BUILTIN_POLICIES.get(token_str).map(make_markdown_hover);
         }
 
-        // Cmake variable or module
+        // Cmake variable hover
         if let Some(description) = CMAKE_BUILTIN_VARIABLES.get(&token_str.to_lowercase()) {
+            return Some(make_markdown_hover(description));
+        }
+
+        // Cmake module hover
+        if let Some(description) = CMAKE_BUILTIN_MODULES.get(&token_str.to_lowercase()) {
             return Some(make_markdown_hover(description));
         }
     }
@@ -114,6 +120,27 @@ mod tests {
     use pretty_assertions::assert_eq;
 
     use crate::extract_cursor_offset;
+
+    #[test]
+    fn test_hover_cmake_builtin_modules() {
+        let inputs = vec!["include(Android?TestUtilities)"];
+
+        for input in inputs {
+            let (new_input, mark_pos) = extract_cursor_offset(input).unwrap();
+            let position = Position { line: 0, character: mark_pos };
+
+            let line_index = LineIndex::new(&new_input);
+            let (cmake_script, diags) = parse_cmake_text(&new_input);
+            assert_eq!(diags.len(), 0);
+            let hover_result = on_hover(&cmake_script, &line_index, position);
+            assert!(hover_result.is_some());
+            let hover = hover_result.unwrap();
+            let expected = CmakeDocument::new(
+                "Create a test that automatically loads specified data onto an Android device",
+            );
+            assert_eq!(hover, make_markdown_hover(&expected))
+        }
+    }
 
     #[test]
     fn test_hover_cmake_builtin_commands() {

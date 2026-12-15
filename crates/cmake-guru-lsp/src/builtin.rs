@@ -2,6 +2,7 @@ use std::collections::HashMap;
 use std::process::Command;
 use std::sync::LazyLock;
 
+const CMAKE_HELP_MODULES_SUBCOMMAND: &str = "--help-modules";
 const CMAKE_HELP_COMMANDS_SUBCOMMAND: &str = "--help-commands";
 const CMAKE_HELP_VARIABLES_SUBCOMMAND: &str = "--help-variables";
 const CMAKE_HELP_POLICIES_SUBCOMMAND: &str = "--help-policies";
@@ -21,14 +22,8 @@ impl CmakeDocument {
     }
 }
 
-pub fn initalize_cmake_builtin_documents() {
-    #[allow(clippy::redundant_closure)]
-    std::thread::scope(|s| {
-        s.spawn(|| initalize_cmake_builtin_commands());
-        s.spawn(|| initalize_cmake_builtin_variables());
-        s.spawn(|| initalize_cmake_builtin_policies());
-    });
-}
+pub static CMAKE_BUILTIN_MODULES: LazyLock<HashMap<String, CmakeDocument>> =
+    LazyLock::new(collect_cmake_builtin_modules_docs);
 
 pub static CMAKE_BUILTIN_COMMANDS: LazyLock<HashMap<String, CmakeDocument>> =
     LazyLock::new(collect_cmake_builtin_commands_docs);
@@ -38,6 +33,20 @@ pub static CMAKE_BUILTIN_VARIABLES: LazyLock<HashMap<String, CmakeDocument>> =
 
 pub static CMAKE_BUILTIN_POLICIES: LazyLock<HashMap<String, CmakeDocument>> =
     LazyLock::new(collect_cmake_builtin_policies_docs);
+
+pub fn initalize_cmake_builtin_documents() {
+    #[allow(clippy::redundant_closure)]
+    std::thread::scope(|s| {
+        s.spawn(|| initalize_cmake_builtin_modules());
+        s.spawn(|| initalize_cmake_builtin_commands());
+        s.spawn(|| initalize_cmake_builtin_variables());
+        s.spawn(|| initalize_cmake_builtin_policies());
+    });
+}
+
+fn initalize_cmake_builtin_modules() {
+    let _ = &*CMAKE_BUILTIN_MODULES;
+}
 
 fn initalize_cmake_builtin_commands() {
     let _ = &*CMAKE_BUILTIN_COMMANDS;
@@ -57,6 +66,21 @@ fn collect_cmake_documents(kind: &str) -> HashMap<String, CmakeDocument> {
         return parse_cmake_documents(content);
     }
     HashMap::new()
+}
+
+fn collect_cmake_builtin_modules_docs() -> HashMap<String, CmakeDocument> {
+    if cfg!(test) {
+        let mut docs: HashMap<String, CmakeDocument> = HashMap::new();
+        docs.insert(
+            "AndroidTestUtilities".to_string().to_lowercase(),
+            CmakeDocument::new(
+                "Create a test that automatically loads specified data onto an Android device",
+            ),
+        );
+        return docs;
+    }
+
+    collect_cmake_documents(CMAKE_HELP_MODULES_SUBCOMMAND)
 }
 
 fn collect_cmake_builtin_commands_docs() -> HashMap<String, CmakeDocument> {
@@ -97,7 +121,7 @@ fn collect_cmake_builtin_policies_docs() -> HashMap<String, CmakeDocument> {
     collect_cmake_documents(CMAKE_HELP_POLICIES_SUBCOMMAND)
 }
 
-pub fn parse_cmake_documents(content: String) -> HashMap<String, CmakeDocument> {
+fn parse_cmake_documents(content: String) -> HashMap<String, CmakeDocument> {
     let mut compontents: HashMap<String, CmakeDocument> = HashMap::new();
 
     let mut lines = content.lines().peekable();
