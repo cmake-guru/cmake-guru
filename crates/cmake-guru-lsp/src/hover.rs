@@ -88,7 +88,7 @@ fn on_token_hover_request(token: SyntaxToken) -> Option<Hover> {
             return CMAKE_BUILTIN_POLICIES.get(token_str).map(make_markdown_hover);
         }
 
-        if let Some(description) = CMAKE_BUILTIN_VARIABLES.get(token_str) {
+        if let Some(description) = CMAKE_BUILTIN_VARIABLES.get(&token_str.to_lowercase()) {
             return Some(make_markdown_hover(description));
         }
     }

@@ -67,7 +67,7 @@ fn collect_cmake_builtin_variables_docs() -> HashMap<String, CmakeDocument> {
     if cfg!(test) {
         let mut docs: HashMap<String, CmakeDocument> = HashMap::new();
         docs.insert(
-            "CMAKE_CURRENT_FUNCTION".to_string(),
+            "CMAKE_CURRENT_FUNCTION".to_string().to_lowercase(),
             CmakeDocument::new("holds the name of the currently executing function"),
         );
         return docs;
@@ -135,7 +135,7 @@ pub fn parse_cmake_documents(content: String) -> HashMap<String, CmakeDocument> 
                             .insert(current_header.to_string(), CmakeDocument::new(current_desc));
                     }
 
-                    current_header = current_line.to_string();
+                    current_header = current_line.to_string().to_lowercase();
                     current_desc = String::new();
 
                     skip_next_line = true;
