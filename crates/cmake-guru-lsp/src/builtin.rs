@@ -60,6 +60,12 @@ fn collect_cmake_documents(kind: &str) -> HashMap<String, CmakeDocument> {
 }
 
 fn collect_cmake_builtin_commands_docs() -> HashMap<String, CmakeDocument> {
+    if cfg!(test) {
+        let mut docs: HashMap<String, CmakeDocument> = HashMap::new();
+        docs.insert("cmake_policy".to_string(), CmakeDocument::new("Manage CMake Policy settings"));
+        return docs;
+    }
+
     collect_cmake_documents(CMAKE_HELP_COMMANDS_SUBCOMMAND)
 }
 
@@ -87,6 +93,7 @@ fn collect_cmake_builtin_policies_docs() -> HashMap<String, CmakeDocument> {
         );
         return docs;
     }
+
     collect_cmake_documents(CMAKE_HELP_POLICIES_SUBCOMMAND)
 }
 
