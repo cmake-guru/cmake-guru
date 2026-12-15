@@ -1,26 +1,163 @@
 use std::collections::HashMap;
+use std::process::Command;
 use std::sync::LazyLock;
 
-pub static CMAKE_BUILTIN_VARIABLES: LazyLock<HashMap<String, String>> =
-    LazyLock::new(init_cmake_builtin_variables_table);
+const CMAKE_HELP_COMMANDS_SUBCOMMAND: &str = "--help-commands";
+const CMAKE_HELP_VARIABLES_SUBCOMMAND: &str = "--help-variables";
+const CMAKE_HELP_POLICIES_SUBCOMMAND: &str = "--help-policies";
 
-fn init_cmake_builtin_variables_table() -> HashMap<String, String> {
-    let mut table: HashMap<String, String> = HashMap::new();
-    table.insert(
-        "CMAKE_CURRENT_FUNCTION".into(),
-        "holds the name of the currently executing function".into(),
-    );
-    table
+#[derive(Debug)]
+pub struct CmakeDocument {
+    documents: String,
 }
 
-pub static CMAKE_BUILTIN_POLICIES: LazyLock<HashMap<String, String>> =
-    LazyLock::new(init_cmake_builtin_policies_table);
+impl CmakeDocument {
+    pub fn new(documents: impl Into<String>) -> Self {
+        Self { documents: documents.into() }
+    }
 
-fn init_cmake_builtin_policies_table() -> HashMap<String, String> {
-    let mut table: HashMap<String, String> = HashMap::new();
-    table.insert(
-        "CMP0180".into(),
-        "``project()`` always sets ``<PROJECT-NAME>_*`` as normal variables".into(),
-    );
-    table
+    pub fn documents(&self) -> &str {
+        &self.documents
+    }
+}
+
+pub fn initalize_cmake_builtin_documents() {
+    #[allow(clippy::redundant_closure)]
+    std::thread::scope(|s| {
+        s.spawn(|| initalize_cmake_builtin_commands());
+        s.spawn(|| initalize_cmake_builtin_variables());
+        s.spawn(|| initalize_cmake_builtin_policies());
+    });
+}
+
+pub static CMAKE_BUILTIN_COMMANDS: LazyLock<HashMap<String, CmakeDocument>> =
+    LazyLock::new(collect_cmake_builtin_commands_docs);
+
+pub static CMAKE_BUILTIN_VARIABLES: LazyLock<HashMap<String, CmakeDocument>> =
+    LazyLock::new(collect_cmake_builtin_variables_docs);
+
+pub static CMAKE_BUILTIN_POLICIES: LazyLock<HashMap<String, CmakeDocument>> =
+    LazyLock::new(collect_cmake_builtin_policies_docs);
+
+fn initalize_cmake_builtin_commands() {
+    let _ = &*CMAKE_BUILTIN_COMMANDS;
+}
+
+fn initalize_cmake_builtin_variables() {
+    let _ = &*CMAKE_BUILTIN_VARIABLES;
+}
+
+fn initalize_cmake_builtin_policies() {
+    let _ = &*CMAKE_BUILTIN_POLICIES;
+}
+
+fn collect_cmake_documents(kind: &str) -> HashMap<String, CmakeDocument> {
+    if let Ok(output) = Command::new("cmake").arg(kind).output() {
+        let content = String::from_utf8_lossy(&output.stdout).to_string();
+        return parse_cmake_documents(content);
+    }
+    HashMap::new()
+}
+
+fn collect_cmake_builtin_commands_docs() -> HashMap<String, CmakeDocument> {
+    collect_cmake_documents(CMAKE_HELP_COMMANDS_SUBCOMMAND)
+}
+
+fn collect_cmake_builtin_variables_docs() -> HashMap<String, CmakeDocument> {
+    if cfg!(test) {
+        let mut docs: HashMap<String, CmakeDocument> = HashMap::new();
+        docs.insert(
+            "CMAKE_CURRENT_FUNCTION".to_string(),
+            CmakeDocument::new("holds the name of the currently executing function"),
+        );
+        return docs;
+    }
+
+    collect_cmake_documents(CMAKE_HELP_VARIABLES_SUBCOMMAND)
+}
+
+fn collect_cmake_builtin_policies_docs() -> HashMap<String, CmakeDocument> {
+    if cfg!(test) {
+        let mut docs: HashMap<String, CmakeDocument> = HashMap::new();
+        docs.insert(
+            "CMP0180".to_string(),
+            CmakeDocument::new(
+                "``project()`` always sets ``<PROJECT-NAME>_*`` as normal variables",
+            ),
+        );
+        return docs;
+    }
+    collect_cmake_documents(CMAKE_HELP_POLICIES_SUBCOMMAND)
+}
+
+pub fn parse_cmake_documents(content: String) -> HashMap<String, CmakeDocument> {
+    let mut compontents: HashMap<String, CmakeDocument> = HashMap::new();
+
+    let mut lines = content.lines().peekable();
+    let mut current_header = String::new();
+    let mut current_desc = String::new();
+
+    let mut start_parsing_component_docs = false;
+    let mut skip_next_line = false;
+
+    while let Some(current_line) = lines.next() {
+        if skip_next_line {
+            skip_next_line = false;
+            continue;
+        }
+
+        if let Some(next_line) = lines.peek() {
+            let next_line_len = next_line.len();
+            if next_line_len != 0 {
+                // Start of section document
+                if next_line.eq(&"=".repeat(next_line_len)) {
+                    if start_parsing_component_docs
+                        && !current_header.is_empty()
+                        && !current_desc.is_empty()
+                    {
+                        compontents
+                            .insert(current_header.to_string(), CmakeDocument::new(current_desc));
+
+                        current_header = String::new();
+                        current_desc = String::new();
+                    }
+                    skip_next_line = true;
+                    continue;
+                }
+
+                // Start of component document
+                if next_line.eq(&"-".repeat(next_line_len)) {
+                    if start_parsing_component_docs
+                        && !current_header.is_empty()
+                        && !current_desc.is_empty()
+                    {
+                        compontents
+                            .insert(current_header.to_string(), CmakeDocument::new(current_desc));
+                    }
+
+                    current_header = current_line.to_string();
+                    current_desc = String::new();
+
+                    skip_next_line = true;
+                    start_parsing_component_docs = true;
+                    continue;
+                }
+
+                if skip_next_line {
+                    skip_next_line = false;
+                    continue;
+                }
+
+                // Appent to the current component documents
+                current_desc.push_str(current_line);
+                current_desc.push('\n');
+                continue;
+            }
+
+            current_desc.push_str(current_line);
+            current_desc.push('\n');
+        }
+    }
+
+    compontents
 }

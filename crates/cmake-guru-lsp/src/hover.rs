@@ -1,5 +1,6 @@
 use crate::builtin::CMAKE_BUILTIN_POLICIES;
 use crate::builtin::CMAKE_BUILTIN_VARIABLES;
+use crate::builtin::CmakeDocument;
 use crate::lsp::Lsp;
 
 use anyhow::Result;
@@ -96,9 +97,10 @@ fn on_token_hover_request(token: SyntaxToken) -> Option<Hover> {
 }
 
 #[inline]
-fn make_markdown_hover(expected: impl Into<String>) -> Hover {
+fn make_markdown_hover(expected: &CmakeDocument) -> Hover {
     let kind = MarkupKind::Markdown;
-    let contents = HoverContents::Markup(MarkupContent { kind, value: expected.into() });
+    let contents =
+        HoverContents::Markup(MarkupContent { kind, value: expected.documents().into() });
     Hover { contents, range: None }
 }
 
@@ -125,8 +127,8 @@ mod tests {
             let hover_result = on_hover(&cmake_script, &line_index, position);
             assert!(hover_result.is_some());
             let hover = hover_result.unwrap();
-            let expected = "holds the name of the currently executing function";
-            assert_eq!(hover, make_markdown_hover(expected))
+            let expected = CmakeDocument::new("holds the name of the currently executing function");
+            assert_eq!(hover, make_markdown_hover(&expected))
         }
     }
 
@@ -144,8 +146,10 @@ mod tests {
             let hover_result = on_hover(&cmake_script, &line_index, position);
             assert!(hover_result.is_some());
             let hover = hover_result.unwrap();
-            let expected = "``project()`` always sets ``<PROJECT-NAME>_*`` as normal variables";
-            assert_eq!(hover, make_markdown_hover(expected))
+            let expected = CmakeDocument::new(
+                "``project()`` always sets ``<PROJECT-NAME>_*`` as normal variables",
+            );
+            assert_eq!(hover, make_markdown_hover(&expected))
         }
     }
 }

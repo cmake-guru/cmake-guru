@@ -11,6 +11,7 @@ use lsp_types::notification::Notification;
 use cmake_guru_config::config::CmakeGuruConfig;
 use cmake_guru_syntax::syntax_tree::CmakeScript;
 
+use crate::builtin::initalize_cmake_builtin_documents;
 use crate::capabilities::server_capabilities;
 
 pub fn start_lsp(is_linter_enabled: bool) -> anyhow::Result<()> {
@@ -58,6 +59,8 @@ impl Lsp {
             }
             return Err(e.into());
         }
+
+        initalize_cmake_builtin_documents();
 
         match (self.main_event_loop(&connection), io_threads.join()) {
             (Err(loop_e), Err(join_e)) => anyhow::bail!("{loop_e}\n{join_e}"),
