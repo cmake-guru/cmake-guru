@@ -13,8 +13,8 @@ pub struct CmakeDocument {
 }
 
 impl CmakeDocument {
-    pub fn new(documents: impl Into<String>) -> Self {
-        Self { documents: documents.into() }
+    pub fn new(documents: impl Into<String>) -> CmakeDocument {
+        CmakeDocument { documents: documents.into() }
     }
 
     pub fn documents(&self) -> &str {

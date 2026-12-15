@@ -49,17 +49,17 @@ pub struct CmakeGuru {
 
 impl CmakeGuru {
     #[allow(dead_code)]
-    pub fn from_env_or_exit() -> Self {
+    pub fn from_env_or_exit() -> CmakeGuru {
         Self::from_env_or_exit_()
     }
 
     #[allow(dead_code)]
-    pub fn from_env() -> xflags::Result<Self> {
+    pub fn from_env() -> xflags::Result<CmakeGuru> {
         Self::from_env_()
     }
 
     #[allow(dead_code)]
-    pub fn from_vec(args: Vec<std::ffi::OsString>) -> xflags::Result<Self> {
+    pub fn from_vec(args: Vec<std::ffi::OsString>) -> xflags::Result<CmakeGuru> {
         Self::from_vec_(args)
     }
 }

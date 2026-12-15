@@ -5,7 +5,7 @@ use std::ops::Deref;
 pub struct TextSize(rowan::TextSize);
 
 impl From<rowan::TextSize> for TextSize {
-    fn from(value: rowan::TextSize) -> Self {
+    fn from(value: rowan::TextSize) -> TextSize {
         TextSize(value)
     }
 }
@@ -31,7 +31,7 @@ impl fmt::Display for TextSize {
 }
 
 impl From<usize> for TextSize {
-    fn from(value: usize) -> Self {
+    fn from(value: usize) -> TextSize {
         TextSize(rowan::TextSize::new(value as u32))
     }
 }
@@ -53,13 +53,13 @@ impl Deref for TextRange {
 }
 
 impl From<TextSize> for TextRange {
-    fn from(value: TextSize) -> Self {
+    fn from(value: TextSize) -> TextRange {
         TextRange(rowan::TextRange::new(value.0, value.0))
     }
 }
 
 impl From<rowan::TextRange> for TextRange {
-    fn from(value: rowan::TextRange) -> Self {
+    fn from(value: rowan::TextRange) -> TextRange {
         TextRange(value)
     }
 }

@@ -50,7 +50,7 @@ impl SyntaxKind {
 }
 
 impl From<SyntaxKind> for rowan::SyntaxKind {
-    fn from(kind: SyntaxKind) -> Self {
+    fn from(kind: SyntaxKind) -> rowan::SyntaxKind {
         Self(kind as u16)
     }
 }

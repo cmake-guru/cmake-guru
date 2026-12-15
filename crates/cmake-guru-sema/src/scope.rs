@@ -86,7 +86,7 @@ pub(crate) struct ScopeContext {
 }
 
 impl ScopeContext {
-    pub(crate) fn new() -> Self {
+    pub(crate) fn new() -> ScopeContext {
         ScopeContext { scopes: Vec::default(), signatures: HashMap::default() }
     }
 

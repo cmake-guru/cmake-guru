@@ -25,7 +25,7 @@ pub(crate) struct Lsp {
 }
 
 impl Lsp {
-    fn new(is_linter_enabled: bool) -> Self {
+    fn new(is_linter_enabled: bool) -> Lsp {
         Lsp { documents: HashMap::default(), configs: HashMap::default(), is_linter_enabled }
     }
 
