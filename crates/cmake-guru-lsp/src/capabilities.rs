@@ -17,7 +17,7 @@ pub fn server_capabilities() -> ServerCapabilities {
                 "{".into(), // Variable reference in case if ${}
                 "(".into(), // Command arguments
             ]),
-            resolve_provider: Some(true),
+            resolve_provider: Some(false), // Docs will be provided during completions
             ..Default::default()
         }),
         inlay_hint_provider: Some(OneOf::Left(true)),

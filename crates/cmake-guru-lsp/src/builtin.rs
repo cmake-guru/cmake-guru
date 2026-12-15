@@ -110,7 +110,7 @@ fn collect_cmake_builtin_policies_docs() -> HashMap<String, CmakeDocument> {
     if cfg!(test) {
         let mut docs: HashMap<String, CmakeDocument> = HashMap::new();
         docs.insert(
-            "CMP0180".to_string(),
+            "CMP0180".to_lowercase().to_string(),
             CmakeDocument::new(
                 "``project()`` always sets ``<PROJECT-NAME>_*`` as normal variables",
             ),

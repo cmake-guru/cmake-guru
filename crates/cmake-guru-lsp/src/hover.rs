@@ -87,7 +87,7 @@ fn on_token_hover_request(token: SyntaxToken) -> Option<Hover> {
     if is_argument {
         // Cmake Policy hover
         if token_str.starts_with("CMP") {
-            return CMAKE_BUILTIN_POLICIES.get(token_str).map(make_markdown_hover);
+            return CMAKE_BUILTIN_POLICIES.get(&token_str.to_lowercase()).map(make_markdown_hover);
         }
 
         // Cmake variable hover

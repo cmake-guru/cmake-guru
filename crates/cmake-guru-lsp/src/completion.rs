@@ -1,3 +1,4 @@
+use crate::builtin::CMAKE_BUILTIN_POLICIES;
 use crate::lsp::Lsp;
 
 use anyhow::Result;
@@ -9,9 +10,13 @@ use lsp_server::Connection;
 use lsp_server::Request;
 use lsp_server::Response;
 use lsp_types::CompletionItem;
+use lsp_types::CompletionItemKind;
 use lsp_types::CompletionParams;
 use lsp_types::CompletionResponse;
+use lsp_types::Documentation;
 use lsp_types::InsertTextFormat;
+use lsp_types::MarkupContent;
+use lsp_types::MarkupKind;
 use lsp_types::Position;
 
 use cmake_guru_syntax::syntax_node::SyntaxNode;
@@ -92,8 +97,15 @@ fn command_argument_completion(
 
     let cursor_idx: usize = (cursor_offset - argument.text_range().start()).into();
     let cursor_prefix = argument.text()[..cursor_idx].to_string();
+
+    // Auto complete for ${}, $ENV{}, $CACHE{}
     if cursor_prefix.ends_with("$") {
         return Some(dolor_sign_argument_completions());
+    }
+
+    // Auto complete for policies
+    if cursor_prefix.starts_with("CMP") {
+        return Some(cmake_builtin_policy_completions(&cursor_prefix));
     }
 
     None
@@ -121,6 +133,29 @@ fn dolor_sign_argument_completions() -> Vec<CompletionItem> {
             ..Default::default()
         },
     ]
+}
+
+#[inline]
+fn cmake_builtin_policy_completions(prefix: &str) -> Vec<CompletionItem> {
+    let prefix_lower = prefix.to_lowercase();
+    let mut complestions: Vec<CompletionItem> = vec![];
+    for (policy, document) in CMAKE_BUILTIN_POLICIES.iter() {
+        if policy.starts_with(&prefix_lower) {
+            let completion = CompletionItem {
+                label: policy.to_uppercase(),
+                kind: Some(CompletionItemKind::VARIABLE),
+                insert_text: Some(policy.to_uppercase()),
+                insert_text_format: Some(InsertTextFormat::PLAIN_TEXT),
+                documentation: Some(Documentation::MarkupContent(MarkupContent {
+                    kind: MarkupKind::Markdown,
+                    value: document.documents().into(),
+                })),
+                ..Default::default()
+            };
+            complestions.push(completion);
+        }
+    }
+    complestions
 }
 
 #[cfg(test)]
