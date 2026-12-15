@@ -5,6 +5,7 @@ use lsp_types::request::Completion;
 use lsp_types::request::DocumentSymbolRequest;
 use lsp_types::request::FoldingRangeRequest;
 use lsp_types::request::GotoDefinition;
+use lsp_types::request::HoverRequest;
 use lsp_types::request::InlayHintRequest;
 use lsp_types::request::Request;
 
@@ -21,6 +22,7 @@ impl Lsp {
             GotoDefinition::METHOD => self.on_go_to_definition_request(request, connection),
             FoldingRangeRequest::METHOD => self.on_folding_range_request(request, connection),
             DocumentSymbolRequest::METHOD => self.on_document_symbols_request(request, connection),
+            HoverRequest::METHOD => self.on_hover_request(request, connection),
             InlayHintRequest::METHOD => self.on_inlay_hint_request(request, connection),
             _ => Ok(()),
         }

@@ -1,10 +1,12 @@
 pub mod lsp;
 
+mod builtin;
 mod capabilities;
 mod completion;
 mod document_symbols;
 mod folding_ranges;
 mod goto_definition;
+mod hover;
 mod inlay_hint;
 mod notification;
 mod request;

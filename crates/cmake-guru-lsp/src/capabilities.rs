@@ -1,5 +1,6 @@
 use lsp_types::CompletionOptions;
 use lsp_types::FoldingRangeProviderCapability;
+use lsp_types::HoverProviderCapability;
 use lsp_types::OneOf;
 use lsp_types::ServerCapabilities;
 use lsp_types::TextDocumentSyncCapability;
@@ -21,6 +22,7 @@ pub fn server_capabilities() -> ServerCapabilities {
         }),
         inlay_hint_provider: Some(OneOf::Left(true)),
         definition_provider: Some(lsp_types::OneOf::Left(true)),
+        hover_provider: Some(HoverProviderCapability::Simple(true)),
         ..Default::default()
     }
 }
