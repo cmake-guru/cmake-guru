@@ -52,7 +52,9 @@ cmake-guru verify <file> <config_file>
 
 ### Check syntax and semantic analysis
 
-`cmake-guru check <file>`
+```
+cmake-guru check <file>
+```
 
 ### Lint file
 
@@ -63,7 +65,9 @@ cmake-guru lint <file> <config_file>
 
 ### Generate the default config `cmake-guru.toml` file
 
-`cmake-guru dump-default-config <file>`
+```
+cmake-guru dump-default-config
+```
 
 ## Use it as language server in your editor.
 
@@ -75,6 +79,21 @@ Visual Studio Code plugin: [vscode-cmake-guru](https://github.com/cmake-guru/vsc
 ```lua
 vim.lsp.config("cmake-guru", {
   cmd = { "cmake-guru" },
+  filetypes = { "cmake" },
+})
+
+vim.lsp.enable("cmake-guru")
+```
+
+Integrate with neovim with linter enabled.
+
+
+```lua
+vim.lsp.config("cmake-guru", {
+  cmd = { 
+    "cmake-guru",
+    "--enable-linter"
+  },
   filetypes = { "cmake" },
 })
 
