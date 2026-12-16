@@ -1,11 +1,12 @@
-use std::collections::HashMap;
-use std::sync::LazyLock;
-
+use crate::builtin::CMAKE_BUILTIN_COMMANDS;
 use crate::builtin::CMAKE_BUILTIN_MODULES;
 use crate::builtin::CMAKE_BUILTIN_POLICIES;
 use crate::builtin::CMAKE_BUILTIN_VARIABLES;
 use crate::builtin::CmakeDocument;
 use crate::lsp::Lsp;
+
+use std::collections::HashMap;
+use std::sync::LazyLock;
 
 use anyhow::Result;
 use line_index::LineCol;
@@ -76,7 +77,6 @@ fn on_node_complete_request(
 }
 
 #[inline]
-#[allow(clippy::collapsible_if)]
 fn on_token_complete_request(
     token: SyntaxToken,
     cursor_offset: TextSize,
@@ -85,8 +85,19 @@ fn on_token_complete_request(
         if let Some(argument) = CmakeArgument::cast(parent) {
             return command_argument_completion(&argument, cursor_offset);
         }
+        return command_completion(&token, cursor_offset);
     }
     None
+}
+
+#[inline]
+fn command_completion(token: &SyntaxToken, cursor_offset: TextSize) -> Option<Vec<CompletionItem>> {
+    if cursor_offset < token.text_range().start() {
+        return None;
+    }
+    let cursor_idx: usize = (cursor_offset - token.text_range().start()).into();
+    let cursor_prefix = token.text()[..cursor_idx].to_string();
+    Some(cmake_builtin_command_completions(&cursor_prefix))
 }
 
 #[inline]
@@ -98,6 +109,10 @@ fn command_argument_completion(
     if let Some(command) = argument.command()
         && command.is_function_or_macro()
     {
+        return None;
+    }
+
+    if cursor_offset < argument.text_range().start() {
         return None;
     }
 
@@ -149,6 +164,29 @@ fn dolor_sign_argument_completions() -> Vec<CompletionItem> {
             ..Default::default()
         },
     ]
+}
+
+#[inline]
+fn cmake_builtin_command_completions(prefix: &str) -> Vec<CompletionItem> {
+    let prefix_lower = prefix.to_lowercase();
+    let mut complestions: Vec<CompletionItem> = vec![];
+    for (label, document) in CMAKE_BUILTIN_COMMANDS.iter() {
+        if label.starts_with(&prefix_lower) {
+            let completion = CompletionItem {
+                label: document.label().to_string(),
+                kind: Some(CompletionItemKind::FUNCTION),
+                insert_text: Some(format!("{}($0)", document.label()).to_string()),
+                insert_text_format: Some(InsertTextFormat::SNIPPET),
+                documentation: Some(Documentation::MarkupContent(MarkupContent {
+                    kind: MarkupKind::Markdown,
+                    value: document.documents().into(),
+                })),
+                ..Default::default()
+            };
+            complestions.push(completion);
+        }
+    }
+    complestions
 }
 
 #[inline]
@@ -209,6 +247,22 @@ mod tests {
             assert!(completion_items.is_some());
             let completions = completion_items.unwrap();
             assert_eq!(completions.len(), 3);
+        }
+    }
+
+    #[test]
+    fn test_complete_command() {
+        let inputs = vec!["cmake_pol?"];
+        for input in inputs {
+            let (new_input, mark_pos) = extract_cursor_offset(input).unwrap();
+            let position = Position { line: 0, character: mark_pos };
+
+            let line_index = LineIndex::new(&new_input);
+            let (cmake_script, _) = parse_cmake_text(&new_input);
+            let completion_result = on_completion(&cmake_script, &line_index, position);
+            assert!(completion_result.is_some());
+            let completion_items = completion_result.unwrap();
+            assert_str_eq!(completion_items[0].label, "cmake_policy");
         }
     }
 
