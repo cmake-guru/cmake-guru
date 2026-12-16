@@ -136,6 +136,7 @@ mod tests {
             assert!(hover_result.is_some());
             let hover = hover_result.unwrap();
             let expected = CmakeDocument::new(
+                "AndroidTestUtilities",
                 "Create a test that automatically loads specified data onto an Android device",
             );
             assert_eq!(hover, make_markdown_hover(&expected))
@@ -156,7 +157,7 @@ mod tests {
             let hover_result = on_hover(&cmake_script, &line_index, position);
             assert!(hover_result.is_some());
             let hover = hover_result.unwrap();
-            let expected = CmakeDocument::new("Manage CMake Policy settings");
+            let expected = CmakeDocument::new("cmake_policy", "Manage CMake Policy settings");
             assert_eq!(hover, make_markdown_hover(&expected))
         }
     }
@@ -175,7 +176,10 @@ mod tests {
             let hover_result = on_hover(&cmake_script, &line_index, position);
             assert!(hover_result.is_some());
             let hover = hover_result.unwrap();
-            let expected = CmakeDocument::new("holds the name of the currently executing function");
+            let expected = CmakeDocument::new(
+                "CMAKE_CURRENT_FUNCTION",
+                "holds the name of the currently executing function",
+            );
             assert_eq!(hover, make_markdown_hover(&expected))
         }
     }
@@ -195,6 +199,7 @@ mod tests {
             assert!(hover_result.is_some());
             let hover = hover_result.unwrap();
             let expected = CmakeDocument::new(
+                "CMP0180",
                 "``project()`` always sets ``<PROJECT-NAME>_*`` as normal variables",
             );
             assert_eq!(hover, make_markdown_hover(&expected))

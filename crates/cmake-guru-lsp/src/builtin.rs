@@ -9,12 +9,17 @@ const CMAKE_HELP_POLICIES_SUBCOMMAND: &str = "--help-policies";
 
 #[derive(Debug)]
 pub struct CmakeDocument {
+    label: String,
     documents: String,
 }
 
 impl CmakeDocument {
-    pub fn new(documents: impl Into<String>) -> CmakeDocument {
-        CmakeDocument { documents: documents.into() }
+    pub fn new(label: impl Into<String>, documents: impl Into<String>) -> CmakeDocument {
+        CmakeDocument { label: label.into(), documents: documents.into() }
+    }
+
+    pub fn label(&self) -> &str {
+        &self.label
     }
 
     pub fn documents(&self) -> &str {
@@ -74,6 +79,7 @@ fn collect_cmake_builtin_modules_docs() -> HashMap<String, CmakeDocument> {
         docs.insert(
             "AndroidTestUtilities".to_string().to_lowercase(),
             CmakeDocument::new(
+                "AndroidTestUtilities",
                 "Create a test that automatically loads specified data onto an Android device",
             ),
         );
@@ -86,7 +92,10 @@ fn collect_cmake_builtin_modules_docs() -> HashMap<String, CmakeDocument> {
 fn collect_cmake_builtin_commands_docs() -> HashMap<String, CmakeDocument> {
     if cfg!(test) {
         let mut docs: HashMap<String, CmakeDocument> = HashMap::new();
-        docs.insert("cmake_policy".to_string(), CmakeDocument::new("Manage CMake Policy settings"));
+        docs.insert(
+            "cmake_policy".to_string(),
+            CmakeDocument::new("cmake_policy", "Manage CMake Policy settings"),
+        );
         return docs;
     }
 
@@ -98,7 +107,10 @@ fn collect_cmake_builtin_variables_docs() -> HashMap<String, CmakeDocument> {
         let mut docs: HashMap<String, CmakeDocument> = HashMap::new();
         docs.insert(
             "CMAKE_CURRENT_FUNCTION".to_string().to_lowercase(),
-            CmakeDocument::new("holds the name of the currently executing function"),
+            CmakeDocument::new(
+                "CMAKE_CURRENT_FUNCTION",
+                "holds the name of the currently executing function",
+            ),
         );
         return docs;
     }
@@ -112,6 +124,7 @@ fn collect_cmake_builtin_policies_docs() -> HashMap<String, CmakeDocument> {
         docs.insert(
             "CMP0180".to_lowercase().to_string(),
             CmakeDocument::new(
+                "CMP0180",
                 "``project()`` always sets ``<PROJECT-NAME>_*`` as normal variables",
             ),
         );
@@ -146,8 +159,10 @@ fn parse_cmake_documents(content: String) -> HashMap<String, CmakeDocument> {
                         && !current_header.is_empty()
                         && !current_desc.is_empty()
                     {
-                        compontents
-                            .insert(current_header.to_string(), CmakeDocument::new(current_desc));
+                        compontents.insert(
+                            current_header.to_string().to_lowercase(),
+                            CmakeDocument::new(current_header, current_desc),
+                        );
 
                         current_header = String::new();
                         current_desc = String::new();
@@ -162,11 +177,13 @@ fn parse_cmake_documents(content: String) -> HashMap<String, CmakeDocument> {
                         && !current_header.is_empty()
                         && !current_desc.is_empty()
                     {
-                        compontents
-                            .insert(current_header.to_string(), CmakeDocument::new(current_desc));
+                        compontents.insert(
+                            current_header.to_string().to_lowercase(),
+                            CmakeDocument::new(current_header, current_desc),
+                        );
                     }
 
-                    current_header = current_line.to_string().to_lowercase();
+                    current_header = current_line.to_string();
                     current_desc = String::new();
 
                     skip_next_line = true;

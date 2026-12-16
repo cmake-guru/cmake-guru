@@ -1,4 +1,10 @@
+use std::collections::HashMap;
+use std::sync::LazyLock;
+
+use crate::builtin::CMAKE_BUILTIN_MODULES;
 use crate::builtin::CMAKE_BUILTIN_POLICIES;
+use crate::builtin::CMAKE_BUILTIN_VARIABLES;
+use crate::builtin::CmakeDocument;
 use crate::lsp::Lsp;
 
 use anyhow::Result;
@@ -105,10 +111,20 @@ fn command_argument_completion(
 
     // Auto complete for policies
     if cursor_prefix.starts_with("CMP") {
-        return Some(cmake_builtin_policy_completions(&cursor_prefix));
+        return Some(cmake_builtin_collection_completions(&cursor_prefix, &CMAKE_BUILTIN_POLICIES));
     }
 
-    None
+    let mut complestions: Vec<CompletionItem> = vec![];
+    let mut variables =
+        cmake_builtin_collection_completions(&cursor_prefix, &CMAKE_BUILTIN_VARIABLES);
+    let mut modules = cmake_builtin_collection_completions(&cursor_prefix, &CMAKE_BUILTIN_MODULES);
+    if variables.is_empty() && modules.is_empty() {
+        return None;
+    }
+
+    complestions.append(&mut variables);
+    complestions.append(&mut modules);
+    Some(complestions)
 }
 
 #[inline]
@@ -136,15 +152,18 @@ fn dolor_sign_argument_completions() -> Vec<CompletionItem> {
 }
 
 #[inline]
-fn cmake_builtin_policy_completions(prefix: &str) -> Vec<CompletionItem> {
+fn cmake_builtin_collection_completions(
+    prefix: &str,
+    collection: &LazyLock<HashMap<String, CmakeDocument>>,
+) -> Vec<CompletionItem> {
     let prefix_lower = prefix.to_lowercase();
     let mut complestions: Vec<CompletionItem> = vec![];
-    for (policy, document) in CMAKE_BUILTIN_POLICIES.iter() {
-        if policy.starts_with(&prefix_lower) {
+    for (label, document) in collection.iter() {
+        if label.starts_with(&prefix_lower) {
             let completion = CompletionItem {
-                label: policy.to_uppercase(),
+                label: document.label().to_string(),
                 kind: Some(CompletionItemKind::VARIABLE),
-                insert_text: Some(policy.to_uppercase()),
+                insert_text: Some(document.label().to_string()),
                 insert_text_format: Some(InsertTextFormat::PLAIN_TEXT),
                 documentation: Some(Documentation::MarkupContent(MarkupContent {
                     kind: MarkupKind::Markdown,
@@ -164,6 +183,7 @@ mod tests {
     use super::*;
     use cmake_guru_syntax::parse_cmake_text;
     use pretty_assertions::assert_eq;
+    use pretty_assertions::assert_str_eq;
 
     use crate::extract_cursor_offset;
 
@@ -189,6 +209,57 @@ mod tests {
             assert!(completion_items.is_some());
             let completions = completion_items.unwrap();
             assert_eq!(completions.len(), 3);
+        }
+    }
+
+    #[test]
+    fn test_complete_policy() {
+        let inputs = vec!["cmake_policy(CMP01?)", "cmake_policy(SET CMP0? NEW)"];
+        for input in inputs {
+            let (new_input, mark_pos) = extract_cursor_offset(input).unwrap();
+            let position = Position { line: 0, character: mark_pos };
+
+            let line_index = LineIndex::new(&new_input);
+            let (cmake_script, diags) = parse_cmake_text(&new_input);
+            assert_eq!(diags.len(), 0);
+            let completion_result = on_completion(&cmake_script, &line_index, position);
+            assert!(completion_result.is_some());
+            let completion_items = completion_result.unwrap();
+            assert_str_eq!(completion_items[0].label, "CMP0180");
+        }
+    }
+
+    #[test]
+    fn test_complete_variables() {
+        let inputs = vec!["message(STATUS CMAKE_CURRENT_F?)"];
+        for input in inputs {
+            let (new_input, mark_pos) = extract_cursor_offset(input).unwrap();
+            let position = Position { line: 0, character: mark_pos };
+
+            let line_index = LineIndex::new(&new_input);
+            let (cmake_script, diags) = parse_cmake_text(&new_input);
+            assert_eq!(diags.len(), 0);
+            let completion_result = on_completion(&cmake_script, &line_index, position);
+            assert!(completion_result.is_some());
+            let completion_items = completion_result.unwrap();
+            assert_str_eq!(completion_items[0].label, "CMAKE_CURRENT_FUNCTION");
+        }
+    }
+
+    #[test]
+    fn test_complete_modules() {
+        let inputs = vec!["include(Android?)"];
+        for input in inputs {
+            let (new_input, mark_pos) = extract_cursor_offset(input).unwrap();
+            let position = Position { line: 0, character: mark_pos };
+
+            let line_index = LineIndex::new(&new_input);
+            let (cmake_script, diags) = parse_cmake_text(&new_input);
+            assert_eq!(diags.len(), 0);
+            let completion_result = on_completion(&cmake_script, &line_index, position);
+            assert!(completion_result.is_some());
+            let completion_items = completion_result.unwrap();
+            assert_str_eq!(completion_items[0].label, "AndroidTestUtilities");
         }
     }
 
