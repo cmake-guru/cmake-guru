@@ -9,6 +9,15 @@ Cmake-Guru designed to be extendable modularized analyzer to provide a syntax, s
 editor or CLI, 
 </p>
 
+<p align="center">
+  <video 
+    src="assets/demo.mp4"
+    width="100%"
+    type="video/mp4"
+    controls autoplay loop muted>
+  </video>
+</p>
+
 # Why Cmake-Guru?
 
 - The parser is implemented using the Red-Green Syntax Tree approtch (Inspired by Roslyn, Swift-syntax and Rust-analyizer)
