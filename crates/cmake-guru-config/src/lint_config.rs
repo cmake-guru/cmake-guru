@@ -10,6 +10,9 @@ pub struct LintConfig {
     command_invocation_name_case: NameStyle,
 
     #[serde(default = "default_ignored")]
+    callable_name_case: NameStyle,
+
+    #[serde(default = "default_ignored")]
     callable_argument_name_case: NameStyle,
 
     #[serde(default = "default_true")]
@@ -38,6 +41,8 @@ impl Default for LintConfig {
     fn default() -> LintConfig {
         LintConfig {
             command_invocation_name_case: NameStyle::Ignore,
+
+            callable_name_case: NameStyle::Ignore,
             callable_argument_name_case: NameStyle::Ignore,
 
             empty_blocks: true,
@@ -55,7 +60,10 @@ impl LintConfig {
     pub fn new_disabled() -> LintConfig {
         LintConfig {
             command_invocation_name_case: NameStyle::Ignore,
+
+            callable_name_case: NameStyle::Ignore,
             callable_argument_name_case: NameStyle::Ignore,
+
             empty_blocks: false,
             missing_final_newline: false,
             use_non_target_directive: false,
@@ -68,6 +76,10 @@ impl LintConfig {
 
     pub fn command_invocation_name_case_style(&self) -> NameStyle {
         self.command_invocation_name_case
+    }
+
+    pub fn callable_name_case_style(&self) -> NameStyle {
+        self.callable_name_case
     }
 
     pub fn callable_argument_name_case_style(&self) -> NameStyle {
@@ -104,6 +116,10 @@ impl LintConfig {
 
     pub fn set_command_invocation_name_case(&mut self, case: NameStyle) {
         self.command_invocation_name_case = case
+    }
+
+    pub fn set_callable_name_case(&mut self, case: NameStyle) {
+        self.callable_name_case = case
     }
 
     pub fn set_callable_argument_name_case(&mut self, case: NameStyle) {

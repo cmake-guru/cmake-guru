@@ -1,6 +1,7 @@
 pub mod linter;
 
 mod lint_callable_args_name_case;
+mod lint_callable_name_case;
 mod lint_command_invocation_name_case;
 mod lint_commands_on_same_line;
 mod lint_control_flow;

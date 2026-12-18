@@ -46,6 +46,7 @@ impl<'a> Linter<'a> {
                 "set" => self.check_set_command(&command, &mut diagnostics),
                 "foreach" => self.check_foreach_command(&command, &mut diagnostics),
                 "function" | "macro" => {
+                    self.check_callable_name_case(&command, &mut diagnostics);
                     self.check_callable_argument_name_case(&command, &mut diagnostics)
                 }
                 "endfunction" | "endmacro" | "endforeach" | "endif" | "endwhile" => {

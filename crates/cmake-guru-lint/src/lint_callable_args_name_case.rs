@@ -92,7 +92,7 @@ mod tests {
         let inputs = vec!["function(foo Ab)", "function(foo a_b)", "function(foo a)"];
 
         let mut config = LintConfig::new_disabled();
-        config.set_command_invocation_name_case(NameStyle::Upper);
+        config.set_callable_argument_name_case(NameStyle::Upper);
 
         for input in inputs {
             let line_index = LineIndex::new(input);
@@ -100,7 +100,7 @@ mod tests {
             assert_eq!(diags.len(), 0);
             let lint_diags = linter::lint(&config, &cmake_script, &line_index);
             assert_eq!(lint_diags.len(), 1);
-            let message = "Command invocation name doesn't matches `upper_case` case style";
+            let message = "Command argument name doesn't matches `upper_case` case style";
             assert_str_eq!(lint_diags[0].message(), message);
         }
     }
