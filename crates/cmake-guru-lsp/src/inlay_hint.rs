@@ -1,6 +1,7 @@
 use crate::lsp::Lsp;
 
 use anyhow::Result;
+use line_index::LineCol;
 use line_index::LineIndex;
 use lsp_server::Connection;
 use lsp_server::Request;
@@ -53,33 +54,13 @@ fn callable_inlay_hint(command: &CmakeCommand, line_index: &LineIndex, hints: &m
     // Inlay hint for function/macro name
     if let Some(name) = command.first_arg() {
         let line_col = line_index.line_col(name.text_range().start());
-        let hint = InlayHint {
-            position: Position { line: line_col.line, character: line_col.col },
-            label: "name:".to_string().into(),
-            kind: Some(InlayHintKind::PARAMETER),
-            padding_left: None,
-            padding_right: Some(true),
-            tooltip: Some("Callable name".to_string().into()),
-            text_edits: None,
-            data: None,
-        };
-        hints.push(hint);
+        hints.push(create_inlay_hint("name:", "Callable name", line_col));
     }
 
     // Inlay hint for function/macro arguments
     if let Some(first_def_arg) = command.args().nth(1) {
         let line_col = line_index.line_col(first_def_arg.text_range().start());
-        let hint = InlayHint {
-            position: Position { line: line_col.line, character: line_col.col },
-            label: "args:".to_string().into(),
-            kind: Some(InlayHintKind::PARAMETER),
-            padding_left: None,
-            padding_right: Some(true),
-            tooltip: Some("Callable arguments".to_string().into()),
-            text_edits: None,
-            data: None,
-        };
-        hints.push(hint);
+        hints.push(create_inlay_hint("args:", "Callable arguments", line_col));
     }
 }
 
@@ -88,17 +69,23 @@ fn foreach_inlay_hint(command: &CmakeCommand, line_index: &LineIndex, hints: &mu
     // Inlay hint for foreach variable name
     if let Some(name) = command.first_arg() {
         let line_col = line_index.line_col(name.text_range().start());
-        let hint = InlayHint {
-            position: Position { line: line_col.line, character: line_col.col },
-            label: "loop_var:".to_string().into(),
-            kind: Some(InlayHintKind::PARAMETER),
-            padding_left: None,
-            padding_right: Some(true),
-            tooltip: Some("Loop variable".to_string().into()),
-            text_edits: None,
-            data: None,
-        };
-        hints.push(hint);
+        hints.push(create_inlay_hint("loop_var:", "Loop variable", line_col));
+    }
+
+    if let Some(second_arg) = command.args().nth(1) {
+        let second_arg_text = second_arg.text();
+        if second_arg_text == "RANGE" {
+            // Range arguments can be one of the following
+            // - RANGE <stop>
+            // - RANGE <start> <stop>
+            // - RANGE <start> <stop> <step>
+            let range_argc = command.args_count() - 2;
+            if range_argc == 1 {
+                let stop = command.args().nth(2).unwrap();
+                let line_col = line_index.line_col(stop.text_range().start());
+                hints.push(create_inlay_hint("0..<=", "Range stop", line_col));
+            }
+        }
     }
 }
 
@@ -111,17 +98,25 @@ fn condition_inlay_hint(
     // Inlay hint for if/while condition
     if let Some(name) = command.first_arg() {
         let line_col = line_index.line_col(name.text_range().start());
-        let hint = InlayHint {
-            position: Position { line: line_col.line, character: line_col.col },
-            label: "condition:".to_string().into(),
-            kind: Some(InlayHintKind::PARAMETER),
-            padding_left: None,
-            padding_right: Some(true),
-            tooltip: Some("Control flow condition".to_string().into()),
-            text_edits: None,
-            data: None,
-        };
-        hints.push(hint);
+        hints.push(create_inlay_hint("Condition:", "Control flow condition", line_col));
+    }
+}
+
+#[inline]
+fn create_inlay_hint(
+    label: impl Into<String>,
+    tooltip: impl Into<String>,
+    line_col: LineCol,
+) -> InlayHint {
+    InlayHint {
+        position: Position { line: line_col.line, character: line_col.col },
+        label: label.into().into(),
+        kind: Some(InlayHintKind::PARAMETER),
+        padding_left: None,
+        padding_right: Some(true),
+        tooltip: Some(tooltip.into().into()),
+        text_edits: None,
+        data: None,
     }
 }
 
@@ -131,6 +126,7 @@ mod tests {
     use super::*;
     use cmake_guru_syntax::parse_cmake_text;
     use pretty_assertions::assert_eq;
+    use pretty_assertions::assert_str_eq;
 
     #[test]
     fn test_inlay_hint_for_callable_name() {
@@ -167,8 +163,33 @@ mod tests {
             assert_eq!(diags.len(), 0);
             let hints = collect_inlay_hints(&cmake_script, &line_index);
             assert_eq!(hints.len(), 1);
-            assert_eq!(hints[0].kind, Some(InlayHintKind::PARAMETER))
+            let loop_var_hint = &hints[0];
+            assert_eq!(loop_var_hint.kind, Some(InlayHintKind::PARAMETER));
+            let hint_label: String = format!("{:?}", loop_var_hint.label);
+            assert_str_eq!(hint_label, "String(\"loop_var:\")");
         }
+    }
+
+    #[test]
+    fn test_inlay_hint_for_foreech_range_stop() {
+        let input = "foreach(i RANGE 10)";
+        let line_index = LineIndex::new(&input);
+        let (cmake_script, diags) = parse_cmake_text(&input);
+        assert_eq!(diags.len(), 0);
+
+        // Expected: foreach(loop_var: i RANGE 0..<=10)
+        let hints = collect_inlay_hints(&cmake_script, &line_index);
+        assert_eq!(hints.len(), 2);
+
+        let loop_var_hint = &hints[0];
+        assert_eq!(loop_var_hint.kind, Some(InlayHintKind::PARAMETER));
+        let hint_label: String = format!("{:?}", loop_var_hint.label);
+        assert_str_eq!(hint_label, "String(\"loop_var:\")");
+
+        let range_stop_hint = &hints[1];
+        assert_eq!(range_stop_hint.kind, Some(InlayHintKind::PARAMETER));
+        let hint_label: String = format!("{:?}", range_stop_hint.label);
+        assert_str_eq!(hint_label, "String(\"0..<=\")");
     }
 
     #[test]
