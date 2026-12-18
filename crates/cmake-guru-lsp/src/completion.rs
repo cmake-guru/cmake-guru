@@ -119,7 +119,17 @@ fn command_argument_completion(
     let cursor_idx: usize = (cursor_offset - argument.text_range().start()).into();
     let cursor_prefix = argument.text()[..cursor_idx].to_string();
 
-    // Auto complete for ${}, $ENV{}, $CACHE{}
+    // Auto complete for ${<variables>}
+    if cursor_prefix.contains("${")
+        && !cursor_prefix.ends_with("$")
+        && let Some(variable_prefix) = cursor_prefix.split("${").last()
+    {
+        let variables =
+            cmake_builtin_collection_completions(variable_prefix, &CMAKE_BUILTIN_VARIABLES);
+        return Some(variables);
+    }
+
+    // Auto complete to ${}, $ENV{}, $CACHE{}
     if cursor_prefix.ends_with("$") {
         return Some(dolor_sign_argument_completions());
     }
@@ -129,16 +139,15 @@ fn command_argument_completion(
         return Some(cmake_builtin_collection_completions(&cursor_prefix, &CMAKE_BUILTIN_POLICIES));
     }
 
-    let mut complestions: Vec<CompletionItem> = vec![];
-    let mut variables =
-        cmake_builtin_collection_completions(&cursor_prefix, &CMAKE_BUILTIN_VARIABLES);
-    let mut modules = cmake_builtin_collection_completions(&cursor_prefix, &CMAKE_BUILTIN_MODULES);
+    let variables = cmake_builtin_collection_completions(&cursor_prefix, &CMAKE_BUILTIN_VARIABLES);
+    let modules = cmake_builtin_collection_completions(&cursor_prefix, &CMAKE_BUILTIN_MODULES);
     if variables.is_empty() && modules.is_empty() {
         return None;
     }
 
-    complestions.append(&mut variables);
-    complestions.append(&mut modules);
+    let mut complestions = Vec::with_capacity(variables.len() + modules.len());
+    complestions.extend(variables);
+    complestions.extend(modules);
     Some(complestions)
 }
 
@@ -224,6 +233,37 @@ mod tests {
     use pretty_assertions::assert_str_eq;
 
     use crate::extract_cursor_offset;
+
+    #[test]
+    fn test_complete_variable_dereference() {
+        let inputs = vec![
+            "command(${?})",
+            "command(first ${?)",
+            "command(first second ${?)",
+            "command(first second ${? forth)",
+            "command(first second ${DEST_DIR}/${?)",
+            "set(outdir \"${DEST_DIR}${?\")",
+            "set(outdir /path_1/${?/path_2)",
+            "command(${CMAKE_?})",
+            "command(\"${CMAKE_?}\")",
+            "command(\"${CMAKE_CURRENT?}\")",
+            "command(\"${CMAKE_CURRENT_?}\")",
+        ];
+
+        for input in inputs {
+            let (new_input, mark_pos) = extract_cursor_offset(input).unwrap();
+            let position = Position { line: 0, character: mark_pos };
+
+            let line_index = LineIndex::new(&new_input);
+            let (cmake_script, diags) = parse_cmake_text(&new_input);
+            assert_eq!(diags.len(), 0);
+            let completion_items = on_completion(&cmake_script, &line_index, position);
+            assert!(completion_items.is_some());
+            let completion_items = completion_items.unwrap();
+            assert_eq!(completion_items.len(), 1);
+            assert_str_eq!(completion_items[0].label, "CMAKE_CURRENT_FUNCTION");
+        }
+    }
 
     #[test]
     fn test_complete_argument_with_dolar_sign() {
