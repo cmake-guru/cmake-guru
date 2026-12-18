@@ -75,15 +75,34 @@ fn foreach_inlay_hint(command: &CmakeCommand, line_index: &LineIndex, hints: &mu
     if let Some(second_arg) = command.args().nth(1) {
         let second_arg_text = second_arg.text();
         if second_arg_text == "RANGE" {
-            // Range arguments can be one of the following
-            // - RANGE <stop>
-            // - RANGE <start> <stop>
-            // - RANGE <start> <stop> <step>
             let range_argc = command.args_count() - 2;
+            if range_argc > 3 {
+                return;
+            }
+
+            // Range arguments can be one of the following
+            // argc=1 -> RANGE <stop>
+            // argc=2 -> RANGE <start> <stop>
+            // argc=3 -> RANGE <start> <stop> <step>
             if range_argc == 1 {
-                let stop = command.args().nth(2).unwrap();
-                let line_col = line_index.line_col(stop.text_range().start());
+                let start = command.args().nth(2).unwrap();
+                let line_col = line_index.line_col(start.text_range().start());
                 hints.push(create_inlay_hint("0..<=", "Range stop", line_col));
+                return;
+            }
+
+            let start = command.args().nth(2).unwrap();
+            let line_col = line_index.line_col(start.text_range().start());
+            hints.push(create_inlay_hint("start:", "Range start", line_col));
+
+            let stop = command.args().nth(3).unwrap();
+            let line_col = line_index.line_col(stop.text_range().start());
+            hints.push(create_inlay_hint("stop:", "Range stop", line_col));
+
+            if range_argc == 3 {
+                let step = command.args().nth(4).unwrap();
+                let line_col = line_index.line_col(step.text_range().start());
+                hints.push(create_inlay_hint("step:", "Range step", line_col));
             }
         }
     }
@@ -190,6 +209,65 @@ mod tests {
         assert_eq!(range_stop_hint.kind, Some(InlayHintKind::PARAMETER));
         let hint_label: String = format!("{:?}", range_stop_hint.label);
         assert_str_eq!(hint_label, "String(\"0..<=\")");
+    }
+
+    #[test]
+    fn test_inlay_hint_for_foreech_range_start_stop() {
+        let input = "foreach(i RANGE 1 10)";
+        let line_index = LineIndex::new(&input);
+        let (cmake_script, diags) = parse_cmake_text(&input);
+        assert_eq!(diags.len(), 0);
+
+        // Expected: foreach(loop_var: i RANGE start:1 stop:10)
+        let hints = collect_inlay_hints(&cmake_script, &line_index);
+        assert_eq!(hints.len(), 3);
+
+        let loop_var_hint = &hints[0];
+        assert_eq!(loop_var_hint.kind, Some(InlayHintKind::PARAMETER));
+        let hint_label: String = format!("{:?}", loop_var_hint.label);
+        assert_str_eq!(hint_label, "String(\"loop_var:\")");
+
+        let range_start_hint = &hints[1];
+        assert_eq!(range_start_hint.kind, Some(InlayHintKind::PARAMETER));
+        let hint_label: String = format!("{:?}", range_start_hint.label);
+        assert_str_eq!(hint_label, "String(\"start:\")");
+
+        let range_stop_hint = &hints[2];
+        assert_eq!(range_stop_hint.kind, Some(InlayHintKind::PARAMETER));
+        let hint_label: String = format!("{:?}", range_stop_hint.label);
+        assert_str_eq!(hint_label, "String(\"stop:\")");
+    }
+
+    #[test]
+    fn test_inlay_hint_for_foreech_range_start_stop_step() {
+        let input = "foreach(i RANGE 1 10 2)";
+        let line_index = LineIndex::new(&input);
+        let (cmake_script, diags) = parse_cmake_text(&input);
+        assert_eq!(diags.len(), 0);
+
+        // Expected: foreach(loop_var: i RANGE start:1 stop:10 step:2)
+        let hints = collect_inlay_hints(&cmake_script, &line_index);
+        assert_eq!(hints.len(), 4);
+
+        let loop_var_hint = &hints[0];
+        assert_eq!(loop_var_hint.kind, Some(InlayHintKind::PARAMETER));
+        let hint_label: String = format!("{:?}", loop_var_hint.label);
+        assert_str_eq!(hint_label, "String(\"loop_var:\")");
+
+        let range_start_hint = &hints[1];
+        assert_eq!(range_start_hint.kind, Some(InlayHintKind::PARAMETER));
+        let hint_label: String = format!("{:?}", range_start_hint.label);
+        assert_str_eq!(hint_label, "String(\"start:\")");
+
+        let range_stop_hint = &hints[2];
+        assert_eq!(range_stop_hint.kind, Some(InlayHintKind::PARAMETER));
+        let hint_label: String = format!("{:?}", range_stop_hint.label);
+        assert_str_eq!(hint_label, "String(\"stop:\")");
+
+        let range_step_hint = &hints[3];
+        assert_eq!(range_step_hint.kind, Some(InlayHintKind::PARAMETER));
+        let hint_label: String = format!("{:?}", range_step_hint.label);
+        assert_str_eq!(hint_label, "String(\"step:\")");
     }
 
     #[test]
