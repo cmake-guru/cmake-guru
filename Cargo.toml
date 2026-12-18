@@ -1,11 +1,11 @@
 [package]
 name = "cmake-guru"
-authors = ["AmrDeveloper"]
 version = "0.1.0"
 repository = "https://github.com/cmake-guru/cmake-guru"
 description = "A CMake language analyzer"
-license = "MIT"
-edition = "2024"
+authors.workspace = true
+license.workspace = true
+edition.workspace = true
 
 [workspace]
 members = [
