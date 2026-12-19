@@ -76,7 +76,7 @@ fn foreach_inlay_hint(command: &CmakeCommand, line_index: &LineIndex, hints: &mu
         let second_arg_text = second_arg.text();
         if second_arg_text == "RANGE" {
             let range_argc = command.args_count() - 2;
-            if range_argc > 3 {
+            if range_argc == 0 || range_argc > 3 {
                 return;
             }
 
