@@ -30,6 +30,11 @@ impl<'a> Sema<'a> {
         {
             let range_argc = command.args_count() - 2;
             let (start, stop, step) = match range_argc {
+                0 => {
+                    let message = "missing specifications after `RANGE` keyword";
+                    diagnostics.push(Diagnostic::simple(message, second_argument.text_range()));
+                    return;
+                }
                 1 => {
                     // foreach(<loop_var> RANGE <stop>)
                     let stop = try_parse_int(command, "stop", 2, diagnostics).0;
@@ -120,6 +125,19 @@ mod tests {
             let sema_diags = sema::sema(&cmake_script);
             assert_eq!(sema_diags.len(), 1);
             let expected_message = "missing range, lists or items after loop variable";
+            assert!(sema_diags[0].message().contains(expected_message));
+        }
+    }
+
+    #[test]
+    fn test_missing_loop_range_collections() {
+        let inputs = vec!["foreach(i RANGE) endforeach()"];
+        for input in inputs {
+            let (cmake_script, diags) = parse_cmake_text(&input);
+            assert_eq!(diags.len(), 0);
+            let sema_diags = sema::sema(&cmake_script);
+            assert_eq!(sema_diags.len(), 1);
+            let expected_message = "missing specifications after `RANGE` keyword";
             assert!(sema_diags[0].message().contains(expected_message));
         }
     }
