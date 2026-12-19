@@ -9,6 +9,22 @@ impl<'a> Sema<'a> {
         command: &CmakeCommand,
         diagnostics: &mut Vec<Diagnostic>,
     ) {
+        let argc = command.args_count();
+
+        // foreach() <- missing loop_var
+        if argc == 0 {
+            let message = "missing loop variable as first argument";
+            diagnostics.push(Diagnostic::simple(message, command.name().text_range()));
+            return;
+        }
+
+        // foreach(<IDENT>) <- missing range, lists or items
+        if argc == 1 {
+            let message = "missing range, lists or items after loop variable";
+            diagnostics.push(Diagnostic::simple(message, command.name().text_range()));
+            return;
+        }
+
         if let Some(second_argument) = command.args().nth(1)
             && second_argument.text() == "RANGE"
         {
@@ -81,6 +97,32 @@ mod tests {
     use cmake_guru_syntax::parse_cmake_text;
     use pretty_assertions::assert_eq;
     use pretty_assertions::assert_str_eq;
+
+    #[test]
+    fn test_missing_loop_var() {
+        let inputs = vec!["foreach() endforeach()"];
+        for input in inputs {
+            let (cmake_script, diags) = parse_cmake_text(&input);
+            assert_eq!(diags.len(), 0);
+            let sema_diags = sema::sema(&cmake_script);
+            assert_eq!(sema_diags.len(), 1);
+            let expected_message = "missing loop variable as first argument";
+            assert!(sema_diags[0].message().contains(expected_message));
+        }
+    }
+
+    #[test]
+    fn test_missing_loop_collections() {
+        let inputs = vec!["foreach(i) endforeach()"];
+        for input in inputs {
+            let (cmake_script, diags) = parse_cmake_text(&input);
+            assert_eq!(diags.len(), 0);
+            let sema_diags = sema::sema(&cmake_script);
+            assert_eq!(sema_diags.len(), 1);
+            let expected_message = "missing range, lists or items after loop variable";
+            assert!(sema_diags[0].message().contains(expected_message));
+        }
+    }
 
     #[test]
     fn test_invalid_foreach_range_values() {

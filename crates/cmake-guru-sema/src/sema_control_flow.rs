@@ -96,7 +96,13 @@ mod tests {
 
     #[test]
     fn test_invalid_end_command_for_scopes() {
-        let inputs = vec!["function(name)", "block()", "if()", "while()", "foreach()"];
+        let inputs = vec![
+            "function(name)",
+            "block()",
+            "if(condition)",
+            "while(condition)",
+            "foreach(i a b c)",
+        ];
         for input in inputs {
             let (cmake_script, diags) = parse_cmake_text(&input);
             assert_eq!(diags.len(), 0);
