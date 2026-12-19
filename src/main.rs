@@ -71,6 +71,13 @@ fn main() -> Result<(), Box<dyn Error + Sync + Send>> {
             let file_path = file_path_buf.to_str().unwrap();
             reporter::report_diagnostics(file_path, &content, &diags)?;
         }
+        flags::CmakeGuruCmd::Tree(tree) => {
+            let file_path_buf = tree.path;
+            let content = read_file_content(&file_path_buf)?;
+
+            let (cmake_script, _) = parse_cmake_text(&content);
+            println!("{:#?}", cmake_script.syntax())
+        }
         flags::CmakeGuruCmd::DumpDefaultConfig(_) => {
             config_utils::dump_cmake_guru_default_config()?;
         }

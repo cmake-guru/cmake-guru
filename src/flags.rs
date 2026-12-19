@@ -34,6 +34,12 @@ xflags::xflags! {
             optional --config config: PathBuf
         }
 
+        /// Print Cmake file as tree.
+        cmd tree {
+            /// Path of Cmake file to print the tree structure.
+            required path: PathBuf
+        }
+
         /// Print the Cmake-guru default config in `cmake-guru.toml`.
         cmd dump-default-config {}
 
@@ -70,6 +76,7 @@ pub enum CmakeGuruCmd {
     Verify(Verify),
     Check(Check),
     Lint(Lint),
+    Tree(Tree),
     DumpDefaultConfig(DumpDefaultConfig),
     Version(Version),
 }
@@ -94,6 +101,11 @@ pub struct Check {
 pub struct Lint {
     pub path: PathBuf,
     pub config: Option<PathBuf>,
+}
+
+#[derive(Debug)]
+pub struct Tree {
+    pub path: PathBuf,
 }
 
 #[derive(Debug)]
