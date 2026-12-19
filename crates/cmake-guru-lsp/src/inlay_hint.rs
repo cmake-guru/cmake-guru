@@ -66,16 +66,36 @@ fn callable_inlay_hint(command: &CmakeCommand, line_index: &LineIndex, hints: &m
 
 #[inline]
 fn foreach_inlay_hint(command: &CmakeCommand, line_index: &LineIndex, hints: &mut Vec<InlayHint>) {
+    let foreach_argc = command.args_count();
+    if foreach_argc == 0 {
+        return;
+    }
+
     // Inlay hint for foreach variable name
     if let Some(name) = command.first_arg() {
         let line_col = line_index.line_col(name.text_range().start());
         hints.push(create_inlay_hint("loop_var:", "Loop variable", line_col));
     }
 
+    let command_text = command.text();
+    let is_modern_foreach = command_text.contains("IN") || command_text.contains("RANGE");
+
+    // Legacy foreach -> foreach(<var> <items>)
+    if !is_modern_foreach {
+        let items_count = foreach_argc - 1;
+        // Legacy foreach -> foreach(<var>) without items
+        if items_count == 0 {
+            let loop_var = command.first_arg().unwrap();
+            let line_col = line_index.line_col(loop_var.text_range().end());
+            hints.push(create_inlay_hint("in []", "Loop over empty items", line_col));
+        }
+        return;
+    }
+
     if let Some(second_arg) = command.args().nth(1) {
         let second_arg_text = second_arg.text();
         if second_arg_text == "RANGE" {
-            let range_argc = command.args_count() - 2;
+            let range_argc = foreach_argc - 2;
             if range_argc == 0 || range_argc > 3 {
                 return;
             }
@@ -170,6 +190,29 @@ mod tests {
             let hints = collect_inlay_hints(&cmake_script, &line_index);
             assert_eq!(hints.len(), 2);
             assert_eq!(hints[0].kind, Some(InlayHintKind::PARAMETER))
+        }
+    }
+
+    #[test]
+    fn test_inlay_hint_for_foreech_empty_items() {
+        let inputs = vec!["foreach(i)"];
+        for input in inputs {
+            let line_index = LineIndex::new(&input);
+            let (cmake_script, diags) = parse_cmake_text(&input);
+            assert_eq!(diags.len(), 0);
+
+            let hints = collect_inlay_hints(&cmake_script, &line_index);
+            assert_eq!(hints.len(), 2);
+
+            let loop_var_hint = &hints[0];
+            assert_eq!(loop_var_hint.kind, Some(InlayHintKind::PARAMETER));
+            let hint_label: String = format!("{:?}", loop_var_hint.label);
+            assert_str_eq!(hint_label, "String(\"loop_var:\")");
+
+            let empty_items = &hints[1];
+            assert_eq!(empty_items.kind, Some(InlayHintKind::PARAMETER));
+            let hint_label: String = format!("{:?}", empty_items.label);
+            assert_str_eq!(hint_label, "String(\"in []\")");
         }
     }
 
