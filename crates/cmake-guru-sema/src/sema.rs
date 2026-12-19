@@ -40,6 +40,7 @@ impl<'a> Sema<'a> {
                 self.check_callable_command(command, SignatureKind::Function, diagnostics)
             }
             "macro" => self.check_callable_command(command, SignatureKind::Macro, diagnostics),
+            "foreach" => self.check_foreach_command(command, diagnostics),
             "break" | "continue" => self.check_break_or_continue_command(command, diagnostics),
 
             "include_guard" => self.check_include_guard_command(command, diagnostics),
