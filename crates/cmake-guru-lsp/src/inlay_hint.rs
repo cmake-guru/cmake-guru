@@ -54,13 +54,13 @@ fn callable_inlay_hint(command: &CmakeCommand, line_index: &LineIndex, hints: &m
     // Inlay hint for function/macro name
     if let Some(name) = command.first_arg() {
         let line_col = line_index.line_col(name.text_range().start());
-        hints.push(create_inlay_hint("name:", "Callable name", line_col));
+        hints.push(create_inlay_hint_right_padding("name:", "Callable name", line_col));
     }
 
     // Inlay hint for function/macro arguments
     if let Some(first_def_arg) = command.args().nth(1) {
         let line_col = line_index.line_col(first_def_arg.text_range().start());
-        hints.push(create_inlay_hint("args:", "Callable arguments", line_col));
+        hints.push(create_inlay_hint_right_padding("args:", "Callable arguments", line_col));
     }
 }
 
@@ -74,7 +74,7 @@ fn foreach_inlay_hint(command: &CmakeCommand, line_index: &LineIndex, hints: &mu
     // Inlay hint for foreach variable name
     if let Some(name) = command.first_arg() {
         let line_col = line_index.line_col(name.text_range().start());
-        hints.push(create_inlay_hint("loop_var:", "Loop variable", line_col));
+        hints.push(create_inlay_hint_right_padding("loop_var:", "Loop variable", line_col));
     }
 
     let command_text = command.text();
@@ -87,8 +87,17 @@ fn foreach_inlay_hint(command: &CmakeCommand, line_index: &LineIndex, hints: &mu
         if items_count == 0 {
             let loop_var = command.first_arg().unwrap();
             let line_col = line_index.line_col(loop_var.text_range().end());
-            hints.push(create_inlay_hint("in []", "Loop over empty items", line_col));
+            hints.push(create_inlay_hint_left_padding("in []", "Loop over empty items", line_col));
+            return;
         }
+
+        let loop_var = command.first_arg().unwrap();
+        let line_col = line_index.line_col(loop_var.text_range().end());
+        hints.push(create_inlay_hint_left_padding("in [", "Loop items start", line_col));
+
+        let last_items = command.args().last().unwrap();
+        let line_col = line_index.line_col(last_items.text_range().end());
+        hints.push(create_inlay_hint_right_padding(" ]", "Loop items end", line_col));
         return;
     }
 
@@ -107,22 +116,22 @@ fn foreach_inlay_hint(command: &CmakeCommand, line_index: &LineIndex, hints: &mu
             if range_argc == 1 {
                 let start = command.args().nth(2).unwrap();
                 let line_col = line_index.line_col(start.text_range().start());
-                hints.push(create_inlay_hint("0..<=", "Range stop", line_col));
+                hints.push(create_inlay_hint_right_padding("0..<=", "Range stop", line_col));
                 return;
             }
 
             let start = command.args().nth(2).unwrap();
             let line_col = line_index.line_col(start.text_range().start());
-            hints.push(create_inlay_hint("start:", "Range start", line_col));
+            hints.push(create_inlay_hint_right_padding("start:", "Range start", line_col));
 
             let stop = command.args().nth(3).unwrap();
             let line_col = line_index.line_col(stop.text_range().start());
-            hints.push(create_inlay_hint("stop:", "Range stop", line_col));
+            hints.push(create_inlay_hint_right_padding("stop:", "Range stop", line_col));
 
             if range_argc == 3 {
                 let step = command.args().nth(4).unwrap();
                 let line_col = line_index.line_col(step.text_range().start());
-                hints.push(create_inlay_hint("step:", "Range step", line_col));
+                hints.push(create_inlay_hint_right_padding("step:", "Range step", line_col));
             }
         }
     }
@@ -137,12 +146,16 @@ fn condition_inlay_hint(
     // Inlay hint for if/while condition
     if let Some(name) = command.first_arg() {
         let line_col = line_index.line_col(name.text_range().start());
-        hints.push(create_inlay_hint("Condition:", "Control flow condition", line_col));
+        hints.push(create_inlay_hint_right_padding(
+            "Condition:",
+            "Control flow condition",
+            line_col,
+        ));
     }
 }
 
 #[inline]
-fn create_inlay_hint(
+fn create_inlay_hint_right_padding(
     label: impl Into<String>,
     tooltip: impl Into<String>,
     line_col: LineCol,
@@ -153,6 +166,24 @@ fn create_inlay_hint(
         kind: Some(InlayHintKind::PARAMETER),
         padding_left: None,
         padding_right: Some(true),
+        tooltip: Some(tooltip.into().into()),
+        text_edits: None,
+        data: None,
+    }
+}
+
+#[inline]
+fn create_inlay_hint_left_padding(
+    label: impl Into<String>,
+    tooltip: impl Into<String>,
+    line_col: LineCol,
+) -> InlayHint {
+    InlayHint {
+        position: Position { line: line_col.line, character: line_col.col },
+        label: label.into().into(),
+        kind: Some(InlayHintKind::PARAMETER),
+        padding_left: Some(true),
+        padding_right: None,
         tooltip: Some(tooltip.into().into()),
         text_edits: None,
         data: None,
@@ -194,7 +225,7 @@ mod tests {
     }
 
     #[test]
-    fn test_inlay_hint_for_foreech_empty_items() {
+    fn test_inlay_hint_legacy_foreech_empty_items() {
         let inputs = vec!["foreach(i)"];
         for input in inputs {
             let line_index = LineIndex::new(&input);
@@ -213,6 +244,32 @@ mod tests {
             assert_eq!(empty_items.kind, Some(InlayHintKind::PARAMETER));
             let hint_label: String = format!("{:?}", empty_items.label);
             assert_str_eq!(hint_label, "String(\"in []\")");
+        }
+    }
+
+    #[test]
+    fn test_inlay_hint_legacy_foreech_items() {
+        let inputs = vec!["foreach(i 1 2 3 4)"];
+        for input in inputs {
+            let line_index = LineIndex::new(&input);
+            let (cmake_script, diags) = parse_cmake_text(&input);
+            assert_eq!(diags.len(), 0);
+
+            let hints = collect_inlay_hints(&cmake_script, &line_index);
+            assert_eq!(hints.len(), 3);
+
+            let loop_var_hint = &hints[0];
+            assert_eq!(loop_var_hint.kind, Some(InlayHintKind::PARAMETER));
+            let hint_label: String = format!("{:?}", loop_var_hint.label);
+            assert_str_eq!(hint_label, "String(\"loop_var:\")");
+
+            let hint_start = &hints[1];
+            let hint_label: String = format!("{:?}", hint_start.label);
+            assert_str_eq!(hint_label, "String(\"in [\")");
+
+            let hint_end = &hints[2];
+            let hint_label: String = format!("{:?}", hint_end.label);
+            assert_str_eq!(hint_label, "String(\" ]\")");
         }
     }
 
