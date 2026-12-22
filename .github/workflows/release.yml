@@ -127,6 +127,7 @@ jobs:
           echo "target dir is: ${{ env.TARGET_DIR }}"
 
       - name: Build
+        shell: bash
         env:
           TARGET: ${{ matrix.target }}
         run: |
