@@ -70,7 +70,6 @@ jobs:
       RUST_BACKTRACE: 1
     strategy:
       matrix:
-        build: [linux, macos, macos-arm, win-msvc, win32-msvc]
         include:
           - build: linux
             os: ubuntu-22.04
@@ -128,7 +127,14 @@ jobs:
           echo "target dir is: ${{ env.TARGET_DIR }}"
 
       - name: Build
-        run: cargo build --release --locked --target ${{ matrix.target }}
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          if [[ "$TARGET" == *"unknown-linux-musl" ]]; then
+            cross build --release --locked --target "$TARGET"
+          else
+            cargo build --release --locked --target "$TARGET"
+          fi
 
       - name: Build release file
         shell: bash
