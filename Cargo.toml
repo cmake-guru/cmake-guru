@@ -23,11 +23,11 @@ license = "MIT"
 edition = "2024"
 
 [workspace.dependencies]
-cmake-guru-syntax = { path = "crates/cmake-guru-syntax" }
-cmake-guru-sema = { path = "crates/cmake-guru-sema" }
-cmake-guru-lint = { path = "crates/cmake-guru-lint" }
-cmake-guru-lsp = { path = "crates/cmake-guru-lsp" }
-cmake-guru-config = { path = "crates/cmake-guru-config" }
+cmake-guru-syntax = { path = "crates/cmake-guru-syntax", version = "0.1.0" }
+cmake-guru-sema = { path = "crates/cmake-guru-sema", version = "0.1.0" }
+cmake-guru-lint = { path = "crates/cmake-guru-lint", version = "0.1.0" }
+cmake-guru-lsp = { path = "crates/cmake-guru-lsp", version = "0.1.0" }
+cmake-guru-config = { path = "crates/cmake-guru-config", version = "0.1.0" }
 
 rowan = "0.17.0"
 line-index = "0.1.2"
