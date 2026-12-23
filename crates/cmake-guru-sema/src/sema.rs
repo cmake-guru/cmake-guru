@@ -70,6 +70,9 @@ impl<'a> Sema<'a> {
             "add_executable" => self.check_add_executable_command(command, diagnostics),
             "enable_testing" => self.check_enable_testing_command(command, diagnostics),
             "enable_language" => self.check_enable_language_command(command, diagnostics),
+            "set_target_properties" => {
+                self.check_set_target_properties_command(command, diagnostics)
+            }
             "include_regular_expression" => {
                 self.check_include_regular_expression_command(command, diagnostics)
             }
