@@ -146,11 +146,9 @@ fn condition_inlay_hint(
     // Inlay hint for if/while condition
     if let Some(name) = command.first_arg() {
         let line_col = line_index.line_col(name.text_range().start());
-        hints.push(create_inlay_hint_right_padding(
-            "Condition:",
-            "Control flow condition",
-            line_col,
-        ));
+        let hint =
+            create_inlay_hint_right_padding("Condition:", "Control flow condition", line_col);
+        hints.push(hint);
     }
 }
 

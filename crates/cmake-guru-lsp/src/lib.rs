@@ -9,6 +9,7 @@ mod goto_definition;
 mod hover;
 mod inlay_hint;
 mod notification;
+mod references;
 mod request;
 mod text_document;
 
