@@ -1,10 +1,8 @@
-use crate::text_range::TextSize;
-
 #[derive(Debug, Clone, Copy, Ord, PartialOrd, Eq, PartialEq, Hash)]
 #[allow(non_camel_case_types)]
 #[repr(u16)]
 pub enum SyntaxKind {
-    // Node
+    // Nodes
     SCRIPT,
     COMMAND,
     ARGUMENT,
@@ -70,16 +68,15 @@ impl From<SyntaxKind> for u16 {
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug)]
 pub struct Token {
     kind: SyntaxKind,
     text: String,
-    offset: TextSize,
 }
 
 impl Token {
-    pub fn new(kind: SyntaxKind, text: impl Into<String>, offset: impl Into<TextSize>) -> Token {
-        Token { kind, text: text.into(), offset: offset.into() }
+    pub fn new(kind: SyntaxKind, text: impl Into<String>) -> Token {
+        Token { kind, text: text.into() }
     }
 
     pub fn kind(&self) -> SyntaxKind {
@@ -88,9 +85,5 @@ impl Token {
 
     pub fn text(&self) -> &str {
         &self.text
-    }
-
-    pub fn offset(&self) -> TextSize {
-        self.offset
     }
 }

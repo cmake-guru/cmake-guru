@@ -26,12 +26,12 @@ impl<'a> Lexer<'a> {
                 }
 
                 '(' => {
-                    tokens.push(Token::new(SyntaxKind::L_PAREN, "(", self.cursor.text_size()));
+                    tokens.push(Token::new(SyntaxKind::L_PAREN, "("));
                     self.cursor.next();
                 }
 
                 ')' => {
-                    tokens.push(Token::new(SyntaxKind::R_PAREN, ")", self.cursor.text_size()));
+                    tokens.push(Token::new(SyntaxKind::R_PAREN, ")"));
                     self.cursor.next();
                 }
 
@@ -48,26 +48,25 @@ impl<'a> Lexer<'a> {
                 }
 
                 ' ' | '\t' => {
-                    let token =
-                        Token::new(SyntaxKind::WHITESPACE, c.to_string(), self.cursor.text_size());
+                    let token = Token::new(SyntaxKind::WHITESPACE, c.to_string());
                     tokens.push(token);
                     self.cursor.next();
                 }
 
                 '\r' => {
                     self.cursor.next();
-                    let text_size = self.cursor.text_size();
+                    // let text_size = self.cursor.text_size();
                     let (trivia_kind, text) = if self.cursor.is_peek('\n') {
                         self.cursor.next();
                         (SyntaxKind::NEW_LINE, "\r\n")
                     } else {
                         (SyntaxKind::WHITESPACE, "\r")
                     };
-                    tokens.push(Token::new(trivia_kind, text, text_size));
+                    tokens.push(Token::new(trivia_kind, text));
                 }
 
                 '\n' => {
-                    let token = Token::new(SyntaxKind::NEW_LINE, "\n", self.cursor.text_size());
+                    let token = Token::new(SyntaxKind::NEW_LINE, "\n");
                     tokens.push(token);
                     self.cursor.next();
                 }
@@ -114,7 +113,7 @@ impl<'a> Lexer<'a> {
 
         let end_offset = self.cursor.pos();
         let text = self.cursor.slice(start_offset, end_offset);
-        Token::new(SyntaxKind::QUOTED_ARGUMENT, text, start_offset)
+        Token::new(SyntaxKind::QUOTED_ARGUMENT, text)
     }
 
     /// A bracket argument, inspired by Lua long bracket syntax,
@@ -144,7 +143,7 @@ impl<'a> Lexer<'a> {
 
         let end_offset = self.cursor.pos();
         let text = self.cursor.slice(start_offset, end_offset);
-        Token::new(SyntaxKind::BRACKET_ARGUMENT, text, start_offset)
+        Token::new(SyntaxKind::BRACKET_ARGUMENT, text)
     }
 
     /// Consume identifier or unquoted argument
@@ -177,7 +176,7 @@ impl<'a> Lexer<'a> {
         let end_offset = self.cursor.pos();
         let text = self.cursor.slice(start_offset, end_offset);
         let kind = if is_identifier { SyntaxKind::IDENT } else { SyntaxKind::UNQUOTED_ARGUMENT };
-        Token::new(kind, text, start_offset)
+        Token::new(kind, text)
     }
 
     fn consume_bracket_or_unquoted_argument(&mut self) -> Token {
@@ -209,7 +208,7 @@ impl<'a> Lexer<'a> {
         }
         let end_offset = self.cursor.pos();
         let text = self.cursor.slice(start_offset, end_offset);
-        Token::new(SyntaxKind::LINE_COMMENT, text, start_offset)
+        Token::new(SyntaxKind::LINE_COMMENT, text)
     }
 
     /// Bracket Comment:
@@ -230,7 +229,7 @@ impl<'a> Lexer<'a> {
 
         let end_offset = self.cursor.pos();
         let text = self.cursor.slice(start_offset, end_offset);
-        Token::new(SyntaxKind::BRACKET_COMMENT, text, start_offset)
+        Token::new(SyntaxKind::BRACKET_COMMENT, text)
     }
 
     /// bracket_open  ::= '[' '='* '['

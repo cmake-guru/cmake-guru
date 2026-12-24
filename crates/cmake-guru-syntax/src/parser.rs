@@ -4,6 +4,7 @@ use crate::diagnostic::Diagnostic;
 use crate::syntax_kind::SyntaxKind;
 use crate::syntax_kind::Token;
 use crate::syntax_node::SyntaxTreeBuilder;
+use crate::text_range::TextSize;
 
 pub fn parse(tokens: &[Token]) -> (GreenNode, Vec<Diagnostic>) {
     Parser::new(tokens).parse_source_file()
@@ -12,12 +13,13 @@ pub fn parse(tokens: &[Token]) -> (GreenNode, Vec<Diagnostic>) {
 struct Parser<'a> {
     tokens: &'a [Token],
     pos: usize,
+    offset: usize,
     builder: SyntaxTreeBuilder,
 }
 
 impl<'a> Parser<'a> {
     fn new(tokens: &'a [Token]) -> Parser<'a> {
-        Parser { tokens, pos: 0, builder: SyntaxTreeBuilder::default() }
+        Parser { tokens, pos: 0, offset: 0, builder: SyntaxTreeBuilder::default() }
     }
 
     fn parse_source_file(mut self) -> (GreenNode, Vec<Diagnostic>) {
@@ -34,19 +36,15 @@ impl<'a> Parser<'a> {
         match token.kind() {
             SyntaxKind::IDENT => self.parse_command_invocation(),
             kind if kind.is_comment() => {
-                self.builder.token(token);
-                self.pos += 1;
+                self.eat_token(token);
             }
             kind if kind.is_line_or_whitespace() => {
-                self.builder.token(token);
-                self.pos += 1;
+                self.eat_token(token);
             }
             _ => {
                 let error = format!("Expected command name, found `{}`", token.text());
-                self.builder.error(error, token.offset());
-
-                self.builder.token(token);
-                self.pos += 1;
+                self.builder.error(error, self.text_offset());
+                self.eat_token(token);
             }
         }
     }
@@ -55,8 +53,7 @@ impl<'a> Parser<'a> {
         self.builder.start_node(SyntaxKind::COMMAND);
 
         let command = &self.tokens[self.pos];
-        self.builder.token(command);
-        self.pos += 1;
+        self.eat_token(command);
 
         self.skip_lines_and_whitespaces();
 
@@ -64,16 +61,14 @@ impl<'a> Parser<'a> {
         if self.is(SyntaxKind::LINE_COMMENT) || self.is(SyntaxKind::BRACKET_COMMENT) {
             let comment = &self.tokens[self.pos];
             let error = "Comments are not allowed between command name and `(`";
-            self.builder.error(error, comment.offset());
-
-            self.builder.token(comment);
-            self.pos += 1;
+            self.builder.error(error, self.text_offset());
+            self.eat_token(comment);
         }
 
         self.skip_lines_and_whitespaces();
 
         if !self.expect(SyntaxKind::L_PAREN) {
-            self.builder.error("Expects `(` after command name", command.offset());
+            self.builder.error("Expects `(` after command name", self.text_offset());
             self.builder.finish_node();
             return;
         }
@@ -81,7 +76,7 @@ impl<'a> Parser<'a> {
         self.parse_arguments_or_tokens();
 
         if !self.expect(SyntaxKind::R_PAREN) {
-            self.builder.error("Expects `)` at end of command invocation", command.offset());
+            self.builder.error("Expects `)` at end of command invocation", self.text_offset());
             self.builder.finish_node();
             return;
         }
@@ -95,16 +90,14 @@ impl<'a> Parser<'a> {
             match token.kind() {
                 kind if kind.is_argument() => {
                     self.builder.start_node(SyntaxKind::ARGUMENT);
-                    self.builder.token(token);
+                    self.eat_token(token);
                     self.builder.finish_node();
-                    self.pos += 1;
                 }
                 SyntaxKind::L_PAREN => {
                     self.builder.start_node(SyntaxKind::ARGUMENT);
 
                     // (
-                    self.builder.token(token);
-                    self.pos += 1;
+                    self.eat_token(token);
 
                     while !self.is_eof() && !self.is(SyntaxKind::R_PAREN) {
                         self.parse_arguments_or_tokens();
@@ -112,32 +105,27 @@ impl<'a> Parser<'a> {
 
                     if self.is_eof() {
                         let message = "unterminated parenthesized argument";
-                        self.builder.error(message, token.offset());
+                        self.builder.error(message, self.text_offset());
                         self.builder.finish_node();
                         return;
                     }
 
                     // )
                     let left_paren = &self.tokens[self.pos];
-                    self.builder.token(left_paren);
-                    self.pos += 1;
+                    self.eat_token(left_paren);
 
                     self.builder.finish_node();
                 }
                 kind if kind.is_comment() => {
-                    self.builder.token(token);
-                    self.pos += 1;
+                    self.eat_token(token);
                 }
                 kind if kind.is_line_or_whitespace() => {
-                    self.builder.token(token);
-                    self.pos += 1;
+                    self.eat_token(token);
                 }
                 _ => {
                     let message = format!("unexpected command argument `{}`", token.text());
-                    self.builder.error(message, token.offset());
-
-                    self.builder.token(token);
-                    self.pos += 1;
+                    self.builder.error(message, self.text_offset());
+                    self.eat_token(token);
                 }
             }
         }
@@ -148,8 +136,7 @@ impl<'a> Parser<'a> {
         let skipped =
             self.tokens[self.pos..].iter().take_while(|token| token.kind().is_line_or_whitespace());
         for token in skipped {
-            self.builder.token(token);
-            self.pos += 1;
+            self.eat_token(token);
         }
     }
 
@@ -157,13 +144,19 @@ impl<'a> Parser<'a> {
     fn expect(&mut self, kind: SyntaxKind) -> bool {
         if let Some(token) = self.tokens.get(self.pos) {
             if token.kind() == kind {
-                self.builder.token(token);
-                self.pos += 1;
+                self.eat_token(token);
                 return true;
             }
             return false;
         }
         false
+    }
+
+    #[inline]
+    fn eat_token(&mut self, token: &Token) {
+        self.builder.token(token);
+        self.offset += token.text().len();
+        self.pos += 1;
     }
 
     #[inline]
@@ -177,6 +170,11 @@ impl<'a> Parser<'a> {
     #[inline]
     fn is_eof(&self) -> bool {
         self.pos >= self.tokens.len()
+    }
+
+    #[inline]
+    fn text_offset(&self) -> TextSize {
+        TextSize::from(self.offset)
     }
 }
 
