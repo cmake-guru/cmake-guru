@@ -16,7 +16,7 @@ editor or CLI,
   <img alt="Docs" src="https://github.com/cmake-guru/cmake-guru/actions/workflows/docs.yml/badge.svg">
   <img alt="GitHub release" src="https://img.shields.io/github/v/release/cmake-guru/cmake-guru">
   <img alt="GitHub issues" src="https://img.shields.io/github/issues/cmake-guru/cmake-guru">
-  <img alt="GitHub" src="https://img.shields.io/github/license/amrdeveloper/cmake-guru">
+  <img alt="GitHub" src="https://img.shields.io/github/license/cmake-guru/cmake-guru">
   <img all="Crates.io" src="https://img.shields.io/crates/d/cmake-guru?label=Crates.io%20Downloads">
   <img alt="GitHub all releases" src="https://img.shields.io/github/downloads/cmake-guru/cmake-guru/total">
 </p>
