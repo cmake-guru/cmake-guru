@@ -1,0 +1,31 @@
+# SPDX-FileCopyrightText: Copyright 2026 Amr Hesham
+#
+# SPDX-License-Identifier: MIT
+
+[build-system]
+requires = ["maturin>=1.7"]
+build-backend = "maturin"
+
+[project]
+name = "cmake-guru"
+dynamic = ["version"]
+requires-python = ">=3.8"
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Rust",
+    "Topic :: Software Development :: Quality Assurance",
+]
+keywords = ["cmake", "linter", "checker", "language-server"]
+description = "CMake parser, syntax & semantic analyser, linter and language server"
+readme = "README.md"
+
+[project.urls]
+Homepage = "https://github.com/cmake-guru/cmake-guru"
+Repository = "https://github.com/cmake-guru/cmake-guru"
+Documentation = "https://cmake-guru.github.io/cmake-guru/"
+
+[tool.maturin]
+bindings = "bin"
+strip = true
