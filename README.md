@@ -22,7 +22,7 @@ editor or CLI,
 </p>
 
 <p align="center">
-  <img src="assets/demo.gif" width="800" alt="CMake Guru Demo">
+  <img src="https://raw.githubusercontent.com/cmake-guru/cmake-guru/master/assets/demo.gif" width="800" alt="CMake Guru Demo">
 </p>
 
 # Why Cmake-Guru?
@@ -42,19 +42,19 @@ editor or CLI,
 
 ### Syntax & Semantic analysis
 <p align="center">
-  <img src="assets/screenshot_diag.png" width="100%"/>
+  <img src="https://raw.githubusercontent.com/cmake-guru/cmake-guru/master/assets/screenshot_diag.png" width="100%"/>
 </p>
 
 ### Query file symbols
 <p align="center">
-  <img src="assets/screenshot_symbols.png" width="100%"/>
+  <img src="https://raw.githubusercontent.com/cmake-guru/cmake-guru/master/assets/screenshot_symbols.png" width="100%"/>
 </p>
 
 ---
 
 ### Run check & lint in CLI
 <p align="center">
-  <img src="assets/screenshot_cli.png" width="100%"/>
+  <img src="https://raw.githubusercontent.com/cmake-guru/cmake-guru/master/assets/screenshot_cli.png" width="100%"/>
 </p>
 
 ## Use it to check & lint file
